@@ -169,10 +169,12 @@ then combine and compare them.
 `parent_fxf`. Everything else gets a role (`derived` with a link to its parent,
 or `non_tabular`) and an exclusion reason. All Discovery assets are `official`;
 community assets aren't listed at all. **Series:** datasets in the same
-category whose names match once every number is replaced ("Speed Check Sign -
-DFS041", "2016 Census - …") share a `series_key`. Members are kept, and counts
-are reported both ways. 2026-10-02: 1421 real datasets, **920** with each of
-the 119 series counted once.
+category whose names match once every number is replaced and each word's
+trailing plural "s" is dropped ("Speed Check Sign - DFS041", "2016 Census -
+Dwelling Unit …" and "2014 Census - Dwelling Units …") share a `series_key`.
+Members are kept, and counts are reported both ways. 2026-10-02: 1421 real
+datasets, **913** with each of the 116 series counted once (920 and 119 before
+the plural fold, 2026-11-28).
 
 1. Text similarity: embed titles, descriptions and tags.
 2. Schema similarity: IDF-weighted overlap in column names and types. Location-only

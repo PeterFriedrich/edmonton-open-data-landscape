@@ -97,3 +97,16 @@ def test_city_wording_is_not_a_third_party_signal(description):
 def test_unknown_when_no_evidence_either_way():
     r = inv.build_inventory([asset("a", attribution=None)])[0]
     assert r["licence_class"] == "unknown"
+
+
+def test_series_groups_across_singular_and_plural_and_keeps_unfolded_key():
+    rows = by_id(inv.build_inventory([
+        asset("a", "2009 Census - Dwelling Unit By Structure Type (Ward)", category="Census"),
+        asset("b", "2014 Census - Dwelling Units By Structure Type (Ward)", category="Census"),
+        asset("c", "Speed Check Sign - DFS041", category="Vehicle Speed"),
+        asset("d", "Speed Check Sign - DFS102", category="Vehicle Speed")]))
+    assert rows["a"]["series_key"] == rows["b"]["series_key"] != ""
+    assert rows["a"]["series_size"] == 2
+    # No plural in play: the key is the plain stem, as before the fold.
+    assert rows["c"]["series_key"] == "Vehicle Speed|speed check sign - dfs#"
+    assert rows["a"]["series_key"] == "Census|# census - dwelling unit by structure type (ward)"
