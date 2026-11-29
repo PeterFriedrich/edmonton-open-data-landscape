@@ -67,6 +67,13 @@ def series_stem(name):
     return re.sub(r"\s+", " ", re.sub(r"\d+", "#", name.lower())).strip()
 
 
+def series_match(stem):
+    """Stem with each word's trailing plural s dropped, used only to group: the
+    publisher switches between "Dwelling Unit" and "Dwelling Units" across years
+    of one census table."""
+    return " ".join(re.sub(r"(?<=\w\w)s$", "", w) for w in stem.split())
+
+
 def normalise_custom(domain_metadata):
     out, unrecognised = {col: None for col, _ in CUSTOM.values()}, []
     for m in domain_metadata or []:
@@ -146,9 +153,12 @@ def build_inventory(raw):
     groups = collections.defaultdict(list)
     for r in rows:
         if r["role"] == "candidate":
-            groups[(r["category"], series_stem(r["name"]))].append(r)
-    for (category, stem), members in groups.items():
+            groups[(r["category"], series_match(series_stem(r["name"])))].append(r)
+    for (category, _), members in groups.items():
         if len(members) > 1:
+            # Key from the members' own stems, so a series without a plural mismatch
+            # keeps the key it had before the fold; labels and layout are keyed on it.
+            stem = min(series_stem(r["name"]) for r in members)
             for r in members:
                 r["series_key"] = f"{category}|{stem}"
                 r["series_size"] = len(members)

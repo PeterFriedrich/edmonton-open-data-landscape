@@ -63,6 +63,16 @@ def test_unsure_is_a_miss_in_the_headline_and_dropped_in_the_second_bound():
     assert "judged" not in t  # it meant yes + no; removed rather than redefined
 
 
+def test_a_pair_of_a_unit_with_itself_is_reported_and_not_scored():
+    pairs = [pair("p001", "a", text=1), pair("p002", "a", text=2), pair("p003", "a", text=3)]
+    pairs[0]["neighbour"], pairs[1]["neighbour"], pairs[2]["neighbour"] = "a", "b", "c"
+    out = sc.score(pairs, lab(("p001", "yes"), ("p002", "yes"), ("p003", "no")), {"a": ""})
+    assert out["self_pairs_excluded"] == ["p001"]
+    assert out["pairs"] == 2 and out["labelled"] == 2
+    t = out["signals"]["text"]
+    assert (t["yes"], t["no"]) == (1, 1) and t["precision"] == 0.5
+
+
 def test_a_unit_whose_labels_are_all_unsure_has_no_good_neighbour():
     pairs = [pair("p001", "a", text=1), pair("p002", "a", text=2), pair("p003", "b", text=1)]
     t = sc.score(pairs, lab(("p001", "unsure"), ("p002", "unsure"), ("p003", "yes")),

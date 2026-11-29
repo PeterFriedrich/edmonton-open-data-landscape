@@ -80,8 +80,15 @@ written to gitignored `data/processed/inventory/<date>.csv` + `_summary.json`.
 - **Roles:** 1421 candidate (real) datasets; 606 derived (map 279, chart 179,
   filter 108 incl. 7 with a missing parent, story 39 incl. 22 missing, calendar 1);
   61 non-tabular (standalone story 22, href 21, file 18).
-- **Series:** 119 series cover 620 datasets (Speed Check Sign, one dataset per
-  sign: 309). Real datasets with each series counted once: **920**.
+- **Series:** 116 series cover 624 datasets (Speed Check Sign, one dataset per
+  sign: 309). Real datasets with each series counted once: **913**.
+  Names are matched with each word's trailing plural "s" dropped (2026-11-28): the
+  census tables switch between "Dwelling Unit" (2009, 2016) and "Dwelling Units"
+  (2012, 2014), and Edmonton Service Centre(s) varies the same way. Before the fold
+  it was 119 series, 620 datasets, 920 units; the fold merged 14 units into 7. A
+  merged series keeps the smallest of its members' own stems as its key, so every
+  series without a plural mismatch kept its key. Figures elsewhere in this file
+  that say "920 units" were measured before the fold.
 - **Licence class** (candidates): city 1235, third-party 132, unknown 54 (no
   attribution and no Internal/External field). Signals on third-party ones:
   non-City attribution 116, External/Combined/Crowdsourced 115, category
@@ -242,7 +249,7 @@ read live yet.
 - `coords.csv`: `unit, x, y, epoch, is_new`; one row per similarity unit. `summary.json`: mode (`anchor` / `warm` / `new_topic`), move and cumulative drift as % of map extent, new and removed unit ids.
 - **Committed on purpose**, unlike `data/processed/`: next week's layout starts from it, so losing it reshuffles the map. It holds unit ids and numbers only, never description text.
 - `<date>` is the similarity snapshot's date. Units come from `data/processed/similarity/<date>/units.csv`, and coordinates are in arbitrary t-SNE units (only nearness means anything).
-- 2026-10-02 is the first anchor (epoch 1, seed 0, 920 units).
+- 2026-10-02 is the first anchor (epoch 1, seed 0, 920 units). It predates the 2026-11-28 plural fold (913 units): the next run sees the 7 merged series as new units and the 14 they replace as removed.
 
 ### `data/spotcheck/<date>_labels.csv` (owner's spot-check labels)
 - `pair_id, verdict, at, updated_at, version`; one row per labelled pair in `<date>_pairs.csv`, sorted by `pair_id`. `verdict` is `yes` / `no` / `unsure`.

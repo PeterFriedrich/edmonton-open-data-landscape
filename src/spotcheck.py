@@ -182,6 +182,11 @@ def score(pairs, labels, programmes):
     missing = {p["unit"] for p in pairs} - set(programmes)
     if missing:
         raise ValueError(f"units not in the programme assignments: {sorted(missing)[:5]}")
+    # A pair whose two sides fell into one series after the sample was drawn (the
+    # 2026-11-28 plural fold) is the unit paired with itself: reported, not scored.
+    self_pairs = sorted(p["pair_id"] for p in pairs if p.get("neighbour") == p["unit"])
+    pairs = [p for p in pairs if p["pair_id"] not in self_pairs]
+    verdict = {k: v for k, v in verdict.items() if k not in self_pairs}
     signals = [s for s in SIGNALS if any(f"{s}_rank" in p for p in pairs)]
     blocks = lambda ps: {s: _signal_block(s, ps, verdict) for s in signals}
     outside = blocks([p for p in pairs if not programmes[p["unit"]]])
@@ -194,7 +199,7 @@ def score(pairs, labels, programmes):
     for p in pairs:
         strata["category" if p["stratum"].startswith("category:") else p["stratum"]].append(p)
     return {
-        "pairs": len(pairs), "labelled": len(verdict),
+        "pairs": len(pairs), "labelled": len(verdict), "self_pairs_excluded": self_pairs,
         "unsure": sum(v == "unsure" for v in verdict.values()),
         "gate": {"min_precision": GATE_MIN_PRECISION, "max_units_no_good": GATE_MAX_UNITS_NO_GOOD,
                  "scope": "outside_programmes"},
