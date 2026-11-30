@@ -5,7 +5,8 @@
 #
 # Runs in its own worktree on origin/master, so it never touches whatever branch
 # a session has checked out in the main clone. Raw snapshot -> private repo;
-# reduced copy -> this repo's master (owner decision 2026-10-02: straight to master).
+# reduced copy -> this repo's master through a self-merged PR (owner decision 2026-11-30;
+# straight to master until then).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -45,12 +46,19 @@ git -C "$PRIVATE" push -q origin HEAD
 
 git -C "$WT" add "data/snapshots/$DATE"
 git -C "$WT" commit -q -m "Weekly reduced snapshot $DATE"
-git -C "$WT" push -q origin HEAD:master
+# Master's required checks bind admins, so the reduced copy lands through a PR the
+# script merges itself (owner decision 2026-11-30). A failure is held until the warm
+# below has run, then still fails the run so the cron opens an issue.
+land=0
+"$REPO/scripts/land_snapshot_pr.sh" "bot/snapshot-$DATE" "Weekly reduced snapshot $DATE" \
+  "Reduced catalogue snapshot from the weekly cron (\`scripts/weekly_snapshot.sh\`). The script merges this PR itself once the required checks pass." \
+  || land=$?
 
 # Embed the new snapshot here, not in the MCP service: it never embeds inside a request
 # (src/mcp_server.py) and serves the previous snapshot until this has run. ~3.5 min, <1 GB.
-# After the pushes, so a failure here still leaves the snapshot saved (and still opens an issue).
+# The service reads the main clone's private snapshots, so this doesn't wait on master.
 "$PY" -m src.search --source edmonton --include-hidden warm > /dev/null
 echo "$(date -u +%FT%TZ) search cache warmed: edmonton $DATE"
+[ "$land" -eq 0 ] || { echo "$(date -u +%FT%TZ) reduced snapshot NOT on master (land exit $land)"; exit "$land"; }
 
 echo "$(date -u +%FT%TZ) weekly snapshot done: $DATE"
