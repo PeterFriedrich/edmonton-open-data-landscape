@@ -49,11 +49,13 @@ from src.similarity import build_units
 log = logging.getLogger("families")
 
 ROOT = Path(__file__).resolve().parents[1]
-ID_RE = re.compile(r"(?<![a-z0-9-])([a-z0-9]{4}-[a-z0-9]{4})(?![a-z0-9-])")
-REPLACED_RE = re.compile(r"deprecat|replac|supersed|no longer (?:be )?(?:updated|maintained)|retired")
+# Socrata ids carry a letter; "2009-2014" is a year range.
+ID_RE = re.compile(r"(?<![a-z0-9-])(?=[a-z0-9-]{0,8}[a-z])([a-z0-9]{4}-[a-z0-9]{4})(?![a-z0-9-])")
+REPLACED_RE = re.compile(r"deprecat|replaced (?:by|with)|superseded|no longer (?:be )?(?:updated|maintained)"
+                         r"|retired|use instead|please use")
 FORM_WORDS = {"polygon", "polygons", "centroid", "centroids", "geometry", "spatial", "lens",
               "map", "boundaries", "boundary", "deprecated"}
-GEO_WORDS = {"citywide", "city-wide", "ward", "neighbourhood", "neighborhood"}
+GEO_WORDS = {"citywide", "ward", "neighbourhood", "neighborhood"}
 PERIOD_PHRASES = re.compile(r"\b(?:calendar year|council term)\b")
 PERIOD_WORDS = {"current", "historical", "history", "historic", "archive", "archived",
                 "previous", "future", "onward", "onwards", "for", "and"}
@@ -80,7 +82,7 @@ def forms_key(name):
 
 
 def geography_key(name):
-    ws = words(numbers_out(name))
+    ws = words(re.sub(r"\bcity[ -]wide\b", "citywide", numbers_out(name)))
     geo = {series_match(g) for g in GEO_WORDS}
     levels = frozenset(x for x in ws if x in geo)
     return " ".join(x for x in ws if x not in geo and x != "#"), levels
@@ -90,6 +92,12 @@ def period_key(name):
     s = PERIOD_PHRASES.sub(" ", numbers_out(name))
     drop = {series_match(p) for p in PERIOD_WORDS} | {"#"}
     return " ".join(x for x in words(s) if x not in drop)
+
+
+def years(u, by_id):
+    ys = sorted({y for i in u["member_ids"].split(";")
+                 for y in re.findall(r"\b(?:19|20)\d\d\b", by_id[i]["resource"]["name"])})
+    return f"({ys[0]}-{ys[-1]})" if len(ys) > 1 else f"({ys[0]})" if ys else ""
 
 
 def short_hash(s):
@@ -116,7 +124,7 @@ def detect(raw, inventory, embed_sim=None, embed_units=None, programme_of=None):
                          "label": key_text, "units": members, "evidence": evidence})
 
     # replaced_by: grouped by the unit that is pointed at.
-    pointed = collections.defaultdict(dict)
+    pointed = collections.defaultdict(lambda: collections.defaultdict(list))
     unresolved = []
     for u in units:
         for i in u["member_ids"].split(";"):
@@ -125,13 +133,13 @@ def detect(raw, inventory, embed_sim=None, embed_units=None, programme_of=None):
                 continue
             for target in sorted(set(ID_RE.findall(desc)) - {i}):
                 if target in unit_of and unit_of[target] != u["unit"]:
-                    pointed[unit_of[target]][u["unit"]] = f"{i} names {target}"
+                    pointed[unit_of[target]][u["unit"]].append(f"{i} names {target}")
                 elif target not in unit_of:
                     unresolved.append({"unit": u["unit"], "names": target,
                                        "in_catalogue": target in by_id})
     for target, sources in sorted(pointed.items()):
         add("replaced_by", target, [target, *sources],
-            "; ".join(f"{s}: {e}" for s, e in sorted(sources.items())))
+            "; ".join(e for _, es in sorted(sources.items()) for e in es))
 
     # Title rules: group by key, keep groups of 2+ units.
     groups = {"forms": collections.defaultdict(list), "geography": collections.defaultdict(list),
@@ -164,14 +172,17 @@ def detect(raw, inventory, embed_sim=None, embed_units=None, programme_of=None):
         levels = {lv for _, lv in pairs}
         if len(levels) < 2 or not any(levels):
             continue
+        # A unit is a series, so show each member's levels and years.
         add("geography", key, [u["unit"] for u, _ in pairs],
-            " | ".join(sorted({"+".join(sorted(lv)) or "(none)" for lv in levels})))
+            " | ".join(sorted(f"{'+'.join(sorted(lv)) or '(none)'} {years(u, by_id)}" for u, lv in pairs)))
 
     for key, us in sorted(groups["period"].items()):
         if len(us) < 2 or len({u["name"].lower() for u in us}) < 2:
             continue
         # Geography splits are the geography rule's, not periods.
         if len({geography_key(u["name"])[1] for u in us}) > 1:
+            near.append({"rule": "period", "label": key, "units": sorted(u["unit"] for u in us),
+                         "why": "members differ in geography level"})
             continue
         ovs = [overlap(a["fields"], b["fields"]) for i, a in enumerate(us) for b in us[i + 1:]]
         known = [o for o in ovs if o is not None]
@@ -189,13 +200,22 @@ def detect(raw, inventory, embed_sim=None, embed_units=None, programme_of=None):
         for a in f["units"]:
             for b in f["units"]:
                 together.add((a, b))
-    embed_counts, same_programme = {}, 0
+    embed_counts, same_programme = {}, collections.Counter()
+    missing_programme = None
+    if programme_of is not None:
+        missing_programme = sorted(u for u in by_unit if u not in programme_of)
+        if missing_programme:
+            log.warning("%d units have no programme row (stale assignments?); their sibling "
+                        "pairs are not filtered, e.g. %s", len(missing_programme), missing_programme[:3])
     programme_of = programme_of or {}
     if embed_sim is not None:
         idx = {u: k for k, u in enumerate(embed_units)}
         missing = [u for u in by_unit if u not in idx]
-        if missing:
-            raise RuntimeError(f"{len(missing)} units have no embedding row, e.g. {missing[:3]}")
+        extra = [u for u in embed_units if u not in by_unit]
+        if missing or extra:
+            raise RuntimeError(f"embedding rows don't match the units: {len(missing)} units without a row "
+                               f"(e.g. {missing[:3]}), {len(extra)} rows for no unit (e.g. {extra[:3]}); "
+                               "rebuild the similarity outputs for this snapshot")
         S = np.array(embed_sim, dtype=float)
         n = len(embed_units)
         iu = np.triu_indices(n, 1)
@@ -209,7 +229,7 @@ def detect(raw, inventory, embed_sim=None, embed_units=None, programme_of=None):
             if (a, b) in together:
                 continue
             if programme_of.get(a) and programme_of.get(a) == programme_of.get(b):
-                same_programme += vals[k] >= EMBED_MIN
+                same_programme["at_or_above_embed_min" if vals[k] >= EMBED_MIN else "near"] += 1
                 continue
             row = {"rule": "embedding", "label": f"{a} {b}", "units": sorted([a, b]),
                    "why": f"cosine {vals[k]:.3f}"}
@@ -245,7 +265,8 @@ def detect(raw, inventory, embed_sim=None, embed_units=None, programme_of=None):
         "units_in_several_rules": sum(1 for rs in rules_of.values() if len(rs) > 1),
         "rule_overlaps": dict(overlaps),
         "embedding_pairs_at_or_above": embed_counts,
-        "embedding_pairs_left_to_programme_fold": int(same_programme),
+        "embedding_pairs_left_to_programme_fold": dict(same_programme),
+        "units_without_programme_row": missing_programme,
         "replaced_by_unresolved_ids": unresolved,
         "settings": {"period_min_overlap": PERIOD_MIN_OVERLAP, "embed_min": EMBED_MIN,
                      "near_embed_from": NEAR_EMBED[0]},

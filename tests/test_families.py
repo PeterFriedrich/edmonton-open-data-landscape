@@ -5,6 +5,7 @@ columns don't overlap is reported as a near miss, not silently dropped or kept;
 embedding pairs between programme siblings are counted, not listed.
 """
 import numpy as np
+import pytest
 
 from src import families as fam
 
@@ -80,7 +81,23 @@ def test_embedding_backstop_skips_pairs_already_grouped_and_programme_siblings()
                                programme_of={"eeee-0003": "suffix:x", "eeee-0004": "suffix:x"})
     assert by_rule(families, "embedding") == [["eeee-0005", "eeee-0006"]]
     assert by_rule(families, "forms") == [["eeee-0001", "eeee-0002"]]
-    assert summary["embedding_pairs_left_to_programme_fold"] == 1
+    assert summary["embedding_pairs_left_to_programme_fold"] == {"at_or_above_embed_min": 1}
+    assert len(summary["units_without_programme_row"]) == 4
+
+
+def test_embedding_rows_must_match_the_units_both_ways():
+    assets = [asset("gggg-0001", "A"), asset("gggg-0002", "B")]
+    with pytest.raises(RuntimeError, match="1 rows for no unit"):
+        run(assets, embed_sim=np.eye(3), embed_units=["gggg-0001", "gggg-0002", "gone-0003"])
+
+
+def test_replaced_by_ignores_year_ranges_and_plain_replacement_prose():
+    _, families, summary = run([
+        asset("hhhh-0001", "Old", description="Deprecated (covered 2009-2014); see hhhh-0002."),
+        asset("hhhh-0002", "New"),
+        asset("hhhh-0003", "Trees", description="Part of the tree replacement program, see hhhh-0002.")])
+    assert by_rule(families, "replaced_by") == [["hhhh-0001", "hhhh-0002"]]
+    assert summary["replaced_by_unresolved_ids"] == []
 
 
 def test_a_unit_in_two_rules_is_listed_in_both_not_merged():
