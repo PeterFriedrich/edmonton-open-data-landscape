@@ -1,0 +1,148 @@
+"""Family review (T-25 steps 2-3): the review page's data, and the owner's decisions back out.
+
+`page` builds `families.json` for the review artifact from `src/families.py` output:
+one entry per candidate family, then each near miss from `summary.json` as a
+"possible" family. The four title rules come first; embedding pairs and near misses
+are marked possible. Titles and evidence only, no descriptions; the file goes to the
+page, never into git.
+
+`export` turns the page's store (collection `families`, one document per decided
+family, saved with ArtifactData `list` + `out_dir`) into `data/families/reviewed.csv`,
+one row per (family, unit): confirmed, dropped or rejected. It refuses, rather than
+skips, a store document it cannot place: an unknown family key, a dropped unit that
+is not a member, an unknown decision, or a confirmed family left with fewer than two
+members. Families with no decision yet are counted, not written.
+
+    python -m src.family_review page FAMILIES_DIR UNITS_CSV OUT_JSON
+    python -m src.family_review export FAMILIES_DIR STORE_DIR [--out CSV]
+"""
+import argparse
+import csv
+import json
+import logging
+import pathlib
+import sys
+
+from src.families import short_hash
+
+log = logging.getLogger("family_review")
+
+RULE_ORDER = ["replaced_by", "forms", "geography", "period", "embedding"]
+POSSIBLE_RULES = {"embedding"}
+DECISIONS = {"confirm", "reject"}
+REVIEWED_FIELDS = ["family_key", "rule", "unit", "decision", "decided_at"]
+DEFAULT_OUT = pathlib.Path(__file__).resolve().parents[1] / "data" / "families" / "reviewed.csv"
+
+
+def near_key(item):
+    return f"near:{item['rule']}:{short_hash('|'.join(sorted(item['units'])))}"
+
+
+def load_families(families_dir):
+    """All reviewable families, candidates then near misses: {key: {rule, near, units, evidence}}."""
+    d = pathlib.Path(families_dir)
+    fams = {}
+    for r in csv.DictReader(open(d / "candidates.csv", encoding="utf-8")):
+        f = fams.setdefault(r["family_key"], {"rule": r["rule"], "near": False, "units": [], "evidence": {}})
+        f["units"].append(r["unit"])
+        f["evidence"][r["unit"]] = r["evidence"]
+    for item in json.load(open(d / "summary.json", encoding="utf-8"))["near"]:
+        k = near_key(item)
+        if k in fams:
+            raise ValueError(f"two near misses share key {k}")
+        fams[k] = {"rule": item["rule"], "near": True, "units": sorted(item["units"]),
+                   "evidence": {}, "why": item["why"], "label": item["label"]}
+    return fams
+
+
+def page_data(families_dir, units_csv):
+    units = {u["unit"]: u for u in csv.DictReader(open(units_csv, encoding="utf-8"))}
+    out = []
+    for k, f in load_families(families_dir).items():
+        missing = [u for u in f["units"] if u not in units]
+        if missing:
+            raise ValueError(f"{k}: units not in {units_csv}: {missing}")
+        ev = sorted(set(f["evidence"].values()))
+        out.append({
+            "k": k, "r": f["rule"], "near": f["near"],
+            "possible": f["near"] or f["rule"] in POSSIBLE_RULES,
+            "why": f.get("why") or (ev[0] if len(ev) == 1 else ""),
+            "m": [{"u": u, "id": units[u]["representative_id"], "n": units[u]["name"],
+                   "c": units[u]["category"], "s": int(units[u]["n_members"]),
+                   "e": f["evidence"].get(u, "") if len(ev) > 1 else ""}
+                  for u in sorted(f["units"], key=lambda u: units[u]["name"].lower())],
+        })
+    out.sort(key=lambda e: (e["possible"], e["near"], RULE_ORDER.index(e["r"]), e["m"][0]["n"].lower()))
+    return out
+
+
+def load_store(store_dir):
+    """{doc_id: data} from ArtifactData's out_dir layout (`<dir>/families/<id>.json` or `<dir>/<id>.json`)."""
+    d = pathlib.Path(store_dir)
+    if (d / "families").is_dir():
+        d = d / "families"
+    return {p.stem: json.load(open(p, encoding="utf-8")) for p in sorted(d.glob("*.json"))}
+
+
+def export_rows(families, store):
+    rows, problems, undecided = [], [], 0
+    for key, doc in store.items():
+        f = families.get(key)
+        if f is None:
+            problems.append(f"{key}: not a family in this run")
+            continue
+        dropped = doc.get("dropped") or []
+        bad = [u for u in dropped if u not in f["units"]]
+        if bad:
+            problems.append(f"{key}: dropped units not in the family: {bad}")
+        decision = doc.get("decision")
+        if decision is None:
+            undecided += 1
+            continue
+        if decision not in DECISIONS:
+            problems.append(f"{key}: unknown decision {decision!r}")
+            continue
+        kept = [u for u in f["units"] if u not in dropped]
+        if decision == "confirm" and len(kept) < 2:
+            problems.append(f"{key}: confirmed with {len(kept)} member(s) left")
+            continue
+        for u in sorted(f["units"]):
+            state = "rejected" if decision == "reject" else ("dropped" if u in dropped else "confirmed")
+            rows.append({"family_key": key, "rule": f["rule"], "unit": u,
+                         "decision": state, "decided_at": doc.get("at", "")})
+    if problems:
+        raise ValueError("store documents that can't be placed:\n  " + "\n  ".join(problems))
+    rows.sort(key=lambda r: (r["family_key"], r["unit"]))
+    return rows, undecided
+
+
+def main(argv=None):
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("page"); p.add_argument("families_dir"); p.add_argument("units_csv"); p.add_argument("out_json")
+    e = sub.add_parser("export"); e.add_argument("families_dir"); e.add_argument("store_dir")
+    e.add_argument("--out", default=str(DEFAULT_OUT))
+    a = ap.parse_args(argv)
+    if a.cmd == "page":
+        data = page_data(a.families_dir, a.units_csv)
+        pathlib.Path(a.out_json).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        log.info("page families=%d possible=%d out=%s", len(data), sum(e["possible"] for e in data), a.out_json)
+        return 0
+    try:
+        rows, undecided = export_rows(load_families(a.families_dir), load_store(a.store_dir))
+    except ValueError as err:
+        log.error("%s", err)
+        return 1
+    out = pathlib.Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=REVIEWED_FIELDS, lineterminator="\n")
+        w.writeheader(); w.writerows(rows)
+    log.info("export families=%d rows=%d undecided=%d out=%s",
+             len({r["family_key"] for r in rows}), len(rows), undecided, out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
