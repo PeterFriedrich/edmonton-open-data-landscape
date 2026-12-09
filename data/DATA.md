@@ -193,6 +193,19 @@ read live yet.
   `smallest`/`largest` can hold individuals' names and addresses (e.g. Business
   Licences rental-licence holders). Never publish them unfiltered (spec, Data
   sources).
+- **Usage counts (`page_views.*`, `download_count`) are lifetime totals**, so history
+  starts at our first snapshot: weekly per-asset activity exists only from 2026-10-02
+  (10 weekly snapshots to 2026-12-04). Over those 9 weeks (2,088 assets in both):
+  views +663,912, downloads +84,496.
+  **Page views look inflated by automated traffic** (inference, not proved): **every**
+  asset gained views (median 63), including obscure filters such as the 2012/2013/2014
+  "Animals Admitted" views (8,500–11,000 views each, 0–1 downloads); catalogue-wide
+  weekly views rose from ~37k (to 11-06) to 74k (11-13) and 132–138k a week from 11-20,
+  with Pet Licenses by Neighbourhood (`5squ-mg4w`) newly on top. Whether our own
+  Discovery-API harvest counts as page views is unchecked.
+  **Downloads look like real demand:** 540 assets gained none; the top 10 took 52%
+  (General Building Permits `24uj-dj8v` 1,680, Property Assessment `q7d6-ambg` 743).
+  Use downloads, not views, as a per-dataset use signal.
 
 ### data.calgary.ca catalogue metadata (Socrata)
 - **Publisher / URL:** City of Calgary, https://data.calgary.ca. Same Discovery
