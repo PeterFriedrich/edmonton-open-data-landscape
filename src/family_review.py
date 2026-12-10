@@ -1,14 +1,18 @@
 """Family review (T-25 steps 2-3): the review page's data, and the owner's decisions back out.
 
-`page` builds `families.json` for the review artifact from `src/families.py` output:
-one entry per candidate family, then each near miss from `summary.json` as a
-"possible" family. The four title rules come first; embedding pairs and near misses
-are marked possible. Titles and evidence only, no descriptions; the file goes to the
-page, never into git.
+The page reviews GROUPS, not single rule cards (owner, 2026-12-10): every candidate
+family and near miss from `src/families.py` output is a link, and links that share a
+unit merge into one group (connected components), so a layer found by three rules is
+one card. The generator still keeps each rule's families apart; merging happens here,
+for review only, and a wrong link is undone by dropping the member on the card.
+Groups where every link is an embedding pair or a near miss are marked possible.
+Titles and evidence only, no descriptions; the file goes to the page, never into git.
 
-`export` turns the page's store (collection `families`, one document per decided
-family, saved with ArtifactData `list` + `out_dir`) into `data/families/reviewed.csv`,
-one row per (family, unit): confirmed, dropped or rejected. It refuses, rather than
+`page` builds `families.json` for the review artifact. `export` turns the page's store
+(collection `groups`, one document per decided group, saved with ArtifactData `list` +
+`out_dir`) into `data/families/reviewed.csv`, one row per (group, unit): confirmed,
+dropped or rejected. A group's key hashes its sorted units, so it holds across reruns
+while membership holds; a decision on a group that no longer exists is refused. It refuses, rather than
 skips, a store document it cannot place: an unknown family key, a dropped unit that
 is not a member, an unknown decision, or a confirmed family left with fewer than two
 members. Families with no decision yet are counted, not written.
@@ -55,32 +59,75 @@ def load_families(families_dir):
     return fams
 
 
+def group_families(fams):
+    """Merge families that share a unit: {group key: {rule, units, links: [family keys]}}.
+
+    `rule` joins the rules found in the group (RULE_ORDER), so reviewed.csv says how it
+    was found. Every unit of every family lands in exactly one group."""
+    parent = {}
+
+    def root(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for f in fams.values():
+        for u in f["units"][1:]:
+            parent[root(u)] = root(f["units"][0])
+        root(f["units"][0])
+    members = {}
+    for u in parent:
+        members.setdefault(root(u), []).append(u)
+    links = {}
+    for k, f in fams.items():
+        links.setdefault(root(f["units"][0]), []).append(k)
+    groups = {}
+    for r, us in members.items():
+        us = sorted(us)
+        ks = sorted(links[r])
+        rules = sorted({fams[k]["rule"] for k in ks}, key=RULE_ORDER.index)
+        groups[f"g:{short_hash('|'.join(us))}"] = {
+            "rule": "+".join(rules), "units": us, "links": ks,
+            "possible": all(fams[k]["near"] or fams[k]["rule"] in POSSIBLE_RULES for k in ks)}
+    return groups
+
+
+def load_groups(families_dir):
+    return group_families(load_families(families_dir))
+
+
 def page_data(families_dir, units_csv):
     units = {u["unit"]: u for u in csv.DictReader(open(units_csv, encoding="utf-8"))}
+    fams = load_families(families_dir)
     out = []
-    for k, f in load_families(families_dir).items():
-        missing = [u for u in f["units"] if u not in units]
+    for k, g in group_families(fams).items():
+        missing = [u for u in g["units"] if u not in units]
         if missing:
             raise ValueError(f"{k}: units not in {units_csv}: {missing}")
-        ev = sorted(set(f["evidence"].values()))
+        links = []
+        for fk in g["links"]:
+            f = fams[fk]
+            ev = sorted(set(f["evidence"].values()))
+            links.append({"r": f["rule"], "p": f["near"] or f["rule"] in POSSIBLE_RULES,
+                          "w": f.get("why") or "; ".join(ev),
+                          "u": sorted(f["units"], key=lambda u: units[u]["name"].lower())})
+        links.sort(key=lambda l: (l["p"], RULE_ORDER.index(l["r"])))
         out.append({
-            "k": k, "r": f["rule"], "near": f["near"],
-            "possible": f["near"] or f["rule"] in POSSIBLE_RULES,
-            "why": f.get("why") or (ev[0] if len(ev) == 1 else ""),
+            "k": k, "rs": g["rule"].split("+"), "possible": g["possible"], "l": links,
             "m": [{"u": u, "id": units[u]["representative_id"], "n": units[u]["name"],
-                   "c": units[u]["category"], "s": int(units[u]["n_members"]),
-                   "e": f["evidence"].get(u, "") if len(ev) > 1 else ""}
-                  for u in sorted(f["units"], key=lambda u: units[u]["name"].lower())],
+                   "c": units[u]["category"], "s": int(units[u]["n_members"])}
+                  for u in sorted(g["units"], key=lambda u: units[u]["name"].lower())],
         })
-    out.sort(key=lambda e: (e["possible"], e["near"], RULE_ORDER.index(e["r"]), e["m"][0]["n"].lower()))
+    out.sort(key=lambda e: (e["possible"], -len(e["m"]), e["m"][0]["n"].lower()))
     return out
 
 
 def load_store(store_dir):
-    """{doc_id: data} from ArtifactData's out_dir layout (`<dir>/families/<id>.json` or `<dir>/<id>.json`)."""
+    """{doc_id: data} from ArtifactData's out_dir layout (`<dir>/groups/<id>.json` or `<dir>/<id>.json`)."""
     d = pathlib.Path(store_dir)
-    if (d / "families").is_dir():
-        d = d / "families"
+    if (d / "groups").is_dir():
+        d = d / "groups"
     return {p.stem: json.load(open(p, encoding="utf-8")) for p in sorted(d.glob("*.json"))}
 
 
@@ -89,7 +136,7 @@ def export_rows(families, store):
     for key, doc in store.items():
         f = families.get(key)
         if f is None:
-            problems.append(f"{key}: not a family in this run")
+            problems.append(f"{key}: not a group in this run")
             continue
         dropped = doc.get("dropped") or []
         bad = [u for u in dropped if u not in f["units"]]
@@ -127,10 +174,10 @@ def main(argv=None):
     if a.cmd == "page":
         data = page_data(a.families_dir, a.units_csv)
         pathlib.Path(a.out_json).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        log.info("page families=%d possible=%d out=%s", len(data), sum(e["possible"] for e in data), a.out_json)
+        log.info("page groups=%d possible=%d out=%s", len(data), sum(e["possible"] for e in data), a.out_json)
         return 0
     try:
-        rows, undecided = export_rows(load_families(a.families_dir), load_store(a.store_dir))
+        rows, undecided = export_rows(load_groups(a.families_dir), load_store(a.store_dir))
     except ValueError as err:
         log.error("%s", err)
         return 1
@@ -139,7 +186,7 @@ def main(argv=None):
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=REVIEWED_FIELDS, lineterminator="\n")
         w.writeheader(); w.writerows(rows)
-    log.info("export families=%d rows=%d undecided=%d out=%s",
+    log.info("export groups=%d rows=%d undecided=%d out=%s",
              len({r["family_key"] for r in rows}), len(rows), undecided, out)
     return 0
 
