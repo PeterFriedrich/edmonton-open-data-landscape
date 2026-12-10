@@ -25,7 +25,7 @@ def test_undecided_counted_not_written():
 
 
 @pytest.mark.parametrize("store, msg", [
-    ({"gone:x": {"decision": "confirm", "dropped": []}}, "not a family"),
+    ({"gone:x": {"decision": "confirm", "dropped": []}}, "not a group"),
     ({"period:a": {"decision": "confirm", "dropped": ["zz"]}}, "not in the family"),
     ({"period:a": {"decision": "maybe", "dropped": []}}, "unknown decision"),
     ({"near:embedding:b": {"decision": "confirm", "dropped": ["u4"]}}, "1 member"),
@@ -33,3 +33,21 @@ def test_undecided_counted_not_written():
 def test_unplaceable_documents_refused(store, msg):
     with pytest.raises(ValueError, match=msg):
         export_rows(FAMS, store)
+
+
+def test_links_sharing_a_unit_merge_into_one_group_and_no_unit_is_lost():
+    from src.family_review import group_families
+    fams = {"replaced_by:a": {"rule": "replaced_by", "near": False, "units": ["u1", "u2"]},
+            "forms:b": {"rule": "forms", "near": False, "units": ["u2", "u3", "u4"]},
+            "embedding:c": {"rule": "embedding", "near": False, "units": ["u5", "u6"]},
+            "near:period:d": {"rule": "period", "near": True, "units": ["u6", "u7"]},
+            "geography:e": {"rule": "geography", "near": False, "units": ["u8", "u9"]}}
+    groups = group_families(fams)
+    by_units = {tuple(g["units"]): g for g in groups.values()}
+    assert set(by_units) == {("u1", "u2", "u3", "u4"), ("u5", "u6", "u7"), ("u8", "u9")}
+    assert by_units[("u1", "u2", "u3", "u4")]["rule"] == "replaced_by+forms"
+    assert by_units[("u5", "u6", "u7")]["possible"] is True
+    assert by_units[("u1", "u2", "u3", "u4")]["possible"] is False
+    assert sorted(k for g in groups.values() for k in g["links"]) == sorted(fams)
+    # the key depends on membership, not on the order families arrive in
+    assert set(group_families(dict(reversed(list(fams.items()))))) == set(groups)
