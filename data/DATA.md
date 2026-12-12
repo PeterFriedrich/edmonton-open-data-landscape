@@ -206,6 +206,20 @@ read live yet.
   **Downloads look like real demand:** 540 assets gained none; the top 10 took 52%
   (General Building Permits `24uj-dj8v` 1,680, Property Assessment `q7d6-ambg` 743).
   Use downloads, not views, as a per-dataset use signal.
+  **Site Analytics: Public Asset Access (`5m95-3zyf`) is the same counter, broken down**
+  (checked 2026-12-11 by SoQL aggregates; 1,693,164 rows, rolling last 6 months, so
+  2026-06-06 to 2026-12-07 when read; columns `timestamp` (hourly), `value`, `asset_uid`,
+  `user_segment` anonymous / site_member / community_user, `access_type`, `derived_view`).
+  Over 2026-10-02 to 12-04 its `download` total is 84,372 against our download delta of
+  84,496 (per-asset Spearman 1.00), and primer + grid + visualization + story views track
+  `page_views_total` week by week. It is not an independent signal, but it splits the
+  views: the jump is **anonymous primer page views** only, ~3–4k a day until 11-09, then
+  8k on 11-10 and 12–21k a day from 11-11. Grid, visualization, story views and
+  downloads stay flat. Signed-in users are a few hundred views in 6 months.
+  It also has **API reads**, which the catalogue doesn't count: 8.37 million over the
+  9 weeks (12× all views), 61% on 10 assets, 1.53 million in the week to 12-04.
+  Use: downloads, or views without anonymous primer page views, per asset. History
+  older than 6 months is gone unless we keep copies (TODO T-32).
 
 ### data.calgary.ca catalogue metadata (Socrata)
 - **Publisher / URL:** City of Calgary, https://data.calgary.ca. Same Discovery
