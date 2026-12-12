@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-11",
+  "mode": "warm",
+  "epoch": 1,
+  "anchor_date": "2026-10-02",
+  "seed": 0,
+  "anchor_reasons": [],
+  "n_units": 913,
+  "n_kept": 908,
+  "new": [
+    "Census|# census - dwelling unit by structure type and occupancy (neighbourhood)",
+    "Census|# census - dwelling unit by structure type and ownership (neighbourhood)",
+    "Surveys|edmonton service centre - edmonton insight community",
+    "kz6v-4ubf",
+    "s682-uxi2"
+  ],
+  "removed": [
+    "8c4b-u4a4",
+    "Census|# census - dwelling units by structure type and occupancy (citywide)",
+    "Census|# census - dwelling units by structure type and occupancy (neighbourhood)",
+    "Census|# census - dwelling units by structure type and occupancy (ward)",
+    "Census|# census - dwelling units by structure type and ownership (citywide)",
+    "Census|# census - dwelling units by structure type and ownership (neighbourhood)",
+    "Census|# census - dwelling units by structure type and ownership (ward)",
+    "d8jb-9ncc",
+    "qdcb-svkz",
+    "qnv3-f2ya",
+    "r4i4-e8nr",
+    "y7yb-jtjn"
+  ],
+  "new_topic_units": [],
+  "move_median": 1.25,
+  "move_p95": 2.57,
+  "drift_median": 1.25,
+  "drift_p95": 2.57,
+  "gate": {
+    "median": 2.5,
+    "p95": 5.0,
+    "applies": true
+  },
+  "prev": "2026-10-02"
+}

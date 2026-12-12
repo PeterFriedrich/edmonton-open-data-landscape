@@ -1,0 +1,212 @@
+<title>Edmonton Open Data Landscape</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: map left, dataset panel right (stacks under the map on phones); search on top, sortable table below. */
+:root {
+  --bg: #f6f7f5; --surface: #ffffff; --fg: #1c2420; --muted: #5d6a63; --line: #d9dfdb;
+  --accent: #1f6f5c; --dim: rgba(28,36,32,.10); --sel: #c2410c;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --surface: #1a201d; --fg: #e4ebe7; --muted: #95a39b; --line: #2c3531;
+  --accent: #5fc4a8; --dim: rgba(228,235,231,.10); --sel: #fb923c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --surface: #1a201d; --fg: #e4ebe7; --muted: #95a39b; --line: #2c3531;
+  --accent: #5fc4a8; --dim: rgba(228,235,231,.10); --sel: #fb923c; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 32px; }
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; }
+h1 { font-size: 1.35rem; font-weight: 600; margin: 0; text-wrap: balance; }
+.meta { color: var(--muted); font: 12px var(--mono); }
+.badge { font: 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--sel);
+  border: 1px solid currentColor; border-radius: 3px; padding: 1px 6px; }
+#q { width: 100%; max-width: 420px; font: inherit; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--surface); color: var(--fg); }
+#q:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.mapbox { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  aspect-ratio: 4 / 3; max-width: 100%; min-width: 0; }
+canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: manipulation; }
+#tip { position: absolute; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 12px;
+  padding: 3px 7px; border-radius: 4px; max-width: 260px; }
+aside { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px;
+  min-width: 0; max-height: 640px; overflow-y: auto; }
+aside h2 { font-size: 1.05rem; margin: 0 0 4px; font-weight: 600; text-wrap: balance; }
+aside h3 { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
+.kv { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 2px 10px; font-size: 13px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+ol.rel { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+ol.rel li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: baseline; }
+ol.rel button { all: unset; cursor: pointer; color: var(--accent); overflow-wrap: anywhere; }
+ol.rel button:hover { text-decoration: underline; }
+.score { font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.hint { color: var(--muted); }
+a { color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.legend button { font: 12px var(--sans); border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 12px; padding: 2px 8px 2px 6px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; }
+.legend button[aria-pressed="true"] { border-color: var(--fg); }
+.sw { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; max-height: 420px; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+th { position: sticky; top: 0; background: var(--surface); cursor: pointer; font-weight: 500; white-space: nowrap; }
+tbody tr { cursor: pointer; } tbody tr:hover { background: var(--dim); }
+footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Edmonton Open Data Landscape</h1>
+    <span class="meta" id="meta">loading…</span>
+    <span class="badge">Draft · private</span>
+  </header>
+  <input id="q" type="search" placeholder="Search dataset titles" aria-label="Search dataset titles" autocomplete="off">
+  <div class="main">
+    <div class="mapbox"><canvas id="map" aria-label="Map of datasets; similar datasets sit close together"></canvas><div id="tip" hidden></div></div>
+    <aside id="panel"><p class="hint">Click a dot, or a row in the table, to see that dataset's closest relatives. Datasets that sit close together on the map have similar titles, descriptions and columns. Colours are topic clusters.</p></aside>
+  </div>
+  <div>
+    <h3 class="meta" style="margin:0 0 6px">Clusters (names generated from titles, not reviewed)</h3>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="tablebox"><table><thead><tr>
+    <th data-k="title">Dataset</th><th data-k="category">Portal category</th><th data-k="cluster">Cluster</th><th data-k="programme">Programme</th>
+  </tr></thead><tbody id="rows"></tbody></table></div>
+  <footer>
+    <span id="attribution">Contains information licensed under the <a href="https://data.edmonton.ca/stories/s/City-of-Edmonton-Open-Data-Terms-of-Use/msh8-if28/">Open Government Licence – City of Edmonton</a>.</span>
+    <span id="disclaimer">Unofficial. Built from the City of Edmonton's open data catalogue; not affiliated with or endorsed by the City of Edmonton.</span>
+  </footer>
+</div>
+
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const [mapData, clusters] = await Promise.all([fetch("map.json").then(r => r.json()), fetch("clusters.json").then(r => r.json())]);
+  const units = mapData.units, byKey = new Map(units.map(u => [u.key, u]));
+  const shards = new Map();
+  const clusterName = (c) => c == null ? "unclustered" : (clusters[c] ? clusters[c].words.slice(0, 3).join(", ") : "cluster " + c);
+  const ids = Object.keys(clusters).map(Number).sort((a, b) => a - b);
+  const colour = (c) => {
+    if (c == null) return "hsl(0 0% 55%)";
+    const i = ids.indexOf(c);
+    return `hsl(${(i * 137.508) % 360} 55% 48%)`;
+  };
+  $("meta").textContent = `${units.length} datasets · snapshot ${mapData.date}`;
+
+  let selected = null, query = "", clusterFilter = null, hover = null;
+  const canvas = $("map"), ctx = canvas.getContext("2d");
+  const xs = units.map(u => u.x), ys = units.map(u => u.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  let W = 0, H = 0, pad = 14;
+  const px = (u) => [pad + (u.x - x0) / (x1 - x0) * (W - 2 * pad), pad + (1 - (u.y - y0) / (y1 - y0)) * (H - 2 * pad)];
+  const matches = (u) => (!query || u.title.toLowerCase().includes(query)) && (clusterFilter == null || u.cluster === clusterFilter);
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  function draw() {
+    const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    W = r.width; H = r.height; canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const filtering = query || clusterFilter != null, rel = new Set();
+    if (selected && shards.has(selected.key[0])) {
+      const p = shards.get(selected.key[0])[selected.key];
+      p.neighbours.forEach(n => rel.add(n.key));
+    }
+    for (const pass of [0, 1]) for (const u of units) {
+      const on = !filtering || matches(u);
+      if ((pass === 0) === on) continue;          // dimmed first, then highlighted on top
+      const [x, y] = px(u);
+      ctx.beginPath(); ctx.arc(x, y, on ? 3.2 : 2.2, 0, 7);
+      ctx.fillStyle = on ? colour(u.cluster) : css("--dim"); ctx.fill();
+    }
+    if (selected) {
+      const [sx, sy] = px(selected);
+      ctx.strokeStyle = css("--sel"); ctx.lineWidth = 1;
+      for (const k of rel) { const u = byKey.get(k); if (!u) continue; const [x, y] = px(u);
+        ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x, y); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.stroke(); }
+      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 7); ctx.stroke();
+    }
+    if (hover) { const [x, y] = px(hover); ctx.strokeStyle = css("--fg"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.stroke(); }
+  }
+
+  function nearest(ev) {
+    const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    let best = null, bd = 144;
+    for (const u of units) { if ((query || clusterFilter != null) && !matches(u)) continue;
+      const [x, y] = px(u), d = (x - mx) ** 2 + (y - my) ** 2; if (d < bd) { bd = d; best = u; } }
+    return [best, mx, my];
+  }
+  canvas.addEventListener("mousemove", (ev) => {
+    const [u, mx, my] = nearest(ev), tip = $("tip");
+    if (u !== hover) { hover = u; draw(); }
+    if (!u) { tip.hidden = true; return; }
+    tip.textContent = u.title; tip.hidden = false;
+    tip.style.left = Math.min(mx + 12, W - 270) + "px"; tip.style.top = (my + 12) + "px";
+  });
+  canvas.addEventListener("mouseleave", () => { hover = null; $("tip").hidden = true; draw(); });
+  canvas.addEventListener("click", (ev) => { const [u] = nearest(ev); if (u) select(u); });
+
+  async function panelFor(key) {
+    const h = key[0];
+    if (!shards.has(h)) shards.set(h, await fetch(`panels/${h}.json`).then(r => r.json()));
+    return shards.get(h)[key];
+  }
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const relList = (items) => items.length ? `<ol class="rel">${items.map(n => { const u = byKey.get(n.key);
+    return `<li><button data-key="${n.key}">${esc(u ? u.title : n.key)}</button><span class="score">${n.score.toFixed(2)}</span></li>`; }).join("")}</ol>` : `<p class="hint">None.</p>`;
+
+  async function select(u) {
+    selected = u;
+    const p = await panelFor(u.key);
+    $("panel").innerHTML = `
+      <h2>${esc(u.title)}</h2>
+      <a href="https://data.edmonton.ca/d/${encodeURIComponent(u.id)}" target="_blank" rel="noopener">Open on data.edmonton.ca ↗</a>
+      <dl class="kv" style="margin-top:10px">
+        <dt>Category</dt><dd>${esc(u.category || "none")}</dd>
+        <dt>Cluster</dt><dd>${esc(clusterName(u.cluster))}</dd>
+        <dt>Programme</dt><dd>${esc(u.programme || "none")}</dd>
+        ${u.n_members > 1 ? `<dt>Series</dt><dd>${u.n_members} datasets (years or editions) shown as one</dd>` : ""}
+      </dl>
+      <h3>Closest relatives</h3>${relList(p.neighbours)}
+      ${p.n_siblings ? `<h3>Same programme (${p.n_siblings}${p.n_siblings > p.siblings.length ? `, top ${p.siblings.length} shown` : ""})</h3>${relList(p.siblings)}` : ""}
+      <p class="hint" style="margin-top:14px;font-size:12px">Scores are text-embedding similarity (1 = identical wording). Datasets from the same programme are listed apart so they don't crowd out the rest.</p>`;
+    $("panel").querySelectorAll("button[data-key]").forEach(b => b.addEventListener("click", () => select(byKey.get(b.dataset.key))));
+    draw();
+  }
+
+  const legend = $("legend");
+  const counts = {}; units.forEach(u => counts[u.cluster] = (counts[u.cluster] || 0) + 1);
+  ids.filter(c => counts[c]).sort((a, b) => counts[b] - counts[a]).forEach(c => {
+    const b = document.createElement("button"); b.setAttribute("aria-pressed", "false");
+    b.innerHTML = `<span class="sw" style="background:${colour(c)}"></span>${esc(clusterName(c))} <span class="score">${counts[c]}</span>`;
+    b.addEventListener("click", () => { clusterFilter = clusterFilter === c ? null : c;
+      legend.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
+      if (clusterFilter != null) b.setAttribute("aria-pressed", "true"); refresh(); });
+    legend.appendChild(b);
+  });
+
+  let sortKey = "title", sortDir = 1;
+  function renderTable() {
+    const rows = units.filter(matches).sort((a, b) => {
+      const va = sortKey === "cluster" ? clusterName(a.cluster) : (a[sortKey] || ""), vb = sortKey === "cluster" ? clusterName(b.cluster) : (b[sortKey] || "");
+      return va < vb ? -sortDir : va > vb ? sortDir : 0; });
+    $("rows").innerHTML = rows.map(u => `<tr data-key="${u.key}"><td>${esc(u.title)}</td><td>${esc(u.category || "")}</td><td>${esc(clusterName(u.cluster))}</td><td>${esc(u.programme || "")}</td></tr>`).join("");
+  }
+  $("rows").addEventListener("click", (ev) => { const tr = ev.target.closest("tr"); if (tr) select(byKey.get(tr.dataset.key)); });
+  document.querySelectorAll("th[data-k]").forEach(th => th.addEventListener("click", () => {
+    sortDir = sortKey === th.dataset.k ? -sortDir : 1; sortKey = th.dataset.k; renderTable(); }));
+  function refresh() { renderTable(); draw(); }
+  $("q").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); refresh(); });
+  new ResizeObserver(draw).observe(canvas);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  refresh();
+  window.__ready = units.length;
+})();
+</script>
