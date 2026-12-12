@@ -21,8 +21,12 @@ committed.
 
 - **In scope:** similarity between datasets, metrics across the catalogue, and
   the meta-structure (clusters, gaps, links).
-- **Non-goal:** replicating the City's own per-dataset exploration tools (e.g.
-  311 Explorer, the portal's built-in previews).
+- **Non-goal:** plotting or comparing the datasets' own data as you browse, as
+  the City's tools do (311 Explorer, the portal's built-in previews). The front
+  end centres on the landscape map; a dataset's panel can show anything *about*
+  the dataset (relationships, metadata, catalogue-entry fields such as source,
+  coverage, key fields, limitations and uses), and the City's own page embedded
+  or linked (owner, 2026-12-12, T-27). The agent-facing backend is the MCP search.
 - **Audience (owner, 2026-10-14):** primarily technical people looking for a
   dataset to start a project. Secondarily, management-level people who want to
   see what's available, or to vibe-code something with an AI assistant. Not
