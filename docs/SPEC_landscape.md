@@ -93,16 +93,19 @@ data.edmonton.ca (Socrata): SODA API plus catalogue metadata.
 - **Backfill:** checked 2026-10-02: the Wayback Machine has no captures of
   `data.edmonton.ca/data.json`, so change history starts with the first
   snapshot (2026-10-02).
-- **Attribution:** the licence field says "See Terms of Use" on most assets
-  (88 of 100 in the probe). That page is the Open Government Licence – City of
-  Edmonton (an Alberta OGL variant, July 2022 per OSM sources, not yet read
-  live). Working string, still to confirm: "Contains information licensed under
-  the Open Government Licence – City of Edmonton." Third-party assets (e.g.
-  OGL–Alberta, OGL–Canada, Environment Canada) carry their own terms, often
-  only in the description, so classify each asset's licence before publishing.
-  Whether catalogue metadata itself is licensed "Information" is unconfirmed;
-  unconfirmed; reading the live licence page comes first, then optionally
-  asking the City (`TODO.md`).
+- **Attribution (confirmed 2026-12-12, T-11):** the licence field says "See Terms
+  of Use" on most assets (1,873 of 2,088 on 2026-12-06), and the portal's Terms of
+  Use link goes to the Open Government Licence – City of Edmonton, **version 1.0,
+  July 2022** (based on OGL–Canada 2.0; it replaces the January 2016 Terms). Its
+  required statement, used on every page: "Contains information licensed under
+  the Open Government Licence – City of Edmonton.", with a link to the licence
+  where possible. It grants no right to Personal Information, third-party rights,
+  or the City's names, crests and logos, and forbids suggesting official status or
+  endorsement. Third-party assets (e.g. OGL–Alberta, OGL–Canada, Environment
+  Canada) carry their own terms, often only in the description, so classify each
+  asset's licence before publishing. Whether catalogue metadata itself is licensed
+  "Information" is still unconfirmed, so descriptions stay private; asking the
+  City is optional (`TODO.md` T-12).
 - **Status:** unofficial; built on City of Edmonton open data, not affiliated
   with the City.
 
@@ -351,7 +354,7 @@ Front end undecided; notebooks first.
 | Snapshot cadence? | Weekly from M1b. Full raw snapshots go to a private repo; this public repo gets reduced snapshots (see Data sources). Weekly is enough because publisher timestamps are recorded (pitfall 3). Revisit size/retention after the first pull. |
 | Notebooks or static site? | Notebooks through milestone 4; outputs as data files. |
 | ~~Where does city comparison live, when does it split?~~ | Settled 2026-11-16: here, in the renamed repo (Scope and naming). |
-| Licence wording? | Working string in Data sources. Confirm on the live licence page before publishing; optionally ask the City (email drafted 2026-10-01). |
+| Licence wording? | Confirmed on the live page 2026-12-12 (Data sources). Open: whether catalogue prose is covered; optionally ask the City (email drafted 2026-10-01). |
 | GitHub name conflicts? | To check. |
 
 ## Review log
