@@ -19,6 +19,8 @@ Writes `<out>/`:
 - `index.html`        copied from `site/index.html`
 - `map.json`          one row per unit: key, id, title, x, y, cluster, category, programme
 - `clusters.json`     cluster id -> name words, size (labels are unreviewed)
+- `regions.json`      region id -> owner's name (or null), label point, size; only
+                      named regions are drawn (`data/regions/labels.csv`)
 - `panels/<h>.json`   unit key -> neighbours and siblings
 - `summary.json`      counts, and every unit dropped for a missing input
 
@@ -38,7 +40,8 @@ ROOT = Path(__file__).resolve().parents[1]
 log = logging.getLogger("site_build")
 
 PORTAL = "https://data.edmonton.ca/d/{}"
-MAP_KEYS = ("key", "id", "title", "x", "y", "cluster", "category", "programme", "n_members")
+MAP_KEYS = ("key", "id", "title", "x", "y", "cluster", "region", "category", "programme", "n_members")
+REGION_KEYS = ("name", "x", "y", "size")
 PANEL_KEYS = ("neighbours", "siblings", "n_siblings")
 NEIGHBOUR_KEYS = ("key", "score")
 CLUSTER_SIGNAL = "combined"  # the layout's distance is 1 - mean(text, schema), the same mix
@@ -62,13 +65,14 @@ def only(d, keys):
 
 
 def build(units, coords, clusters, programmes, programme_labels, S,
-          k=10, max_siblings=20):
+          k=10, max_siblings=20, regions=None):
     """units: units.csv rows in matrix order. Returns (map_rows, panels, dropped)."""
     idx = {u["unit"]: i for i, u in enumerate(units)}
     dropped = {
         "no_coords": sorted(u["unit"] for u in units if u["unit"] not in coords),
         "coords_not_in_units": sorted(set(coords) - set(idx)),
         "no_cluster": sorted(u["unit"] for u in units if u["unit"] not in clusters),
+        "no_region": sorted(u["unit"] for u in units if regions is not None and u["unit"] not in regions),
     }
     keep = [u for u in units if u["unit"] in coords]
     kept_idx = np.array([idx[u["unit"]] for u in keep], dtype=int)
@@ -87,6 +91,7 @@ def build(units, coords, clusters, programmes, programme_labels, S,
             "x": round(x, 4),
             "y": round(y, 4),
             "cluster": clusters.get(u["unit"]),
+            "region": (regions or {}).get(u["unit"]),
             "category": u["category"] or None,
             "programme": programme_labels.get(prog, prog) if prog else None,
             "n_members": int(u["n_members"]),
@@ -112,6 +117,18 @@ def build(units, coords, clusters, programmes, programme_labels, S,
             {"neighbours": neigh, "siblings": sib[:max_siblings], "n_siblings": len(sib)},
             PANEL_KEYS)
     return map_rows, panels, dropped
+
+
+def region_rows(map_rows, names):
+    """Label point per region: the member nearest the members' median, so the name
+    sits on the region even when it is not convex."""
+    out = {}
+    for r in sorted({m["region"] for m in map_rows if m["region"]}):
+        pts = np.array([(m["x"], m["y"]) for m in map_rows if m["region"] == r])
+        c = pts[np.argmin(((pts - np.median(pts, 0)) ** 2).sum(1))]
+        out[r] = only({"name": names.get(r) or None, "x": float(c[0]), "y": float(c[1]), "size": len(pts)},
+                      REGION_KEYS)
+    return out
 
 
 def shard(panels):
@@ -150,8 +167,15 @@ def main(argv=None):
     programme_labels = {r["programme_key"]: r["label"] for r in read_csv(prog_dir / "families.csv")
                         if r.get("label")}
 
+    reg_file = ROOT / f"data/regions/{d}/regions.csv"
+    regions = {r["unit"]: r["region"] for r in read_csv(reg_file)} if reg_file.exists() else None
+    if regions is None:
+        log.warning("no %s: the map is built without regions", reg_file)
+    labels_file = ROOT / "data/regions/labels.csv"
+    names = {r["region"]: r["name"].strip() for r in read_csv(labels_file)} if labels_file.exists() else {}
+
     map_rows, panels, dropped = build(units, coords, clusters, programmes, programme_labels, S,
-                                      k=args.k, max_siblings=args.max_siblings)
+                                      k=args.k, max_siblings=args.max_siblings, regions=regions)
 
     out = Path(args.out)
     if out.exists():
@@ -162,6 +186,7 @@ def main(argv=None):
     (out / "clusters.json").write_text(json.dumps(
         {r["cluster"]: {"words": r["name_words"].split(";"), "size": int(r["size"])} for r in cluster_rows},
         separators=(",", ":")))
+    (out / "regions.json").write_text(json.dumps(region_rows(map_rows, names), separators=(",", ":")))
     for h, part in shard(panels).items():
         (out / "panels" / f"{h}.json").write_text(json.dumps(part, separators=(",", ":")))
 

@@ -22,6 +22,7 @@ body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--sans);
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; }
 h1 { font-size: 1.35rem; font-weight: 600; margin: 0; text-wrap: balance; }
 .meta { color: var(--muted); font: 12px var(--mono); }
+.lede { margin: 0; max-width: 68ch; color: var(--fg); }
 .badge { font: 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--sel);
   border: 1px solid currentColor; border-radius: 3px; padding: 1px 6px; }
 #q { width: 100%; max-width: 420px; font: inherit; padding: 8px 10px; border: 1px solid var(--line);
@@ -67,6 +68,7 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
     <span class="meta" id="meta">loading…</span>
     <span class="badge">Draft · private</span>
   </header>
+  <p class="lede">Each dot is one of Edmonton's <span id="n-units">open</span> datasets. Datasets about similar things sit near each other: distance means similarity, the axes mean nothing. Click a dot to see its closest relatives and open it on the City's portal. Catalogue as of <span id="snap">…</span>. Unofficial; not a City of Edmonton site.</p>
   <input id="q" type="search" placeholder="Search dataset titles" aria-label="Search dataset titles" autocomplete="off">
   <div class="main">
     <div class="mapbox"><canvas id="map" aria-label="Map of datasets; similar datasets sit close together"></canvas><div id="tip" hidden></div></div>
@@ -88,7 +90,8 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
 <script>
 (async function () {
   const $ = (id) => document.getElementById(id);
-  const [mapData, clusters] = await Promise.all([fetch("map.json").then(r => r.json()), fetch("clusters.json").then(r => r.json())]);
+  const [mapData, clusters, regions] = await Promise.all([fetch("map.json").then(r => r.json()), fetch("clusters.json").then(r => r.json()),
+    fetch("regions.json").then(r => r.ok ? r.json() : {}).catch(() => ({}))]);
   const units = mapData.units, byKey = new Map(units.map(u => [u.key, u]));
   const shards = new Map();
   const clusterName = (c) => c == null ? "unclustered" : (clusters[c] ? clusters[c].words.slice(0, 3).join(", ") : "cluster " + c);
@@ -99,6 +102,8 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
     return `hsl(${(i * 137.508) % 360} 55% 48%)`;
   };
   $("meta").textContent = `${units.length} datasets · snapshot ${mapData.date}`;
+  $("n-units").textContent = units.length; $("snap").textContent = mapData.date;
+  const named = Object.values(regions).filter(r => r.name), maxSize = Math.max(1, ...named.map(r => r.size));
 
   let selected = null, query = "", clusterFilter = null, hover = null;
   const canvas = $("map"), ctx = canvas.getContext("2d");
@@ -118,6 +123,12 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
       const p = shards.get(selected.key[0])[selected.key];
       p.neighbours.forEach(n => rel.add(n.key));
     }
+    // Region names sit under the dots: large and faint, so they orient without hiding anything.
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = css("--fg");
+    ctx.globalAlpha = filtering ? .10 : .22;
+    for (const r of named) { const [x, y] = px(r);
+      ctx.font = `600 ${Math.round(13 + 13 * Math.sqrt(r.size / maxSize))}px ${css("--sans")}`; ctx.fillText(r.name, x, y); }
+    ctx.restore();
     for (const pass of [0, 1]) for (const u of units) {
       const on = !filtering || matches(u);
       if ((pass === 0) === on) continue;          // dimmed first, then highlighted on top
@@ -170,6 +181,7 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
       <a href="https://data.edmonton.ca/d/${encodeURIComponent(u.id)}" target="_blank" rel="noopener">Open on data.edmonton.ca ↗</a>
       <dl class="kv" style="margin-top:10px">
         <dt>Category</dt><dd>${esc(u.category || "none")}</dd>
+        ${u.region && regions[u.region] && regions[u.region].name ? `<dt>Region</dt><dd>${esc(regions[u.region].name)}</dd>` : ""}
         <dt>Cluster</dt><dd>${esc(clusterName(u.cluster))}</dd>
         <dt>Programme</dt><dd>${esc(u.programme || "none")}</dd>
         ${u.n_members > 1 ? `<dt>Series</dt><dd>${u.n_members} datasets (years or editions) shown as one</dd>` : ""}
