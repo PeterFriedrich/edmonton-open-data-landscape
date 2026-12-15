@@ -278,6 +278,12 @@ read live yet.
 - `<date>` is the similarity snapshot's date. Units come from `data/processed/similarity/<date>/units.csv`, and coordinates are in arbitrary t-SNE units (only nearness means anything).
 - 2026-10-02 is the first anchor (epoch 1, seed 0, 920 units). It predates the 2026-11-28 plural fold (913 units): the next run sees the 7 merged series as new units and the 14 they replace as removed.
 
+### `data/regions/` (map regions, `src/regions.py`)
+- `<date>/regions.csv`: `unit, region`; every unit with layout coordinates, one region each (ids `r1`, `r2`, …). `<date>/candidates.csv`: per region its size, top title words, example titles, `closest_prev` (last run's region with the most overlap), `overlap` (Jaccard) and `needs_review`.
+- `labels.csv`: `region, name`, the owner's names, the only names the map shows. Ids carry from week to week when overlap ≥ 0.5; a `needs_review` region gets a fresh id and no name until the owner gives one.
+- **Committed on purpose**, like the layout: next week's ids come from the last run. Holds unit ids, region ids and title words only.
+- Built after the layout: `python -m src.regions <date>` (k=12; `--prev` defaults to the newest earlier run).
+
 ### `data/spotcheck/<date>_labels.csv` (owner's spot-check labels)
 - `pair_id, verdict, at, updated_at, version`; one row per labelled pair in `<date>_pairs.csv`, sorted by `pair_id`. `verdict` is `yes` / `no` / `unsure`.
 - **A snapshot of the labelling page's `labels` collection** (artifact `Ts8cWLqtyQCGJMkkm4SYaA`), which is the live copy. Python can't reach it: a session reads the collection with ArtifactData and rewrites this file after each labelling sitting. It also serves as the backup.
