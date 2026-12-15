@@ -39,3 +39,6 @@ node_modules/
 # Weekly cron (scripts/weekly_snapshot.sh)
 .cron-worktree/
 logs/
+
+# Claude Code worktrees (`claude remote-control --spawn worktree` puts them inside the clone)
+.claude/worktrees/
