@@ -282,7 +282,7 @@ read live yet.
 - `<date>/regions.csv`: `unit, region`; every unit with layout coordinates, one region each (ids `r1`, `r2`, …). `<date>/candidates.csv`: per region its size, top title words, example titles, `closest_prev` (last run's region with the most overlap), `overlap` (Jaccard) and `needs_review`.
 - `labels.csv`: `region, name`, the owner's names, the only names the map shows. Ids carry from week to week when overlap ≥ 0.5; a `needs_review` region gets a fresh id and no name until the owner gives one.
 - **Committed on purpose**, like the layout: next week's ids come from the last run. Holds unit ids, region ids and title words only.
-- Built after the layout: `python -m src.regions <date>` (k=12; `--prev` defaults to the newest earlier run).
+- Built after the layout: `python -m src.regions <date>` (k=16; `--prev` defaults to the newest earlier run).
 
 ### `data/spotcheck/<date>_labels.csv` (owner's spot-check labels)
 - `pair_id, verdict, at, updated_at, version`; one row per labelled pair in `<date>_pairs.csv`, sorted by `pair_id`. `verdict` is `yes` / `no` / `unsure`.

@@ -17,7 +17,7 @@ from it; unit ids, region ids and title words only):
 - `regions.csv`     unit, region
 - `candidates.csv`  region, size, words, examples, closest_prev, overlap, needs_review
 
-    python -m src.regions DATE [--k 12] [--prev DIR] [--out-root data/regions]
+    python -m src.regions DATE [--k 16] [--prev DIR] [--out-root data/regions]
 """
 import argparse
 import csv
@@ -114,7 +114,7 @@ def write_csv(path, rows, fields):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("date")
-    ap.add_argument("--k", type=int, default=12)
+    ap.add_argument("--k", type=int, default=16)
     ap.add_argument("--prev", help="last run's dir (default: newest earlier one under --out-root)")
     ap.add_argument("--out-root", default=str(ROOT / "data/regions"))
     args = ap.parse_args(argv)
