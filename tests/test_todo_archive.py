@@ -62,3 +62,55 @@ def test_the_done_line_of_an_unmarked_item_says_archived(tmp_path, monkeypatch):
     line = next(l for l in done.splitlines() if l.startswith("- [x] **T-99."))
     today = datetime.date.today().isoformat()
     assert line.split("** — ")[1].startswith(f"archived {today} ")
+
+
+# T-28: a date elsewhere in the item's text was taken for its close date.
+def _marker(*block):
+    return todo_archive.done_marker(list(block), "2026-12-08")
+
+
+def test_a_lowercase_word_before_a_date_is_prose_not_a_marker():
+    assert _marker("- [x] **T-9. Audit the contracts closed 2026-11-13**") == "archived 2026-12-08"
+    assert _marker("- [x] **T-9. Audit the contracts.** Scope decided 2026-11-13.") == "archived 2026-12-08"
+
+
+def test_a_capitalised_marker_counts():
+    assert _marker("- [x] **T-9. Audit the contracts closed 2026-11-13** Closed 2026-12-01.") == "CLOSED 2026-12-01"
+
+
+def test_a_lowercase_marker_counts_straight_after_a_dash():
+    assert _marker("- [x] **T-9. `hess`** — built 2026-12-01 with the table.") == "BUILT 2026-12-01"
+    assert _marker("- [x] **T-9. `hess`** — closed roads as of 2026-12-01.") == "archived 2026-12-08"
+
+
+def test_a_marker_inside_the_title_counts():
+    assert _marker("- [x] **CLOSED 2026-12-01 — audit the contracts**") == "CLOSED 2026-12-01"
+
+
+def test_the_latest_marker_wins_however_far_down_it_is():
+    assert _marker("- [x] **T-9. Boundaries.** DECIDED 2026-11-06.",
+                   *["  detail"] * 10,
+                   "  DONE 2026-12-01.") == "DONE 2026-12-01"
+    assert _marker("- [x] **T-9. Boundaries.** DONE 2026-12-01.",
+                   "  DECIDED 2026-11-06 to use the old ones.") == "DONE 2026-12-01"
+
+
+def test_a_close_on_the_items_first_line_beats_another_items_date_below():
+    assert _marker("- [x] **T-9. Loader.** DONE 2026-11-01.",
+                   "  Rests on T-3, SHIPPED 2026-12-05.") == "DONE 2026-11-01"
+
+
+def test_a_sub_steps_marker_is_not_the_items():
+    steps = ["  - [x] step one. DONE 2026-11-20", "    more on it, SHIPPED 2026-11-21",
+             "  1. step two. DONE 2026-11-22"]
+    assert _marker("- [x] **T-9. Two steps.**", *steps) == "archived 2026-12-08"
+    assert _marker("- [x] **T-9. Two steps.**", *steps, "  DONE 2026-11-10.") == "DONE 2026-11-10"
+
+
+def test_the_open_date_after_a_marker_word_is_not_the_close_date():
+    assert _marker("- [x] **T-9. Follow-ons, all 3 DONE** (opened 2026-11-20)") == "archived 2026-12-08"
+
+
+def test_a_future_date_is_not_a_close_date():
+    assert _marker("- [x] **T-9. Trial.** DECIDED 2026-12-01. Decided again by 2027-01-15.") == "DECIDED 2026-12-01"
+    assert _marker("- [x] **T-9. Trial.** SHIPPED after the 2027-01-15 review.") == "archived 2026-12-08"
