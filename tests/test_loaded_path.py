@@ -103,6 +103,21 @@ def test_a_role_needs_listing_to_be_counted_apart():
     assert role_problems(["2026-01-01.md"], ["2026-02-01.md"]) != []
 
 
+def test_hhmm_handoff_names_sort_in_time_order():
+    # T-31 (2026-12-21): one file per session, `YYYY-MM-DD_HHMM[-role].md` in UTC.
+    live = ["2026-12-21_0930.md", "2026-12-21_1415.md", "2026-12-22_0800.md"]
+    assert role_problems(live, ["2026-12-20_S26.md", "2026-12-21_0815.md"]) == []
+    assert role_problems(live[:2] + ["2026-12-21_1430-report.md"],
+                         ["2026-12-20_2210-report.md"], roles=("report",)) == []
+    assert _role("2026-12-21_1430-report.md", roles=("report",)) == "report"
+    # Old-style names on the switch day: the bare date and tax-viz's `-sNNN`
+    # sort before `_HHMM`, but the template's `_S<n>` sorts after it, which is
+    # why the skill says append to a same-day `_S<n>` file once more.
+    assert sorted(["2026-12-20_2300.md", "2026-12-20.md", "2026-12-20-s304.md"])[-1] \
+        == "2026-12-20_2300.md"
+    assert role_problems(["2026-12-20_2300.md"], ["2026-12-20_S26.md"]) != []
+
+
 def archive_deletions(repo) -> list[str] | None:
     """Files ever deleted from `session-summary/archive/`, or None without git.
     The pathspec is all of `session-summary/`, filtered after: on the archive
