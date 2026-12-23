@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Refuse to commit private data in a project that switched the check on
+# (scripts/check_private_data.py). Off, and silent, everywhere else.
+exec bash "${0%/*}/private-data" --staged

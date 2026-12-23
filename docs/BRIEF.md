@@ -110,7 +110,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 
 ## Where things live
 
-- `TODO.md` — living backlog and **the source of truth for progress**
+- `TODO.md` — living backlog and the source of truth for progress
 - `docs/DECISIONS.md` — append-only index of locked decisions: one row + pointer to the doc holding the full reasoning
 - `docs/CHANGE_PIPELINE.md` — the path a change takes, in order: before the PR, the PR, merging, after the merge, and when to stop and ask
 - `docs/TOKEN_EFFICIENCY.md` — context/token hygiene (what NOT to read raw, session-summary archiving) and disk use (scratch intermediates, `df -h /` before a big build)
@@ -120,9 +120,9 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - `data/DATA.md` — data source details, column names, known quirks
 - `docs/REMOTE_VM.md` — **read FIRST in a Claude Code web/remote VM session**: network-policy constraints, environment setup
 - `docs/WEB_CACHE_BUSTING.md` — **read when the project first ships a web page**, or before touching the build step that stamps asset URLs
-- `docs/CLAUDE_WEB.md` — **read before a Claude web research chat**: the generated brief (`scripts/make_brief.py`), claude.ai Project sync, the reply format
+- `docs/CLAUDE_WEB.md` — **read before a Claude web research chat**, and when the owner asks what to sync (answer with repo paths, one per line)
 - `docs/COPIER.md` — **read before pulling template changes** (`copier update`) or starting a project from the template
-- `session-summary/` — session handoff notes
+- `session-summary/` — session handoffs
 - `docs/SPEC_landscape.md` — purpose, core questions, harvest pitfalls, milestones, open questions
 
 ## Reply format
