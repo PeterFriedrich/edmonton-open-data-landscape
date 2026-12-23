@@ -5,6 +5,10 @@ dropped), and a unit a signal can't place must be flagged, not left out. The
 schema signal must ignore columns that only say "has a location"; with them in,
 every mapped dataset looked alike.
 """
+import csv
+import gzip
+import json
+
 import numpy as np
 
 from src import similarity as sim
@@ -149,3 +153,20 @@ def test_base_variant_leaves_unit_text_and_summary_unchanged():
     assert "text_variant" not in summary and "rare_texts_added" not in summary
     units_v, _, _, _, summary_v = sim.run(raw, inventory, k=3, variant="purpose")
     assert summary_v["text_variant"] == "purpose" and summary_v["rare_texts_added"]["kept"] == 1
+
+
+def test_inventory_outside_the_repo_still_writes_the_summary(tmp_path):
+    """The label's relative_to(ROOT) crashed after the CSVs were written (T-19)."""
+    raw, inventory = fixture()
+    snap = tmp_path / "2026-01-01"
+    snap.mkdir()
+    with gzip.open(snap / "catalog.json.gz", "wt", encoding="utf-8") as f:
+        json.dump(raw, f)
+    inv = tmp_path / "inv.csv"
+    with open(inv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(inventory[0]))
+        w.writeheader()
+        w.writerows(inventory)
+    assert sim.main([str(snap), "--inventory", str(inv), "--out", str(tmp_path / "out")]) == 0
+    summary = json.loads((tmp_path / "out/2026-01-01/summary.json").read_text())
+    assert summary["inventory"] == str(inv.resolve())
