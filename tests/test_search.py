@@ -113,3 +113,12 @@ def test_embedding_uses_the_small_batch(monkeypatch, tmp_path, capsys):
     """fastembed's default batch (256) peaked at 10.2 GB on a cold Edmonton embed (2026-11-20)."""
     run(monkeypatch, tmp_path, capsys)
     assert FakeModel.batch_size == search.EMBED_BATCH <= 32
+
+
+@pytest.mark.parametrize("k", ["0", "-3"])
+def test_k_below_1_is_an_error(k, capsys):
+    """`[:k]` turned -k -3 into every record but 3 (T-18)."""
+    with pytest.raises(SystemExit) as e:
+        search.main(["water", "-k", k])
+    assert e.value.code == 2
+    assert "-k must be at least 1" in capsys.readouterr().err

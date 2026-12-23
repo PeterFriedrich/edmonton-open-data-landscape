@@ -284,7 +284,9 @@ def main(argv=None):
         w.writerows(neighbours)
     np.save(out / "text_sim.npy", St)
     np.save(out / "schema_sim.npy", Ss)
-    summary = {"snapshot": raw_dir.name, "inventory": str(inv_path.resolve().relative_to(ROOT)), **summary}
+    inv_abs = inv_path.resolve()
+    inv_label = str(inv_abs.relative_to(ROOT)) if inv_abs.is_relative_to(ROOT) else str(inv_abs)
+    summary = {"snapshot": raw_dir.name, "inventory": inv_label, **summary}
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     log.info("similarity path=%s %s", out, json.dumps(summary))
     return 0

@@ -167,6 +167,8 @@ def main(argv=None):
     ap.add_argument("--peek", action="store_true")
     ap.add_argument("--snapshot", help="raw snapshot dir (one source only); default: each source's latest")
     args = ap.parse_args(argv)
+    if args.k < 1:
+        ap.error(f"-k must be at least 1, got {args.k}")
     names = parse_sources(args.source)
     if args.snapshot and len(names) != 1:
         raise SystemExit("--snapshot needs exactly one --source")
