@@ -1,0 +1,94 @@
+"""scripts/weekly_snapshot.sh: the snapshot lands whether or not the map builds.
+
+Runs the real script in a throwaway repo with a local bare origin. A stub python
+stands in for each `src.*` step and writes that step's output; a stub landing
+script pushes to origin's master; a stub `gh` records its calls.
+"""
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+PY = r"""#!/usr/bin/env bash
+[ "$1" = "-m" ] || exec "$REAL_PY" "$@"
+echo "$2" >> "$CALLS"
+D=$(date -u +%F)
+case "$2" in
+  src.harvest) mkdir -p "$4/$D"; echo raw > "$4/$D/catalog" ;;
+  src.reduce_snapshot) mkdir -p "$5/$D"; echo reduced > "$5/$D/catalog" ;;
+  src.layout) mkdir -p "data/layout/$D"; echo xy > "data/layout/$D/coords.csv" ;;
+  src.regions) mkdir -p "data/regions/$D"
+    printf 'region,needs_review\r\nr1,0\r\nr2,%s\r\n' "$REVIEW" > "data/regions/$D/candidates.csv" ;;
+esac
+[ "$2" != "$FAIL" ]
+"""
+
+
+def _run(tmp_path, fail="", review="0"):
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+
+    def git(*a, cwd):
+        return subprocess.run(["git", *a], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout
+
+    def exe(path, text):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        path.chmod(0o755)
+
+    repo, private = tmp_path / "repo", tmp_path / "repo/data/raw/private-snapshots"
+    for name, where in (("origin", repo), ("private", private)):
+        git("init", "-q", "--bare", "-b", "master", str(tmp_path / f"{name}.git"), cwd=tmp_path)
+        git("init", "-q", "-b", "master", str(where), cwd=tmp_path)
+        git("remote", "add", "origin", str(tmp_path / f"{name}.git"), cwd=where)
+        (where / "a").write_text("a")
+        if name == "origin":
+            (repo / ".gitignore").write_text(".venv\n.cron-worktree\ndata/raw\ndata/processed/*\n!data/processed/.keep\n")
+            for keep in ("data/processed/.keep",):
+                (repo / keep).parent.mkdir(parents=True)
+                (repo / keep).write_text("")
+            (repo / "scripts").mkdir()
+            shutil.copy(ROOT / "scripts/weekly_snapshot.sh", repo / "scripts")
+            exe(repo / "scripts/land_snapshot_pr.sh", "#!/usr/bin/env bash\ngit push -q origin HEAD:master\n")
+        git("add", "-A", cwd=where)
+        git("commit", "-q", "-m", "base", cwd=where)
+        git("push", "-q", "-u", "origin", "master", cwd=where)
+    # A fresh worktree has no data/raw; the real one has it from tracked files.
+    git("worktree", "add", "-q", "--detach", str(repo / ".cron-worktree"), "origin/master", cwd=repo)
+    (repo / ".cron-worktree/data/raw").mkdir(parents=True)
+
+    exe(repo / ".venv/bin/python", PY)
+    exe(tmp_path / "bin/gh", '#!/usr/bin/env bash\necho "gh $*" >> "$CALLS"\n')
+    calls = tmp_path / "calls"
+    env.update(PATH=f"{tmp_path / 'bin'}:{env['PATH']}", CALLS=str(calls), FAIL=fail, REVIEW=review,
+               REAL_PY=sys.executable, EODL_LOCK=str(tmp_path / "lock"))
+    r = subprocess.run(["bash", str(repo / "scripts/weekly_snapshot.sh")], env=env,
+                       capture_output=True, text=True, timeout=60)
+    landed = git("ls-tree", "-r", "--name-only", "master", cwd=tmp_path / "origin.git")
+    return r, {k for k in ("snapshots", "layout", "regions") if f"data/{k}/" in landed}, calls.read_text()
+
+
+def test_a_good_week_lands_the_snapshot_and_the_map_and_files_nothing(tmp_path):
+    r, landed, calls = _run(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert landed == {"snapshots", "layout", "regions"}
+    assert "issue create" not in calls
+
+
+@pytest.mark.parametrize("step", ["src.inventory", "src.similarity", "src.layout", "src.regions"])
+def test_a_failed_map_step_still_lands_the_snapshot_then_fails_the_run(tmp_path, step):
+    r, landed, calls = _run(tmp_path, fail=step)
+    assert r.returncode != 0
+    assert landed == {"snapshots"}
+    assert "src.search" in calls  # the search cache is warmed all the same
+
+
+def test_a_region_flagged_for_review_files_an_issue(tmp_path):
+    r, landed, calls = _run(tmp_path, review="1")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "issue create -t Map regions need a name review" in calls and "1 region(s)" in calls

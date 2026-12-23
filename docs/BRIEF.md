@@ -66,8 +66,9 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-09** — **No peer catalogues outside Alberta.** … Rejected: Winnipeg and Ottawa harvests, a second adapter for ArcGIS Hub.
 - **2026-12-12** — **M4 panel files are 16 shards keyed by the first hex digit of each unit's key (sha1 of the unit id, 12 hex), not one file per unit.** … Rejected: one bundled `panels.json` (about 1 MB loaded up front); 256 two-digit shards (over the file limit with the page and map).
 - **2026-12-12** — **T-27: the front end centres on the landscape map, and a dataset's panel may show anything about the dataset: relationships, metadata, catalogue-entry fields (source, coverage, key fields, …
-- **2026-12-14** — **Map regions (v1) are Ward clusters of the 2-D layout (k=12; AMENDED 2026-12-15: k=16), not cuts of the similarity tree; the shown name is the owner's (`data/regions/labels.csv`), candidate title … Rejected: cutting the similarity tree (chains); auto-generated names on the map (e.g. 'mosquito · mayor · councillors').
+- **2026-12-14** — AMENDED 2026-12-23 (weekly carry: regions are kept, not re-clustered). … Rejected: cutting the similarity tree (chains); auto-generated names on the map (e.g. 'mosquito · mayor · councillors').
 - **2026-12-15** — **Map regions use k=16, not k=12.** … Rejected: staying at k=12 (one unnameable region); a higher k (more names to keep for the same mixed centre).
+- **2026-12-23** — **Between map re-anchors a map region is its members: a unit keeps last week's region, and a new unit joins the one most of its 5 nearest kept units are in. … Rejected: a lower k (k=8 still lost 2.5 of 8 ids on average when the map was jittered by 0.85%).
 
 ## Open work
 
