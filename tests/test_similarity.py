@@ -66,6 +66,14 @@ def test_every_real_dataset_is_in_exactly_one_unit():
     assert len(units) == 5  # the two speed signs are one series unit; the map is not real
 
 
+def test_tag_order_does_not_change_the_unit_text():
+    # Bigrams and embeddings both see word order, and the API reorders tags weekly.
+    inv = [inv_row("bus1", "Bus stops")]
+    texts = {sim.build_units([asset("bus1", "Bus stops", ["stop_id"], tags=t, description="Stops")], inv)[0]["text"]
+             for t in (["transit", "bus", "LRT"], ["LRT", "transit", "bus"])}
+    assert texts == {"Bus stops LRT bus transit Stops"}
+
+
 def test_series_unit_uses_latest_member_and_union_of_columns():
     raw, inventory = fixture()
     speed = next(u for u in sim.build_units(raw, inventory) if u["unit"] == "S|speed")

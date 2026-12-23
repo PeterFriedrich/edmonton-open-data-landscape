@@ -67,6 +67,14 @@ def test_socrata_search_text_is_the_m3a_unit_text():
         u["text"] + " " + " ".join(f.replace("_", " ") for f in u["fields"]) for u in units]
 
 
+def test_tag_order_does_not_change_the_record():
+    # The Discovery API reorders the same tags from week to week.
+    a, _ = rec.socrata_records([asset("d1", tags=["transit", "bus", "LRT"])], "edmonton")
+    b, _ = rec.socrata_records([asset("d1", tags=["LRT", "transit", "bus"])], "edmonton")
+    assert a == b
+    assert sorted(a[0]["tags"]) == ["LRT", "bus", "transit"]
+
+
 def test_socrata_record_does_not_carry_edmonton_licence_or_custom_fields():
     records, _ = rec.socrata_records(socrata_fixture(), "calgary")
     assert set(records[0]) == {"source", "id", "title", "publisher", "description", "tags", "columns",
