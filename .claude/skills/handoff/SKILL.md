@@ -7,7 +7,7 @@ description: Write a session state document so work can resume in a fresh sessio
 You are a Senior Technical Lead. Create a comprehensive "Session State & Handoff" document from our current conversation.
 
 # Objective
-Write a Markdown file to ./session-summary/ (append to today's file if one exists) detailed enough that a fresh Claude session could read ONLY this file and immediately resume. A second session on a worktree (`<repo>-<role>`) ends the file name with `-<role>` (e.g. `2026-11-27-s239-report.md`); archive only your own role's oldest handoff.
+Write a Markdown file to ./session-summary/ detailed enough that a fresh Claude session could read ONLY this file and immediately resume. One file per session, never appended to another session's file (a /clear starts a new session); if this session already wrote one, append to it. Name it `YYYY-MM-DD_HHMM.md`, the date and time in UTC when the handoff is written (`date -u +%F_%H%M`), so name order is time order. Put the session number in the header line (e.g. `(S27)`): prose cites handoffs by it. A second session on a worktree (`<repo>-<role>`) ends the file name with `-<role>` (e.g. `2026-12-21_1430-report.md`); archive only your own role's oldest handoff. Migration: if today already has an older-style `_S<n>` file, append to it once more and switch the next day, because an HHMM name sorts before an `_S` name of the same day.
 
 # Guidelines
 - Be specific: not "fixed the bug" but "fixed NullReference in auth.ts by initializing user object"

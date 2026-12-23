@@ -11,6 +11,9 @@ the brief wins.
 
 Maps the structure of Alberta's open data catalogues as a whole — Edmonton (data.edmonton.ca, Socrata) in depth; Calgary (Socrata) and the province (open.alberta.ca, CKAN) first as search sources and the what's-missing reference (scope widened 2026-11-16; rename to `alberta-open-data-landscape` pending) — dataset similarity, clusters, joinable fields, catalogue metrics and change over time — from catalogue metadata. The front end centres on the landscape map: a dataset's panel can show anything *about* that dataset (relationships, metadata, catalogue-entry fields, the City's own page embedded or linked), but the site never plots or compares the datasets' own data as you browse. The agent-facing backend is the MCP search (2026-12-12, T-27). Spec: `docs/SPEC_landscape.md`.
 
+- **Who it's for:** technical people looking for a dataset to start a project; second, managers who want to see what's available or build something with an AI assistant. Not the general public (owner, 2026-10-14; spec, Purpose).
+- **What it answers:** which datasets are alike, what groups they form, and where the catalogue is dense, sparse or missing something.
+
 ## Out of scope — don't recommend back
 
 - **open.alberta.ca `publications`** (34,614 records, almost all PDF reports) — a document search, not a dataset catalogue; only the 3,021 `opendata` records are in scope for now. `docs/SPEC_landscape.md` §Data sources.
