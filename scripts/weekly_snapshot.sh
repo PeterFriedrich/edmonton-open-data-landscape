@@ -44,6 +44,20 @@ git -C "$PRIVATE" add "$DATE"
 git -C "$PRIVATE" commit -q -m "Snapshot $DATE (weekly cron)"
 git -C "$PRIVATE" push -q origin HEAD
 
+# The other portals: raw copies only, in the private repo (nothing from them is published).
+# One being down must not cost Edmonton or the other; the run fails at the end instead.
+# Capped, since the harvester waits as long as a server's Retry-After asks (a run takes ~1 min).
+missed=""
+harvest_other() {  # NAME (also its subfolder) MODULE [ARGS...]
+  local name="$1"; shift
+  { timeout "${EODL_HARVEST_TIMEOUT:-15m}" "$PY" -m "$@" --out "$PRIVATE" --date "$DATE" &&
+    git -C "$PRIVATE" add "$name/$DATE" &&
+    git -C "$PRIVATE" commit -q -m "Snapshot $name $DATE (weekly cron)" &&
+    git -C "$PRIVATE" push -q origin HEAD; } || missed="$missed $name"
+}
+harvest_other calgary src.harvest --source calgary
+harvest_other alberta src.harvest_ckan
+
 # The map's coordinates and regions for this week; next week starts from them. A failure
 # (the layout gate, say) must not cost the snapshot: drop the partial output, land the
 # snapshot without it, and fail the run at the end.
@@ -74,10 +88,13 @@ land=0
   || land=$?
 
 # Embed the new snapshot here, not in the MCP service: it never embeds inside a request
-# (src/mcp_server.py) and serves the previous snapshot until this has run. ~3.5 min, <1 GB.
+# (src/mcp_server.py) and serves the previous snapshot until this has run. <1 GB.
 # The service reads the main clone's private snapshots, so this doesn't wait on master.
 "$PY" -m src.search --source edmonton --include-hidden warm > /dev/null
 echo "$(date -u +%FT%TZ) search cache warmed: edmonton $DATE"
+for name in calgary alberta; do
+  "$PY" -m src.search --source "$name" --include-hidden warm > /dev/null || missed="$missed $name(warm)"
+done
 [ "$land" -eq 0 ] || { echo "$(date -u +%FT%TZ) reduced snapshot NOT on master (land exit $land)"; exit "$land"; }
 [ "$map" -eq 0 ] || { echo "$(date -u +%FT%TZ) snapshot landed, but the map did NOT build for $DATE"; exit 1; }
 # Nobody reads the log: a region that may have outgrown its name goes to an issue.
@@ -85,5 +102,6 @@ if [ "$review" -gt 0 ]; then
   gh issue create -t "Map regions need a name review ($DATE)" \
     -b "$review region(s) changed too much to keep their name unchecked: rows with needs_review=1 in data/regions/$DATE/candidates.csv."
 fi
+[ -z "$missed" ] || { echo "$(date -u +%FT%TZ) Edmonton is done, but these failed (harvest, push or search warm):$missed; see data/DATA.md to fill the gap by hand"; exit 1; }
 
 echo "$(date -u +%FT%TZ) weekly snapshot done: $DATE"

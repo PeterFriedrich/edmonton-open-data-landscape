@@ -247,7 +247,9 @@ the plural fold, 2026-11-28).
     per source per snapshot, keyed by a hash of the text so a new snapshot
     embeds only what changed.
   - In M6 the new sources get raw private snapshots only: no reduced public
-    copy and no cron, since nothing from them is published yet.
+    copy, since nothing from them is published yet. The weekly cron harvests
+    them too since T-30 (2026-12-23), because change history can't be recovered
+    later.
   *MCP server (owner, 2026-11-19):* `src/mcp_server.py`, stdio transport, one
   tool `search_datasets` that returns the same object as `--json`. The model and
   indexes load on the first call and stay loaded; each call picks up a newer

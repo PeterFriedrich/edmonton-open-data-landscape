@@ -227,8 +227,8 @@ read live yet.
 - **Retrieved:** first full listing **2026-11-17 00:41–00:42 UTC**, by
   `python -m src.harvest --source calgary`: 10 pages, 935 unique ids =
   `resultSetSize`, no duplicates, no app token. Raw only: private repo,
-  `calgary/2026-11-17/` (0.53 MB gzipped). By hand; no cron and no public
-  reduced copy yet.
+  `calgary/2026-11-17/` (0.53 MB gzipped). In the weekly cron since T-30
+  (first run due 2026-12-25); no public reduced copy yet.
 - **Types:** dataset 412, map 280, chart 146, filter 55, story 23, file 17,
   href 2. All `official`. 504 assets have a parent.
 - **Through Edmonton's inventory and units code, unchanged:** 412 candidates,
@@ -252,7 +252,13 @@ read live yet.
 - **Retrieved:** first full listing **2026-11-17 17:39–17:40 UTC**, by
   `python -m src.harvest_ckan`: 4 pages, 3,021 unique ids = `count`, no
   duplicates, ids ascending. Raw only: private repo, `alberta/2026-11-17/`
-  (3.4 MB gzipped, ~26 MB raw). By hand; no cron and no public reduced copy.
+  (3.4 MB gzipped, ~26 MB raw). In the weekly cron since T-30 (first run due
+  2026-12-25); no public reduced copy.
+- ⚠️ **The API can be down:** on 2026-12-23 every `package_search` call and
+  `/opendata` returned HTTP 500 from this server. The cron then keeps the other
+  sources and fails at the end, so an issue is filed. To fill the gap the same day:
+  `python -m src.harvest_ckan` (Calgary: `python -m src.harvest --source calgary`), commit and push in the private repo, then warm
+  the search cache (`CLAUDE.md`, Session Management).
 - **Scope:** `opendata` records only. The other 34,614 records are
   `publications`, almost all PDF, and out of scope (`docs/SCOPE.md`).
 - **Contents:** all 3,021 `active`, none `private`. Every package has an
