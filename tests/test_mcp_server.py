@@ -217,7 +217,8 @@ def test_http_sessions_are_served_concurrently(catalogue, monkeypatch):
             t = time.time()
             r = await c.call_tool("search_datasets", args)
             done.append((label, r.is_error, time.time() - t))
-            release.set()
+            if sum(d[0] != "peek" for d in done) == 3:  # sooner, and peek can overtake a plain call
+                release.set()
 
     async def go():
         slow = asyncio.create_task(session({"queries": ["water"], "sources": "alberta", "peek": True}, "peek"))
