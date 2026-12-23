@@ -14,7 +14,7 @@ WT="$REPO/.cron-worktree"
 PRIVATE="$REPO/data/raw/private-snapshots"
 PY="$REPO/.venv/bin/python"
 
-exec 9>/tmp/eodl-snapshot.lock
+exec 9>"${EODL_LOCK:-/tmp/eodl-snapshot.lock}"
 flock -n 9 || { echo "$(date -u +%FT%TZ) another run holds the lock; skipping"; exit 0; }
 
 cd "$REPO"
@@ -44,6 +44,25 @@ git -C "$PRIVATE" add "$DATE"
 git -C "$PRIVATE" commit -q -m "Snapshot $DATE (weekly cron)"
 git -C "$PRIVATE" push -q origin HEAD
 
+# The map's coordinates and regions for this week; next week starts from them. A failure
+# (the layout gate, say) must not cost the snapshot: drop the partial output, land the
+# snapshot without it, and fail the run at the end.
+build_map() {
+  "$PY" -m src.inventory "$PRIVATE/$DATE" &&
+    "$PY" -m src.similarity "$PRIVATE/$DATE" &&
+    "$PY" -m src.layout "data/processed/similarity/$DATE" &&
+    "$PY" -m src.regions "$DATE"
+}
+map=0
+review=0
+if build_map; then
+  git -C "$WT" add "data/layout/$DATE" "data/regions/$DATE"
+  review="$("$PY" -c 'import csv,sys; print(sum(r["needs_review"] == "1" for r in csv.DictReader(open(sys.argv[1], encoding="utf-8"))))' "data/regions/$DATE/candidates.csv")" || review=1
+else
+  map=1
+  rm -rf "data/layout/$DATE" "data/regions/$DATE"
+fi
+
 git -C "$WT" add "data/snapshots/$DATE"
 git -C "$WT" commit -q -m "Weekly reduced snapshot $DATE"
 # Master's required checks bind admins, so the reduced copy lands through a PR the
@@ -51,7 +70,7 @@ git -C "$WT" commit -q -m "Weekly reduced snapshot $DATE"
 # below has run, then still fails the run so the cron opens an issue.
 land=0
 "$REPO/scripts/land_snapshot_pr.sh" "bot/snapshot-$DATE" "Weekly reduced snapshot $DATE" \
-  "Reduced catalogue snapshot from the weekly cron (\`scripts/weekly_snapshot.sh\`). The script merges this PR itself once the required checks pass." \
+  "Reduced catalogue snapshot, with the map's coordinates and regions when they built, from the weekly cron (\`scripts/weekly_snapshot.sh\`). The script merges this PR itself once the required checks pass." \
   || land=$?
 
 # Embed the new snapshot here, not in the MCP service: it never embeds inside a request
@@ -60,5 +79,11 @@ land=0
 "$PY" -m src.search --source edmonton --include-hidden warm > /dev/null
 echo "$(date -u +%FT%TZ) search cache warmed: edmonton $DATE"
 [ "$land" -eq 0 ] || { echo "$(date -u +%FT%TZ) reduced snapshot NOT on master (land exit $land)"; exit "$land"; }
+[ "$map" -eq 0 ] || { echo "$(date -u +%FT%TZ) snapshot landed, but the map did NOT build for $DATE"; exit 1; }
+# Nobody reads the log: a region that may have outgrown its name goes to an issue.
+if [ "$review" -gt 0 ]; then
+  gh issue create -t "Map regions need a name review ($DATE)" \
+    -b "$review region(s) changed too much to keep their name unchecked: rows with needs_review=1 in data/regions/$DATE/candidates.csv."
+fi
 
 echo "$(date -u +%FT%TZ) weekly snapshot done: $DATE"
