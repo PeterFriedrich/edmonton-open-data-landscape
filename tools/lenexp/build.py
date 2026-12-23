@@ -1,6 +1,8 @@
 """Build unit texts (base + boilerplate-stripped) and the BM25 / embedding matrices.
 
 Run from the repo root: .venv/bin/python <this> OUT_DIR
+Unit text sorts its tags since 2026-12-23: rebuild the 2026-10-02 `text_sim.npy` and
+`embed_sim.npy` before running evaluate.py, which reads them from disk.
 """
 import collections, csv, gzip, json, re, sys, time
 from pathlib import Path
@@ -8,7 +10,7 @@ import numpy as np
 from sklearn.feature_extraction.text import CountVectorizer
 
 sys.path.insert(0, ".")
-from src.similarity import build_units, clean_text, RARE_TEXT_MAX_UNITS
+from src.similarity import build_units, clean_text, sorted_tags, RARE_TEXT_MAX_UNITS
 from src.embeddings import cosine_dense, EMBED_BATCH, DEFAULT_MODEL
 
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
@@ -31,7 +33,7 @@ df = collections.Counter(k for ss in sents for k in {key(s) for s in ss})
 stripped, lost = [], []
 for u, ss in zip(units, sents):
     keep = [s for s in ss if df[key(s)] <= RARE_TEXT_MAX_UNITS]
-    tags = " ".join(by_id[u["representative_id"]]["classification"].get("domain_tags") or [])
+    tags = " ".join(sorted_tags(by_id[u["representative_id"]]))
     stripped.append(clean_text(" ".join([u["name"], tags, " ".join(keep)])))
     lost.append((sum(len(s.split()) for s in ss) - sum(len(s.split()) for s in keep)))
 texts = {"base": [u["text"] for u in units], "stripped": stripped}
