@@ -5,6 +5,10 @@ exactly one row with a role. Excluded assets carry a reason; series members
 are grouped, never merged away. The rest pin each classification rule against
 a minimal fixture, so a rule that quietly stops matching fails here.
 """
+import csv
+import gzip
+import json
+
 import pytest
 
 from src import inventory as inv
@@ -110,3 +114,47 @@ def test_series_groups_across_singular_and_plural_and_keeps_unfolded_key():
     # No plural in play: the key is the plain stem, as before the fold.
     assert rows["c"]["series_key"] == "Vehicle Speed|speed check sign - dfs#"
     assert rows["a"]["series_key"] == "Census|# census - dwelling unit by structure type (ward)"
+
+
+TREE = [{"properties": [{"name": "Demographics", "value": {"enabled": True}},
+                        {"name": "Elected Officials", "value": {"parent": "", "enabled": True}},
+                        {"name": "Census", "value": {"parent": "Demographics", "enabled": True}}]}]
+
+
+def write_raw(path, raw, tree=None):
+    path.mkdir()
+    with gzip.open(path / "catalog.json.gz", "wt", encoding="utf-8") as f:
+        json.dump(raw, f)
+    if tree:
+        (path / "categories.json").write_text(json.dumps(tree))
+
+
+def run_main(tmp_path, tree):
+    write_raw(tmp_path / "2026-12-25", [
+        asset("a", category="Census"), asset("b", category="Demographics"), asset("c", category=None),
+        asset("d", category="Data Sharing"), asset("e", category="Elected Officials")], tree)
+    inv.main([str(tmp_path / "2026-12-25"), "--out", str(tmp_path / "out")])
+    with open(tmp_path / "out/2026-12-25.csv", encoding="utf-8") as f:
+        rows = {r["id"]: r for r in csv.DictReader(f)}
+    return rows, json.loads((tmp_path / "out/2026-12-25_summary.json").read_text())
+
+
+def test_category_parent_comes_from_the_snapshots_tree(tmp_path):
+    rows, summary = run_main(tmp_path, TREE)
+    assert {i: r["category_parent"] for i, r in rows.items()} == {"a": "Demographics", "b": "", "c": "", "d": "", "e": ""}
+    assert rows["a"]["category"] == "Census"  # the asset's own label stays
+    assert summary["category_tree"] is True
+    assert summary["categories_not_in_tree"] == {"Data Sharing": 1}
+
+
+def test_a_snapshot_without_a_tree_says_so(tmp_path):
+    rows, summary = run_main(tmp_path, None)
+    assert {r["category_parent"] for r in rows.values()} == {""}
+    assert summary["category_tree"] is False and summary["categories_not_in_tree"] == {}
+
+
+def test_the_tree_never_changes_a_series_key():
+    raw = [asset("a", "2016 Census - Language", category="Census"), asset("b", "2019 Census - Language", category="Census")]
+    keys = lambda rows: [r["series_key"] for r in rows]
+    with_tree = inv.build_inventory(raw, inv.category_parents(TREE))
+    assert keys(with_tree) == keys(inv.build_inventory(raw)) == ["Census|# census - language"] * 2

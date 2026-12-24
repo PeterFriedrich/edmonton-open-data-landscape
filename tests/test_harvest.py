@@ -188,13 +188,22 @@ def test_main_refuses_existing_snapshot_before_any_request(tmp_path, monkeypatch
         hv.main(["--out", str(tmp_path), "--date", "2026-10-02"])
 
 
-def run_main(tmp_path, monkeypatch, *argv):
+TREE = [{"properties": [{"name": "Demographics", "value": {"enabled": True}},
+                        {"name": "Census", "value": {"parent": "Demographics", "enabled": True}}]}]
+
+
+def run_main(tmp_path, monkeypatch, *argv, tree=TREE):
     urls = []
 
     def fetch(url, token=None):
         urls.append(url)
+        if "view_categories" in url:
+            if isinstance(tree, Exception):
+                raise tree
+            return tree
         return {"resultSetSize": 2, "results": [asset(1), asset(2)]}
     monkeypatch.setattr(hv, "http_get_json", fetch)
+    monkeypatch.setattr(hv, "PACE_S", 0)
     hv.main(["--out", str(tmp_path), "--date", "2026-11-17", *argv])
     return urls
 
@@ -202,7 +211,7 @@ def run_main(tmp_path, monkeypatch, *argv):
 def test_default_source_is_edmonton_at_the_snapshot_root(tmp_path, monkeypatch):
     # The weekly cron passes no --source and the private repo's history sits at the root.
     urls = run_main(tmp_path, monkeypatch)
-    assert all("domains=data.edmonton.ca" in u for u in urls)
+    assert all("domains=data.edmonton.ca" in u or "//data.edmonton.ca/" in u for u in urls)
     assert json.loads((tmp_path / "2026-11-17/manifest.json").read_text())["domain"] == "data.edmonton.ca"
 
 
@@ -211,6 +220,41 @@ def test_named_source_is_asked_for_and_kept_in_its_own_folder(tmp_path, monkeypa
     (tmp_path / "2026-11-13").mkdir()
     (tmp_path / "2026-11-13/manifest.json").write_text(json.dumps({"n_unique_ids": 2095}))
     urls = run_main(tmp_path, monkeypatch, "--source", "calgary")
-    assert urls and all("domains=data.calgary.ca" in u for u in urls)
+    assert urls and all("domains=data.calgary.ca" in u or "//data.calgary.ca/" in u for u in urls)
     assert json.loads((tmp_path / "calgary/2026-11-17/manifest.json").read_text())["domain"] == "data.calgary.ca"
     assert not (tmp_path / "2026-11-17").exists()
+
+
+def test_the_category_tree_is_saved_as_served(tmp_path, monkeypatch):
+    run_main(tmp_path, monkeypatch)
+    assert json.loads((tmp_path / "2026-11-17/categories.json").read_text()) == TREE
+
+
+@pytest.mark.parametrize("tree", [http_error(404), ValueError("HTML, not JSON"), [], [{"properties": []}],
+                                  [{"properties": [{"name": "Census"}]}], {"error": True},
+                                  [{"properties": [{"name": "\ud800", "value": {}}]}]])
+def test_a_failed_category_tree_never_costs_the_listing(tmp_path, monkeypatch, tree):
+    run_main(tmp_path, monkeypatch, tree=tree)
+    assert sorted(p.name for p in (tmp_path / "2026-11-17").iterdir()) == ["catalog.json.gz", "manifest.json"]
+
+
+def test_a_category_server_asking_for_a_long_wait_does_not_hold_the_listing(tmp_path):
+    # The weekly run commits the listing only after this returns, and Calgary's is killed at 15 minutes.
+    slept = []
+
+    def fetch(url):
+        raise http_error(503, "3600")
+    hv.save_category_tree(tmp_path, fetch, "data.edmonton.ca", slept.append)
+    assert sum(slept) <= 30 and not list(tmp_path.iterdir())
+
+
+def test_a_category_fetch_that_recovers_is_saved(tmp_path):
+    answers = iter([http_error(503), TREE])
+
+    def fetch(url):
+        r = next(answers)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    hv.save_category_tree(tmp_path, fetch, "data.edmonton.ca", no_sleep)
+    assert [p.name for p in tmp_path.iterdir()] == ["categories.json"]

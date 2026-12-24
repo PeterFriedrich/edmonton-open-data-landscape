@@ -5,6 +5,10 @@ Reads a RAW snapshot (it needs descriptions for licence keywords) and writes
 gets a role; excluded ones carry a reason instead of disappearing. Series
 members are grouped under a key, not merged.
 
+`category_parent` is the portal category that `category` sits under, from the
+snapshot's `categories.json`. Blank means top level, uncategorised, not in the tree,
+or a snapshot without the file; the summary tells the last two apart.
+
     python -m src.inventory RAW_SNAPSHOT_DIR [--out DIR]
 """
 import argparse
@@ -53,7 +57,7 @@ EXTERNAL_CATEGORY = "Externally Sourced Datasets"
 DERIVED_TYPES = {"map", "chart", "filter", "story", "calendar"}
 
 FIELDS = [
-    "id", "name", "type", "category", "role", "exclusion_reason", "parent_ids", "parent_missing",
+    "id", "name", "type", "category", "category_parent", "role", "exclusion_reason", "parent_ids", "parent_missing",
     "series_key", "series_size", "licence_class", "licence_signals", "licence_field", "attribution",
     "update_frequency", "automated_or_manual", "internal_or_external", "primary_or_view",
     "duplicates_removed", "verified_for_accuracy", "period_of_coverage", "data_updated_at",
@@ -125,7 +129,13 @@ def role_of(res, ids):
     return "non_tabular", f"standalone:{res['type']}", missing
 
 
-def build_inventory(raw):
+def category_parents(config):
+    """Category -> its parent ("" at the top level), from a `categories.json`."""
+    return {p["name"]: p["value"].get("parent") or "" for p in config[0]["properties"]}
+
+
+def build_inventory(raw, parents=None):
+    parents = parents or {}
     ids = {a["resource"]["id"] for a in raw}
     rows = []
     for a in raw:
@@ -133,9 +143,10 @@ def build_inventory(raw):
         custom, unrecognised = normalise_custom(a["classification"].get("domain_metadata"))
         role, reason, missing = role_of(res, ids)
         cls, signals = licence_signals(a, custom)
+        category = a["classification"].get("domain_category") or ""
         rows.append({
             "id": res["id"], "name": res["name"], "type": res["type"],
-            "category": a["classification"].get("domain_category") or "",
+            "category": category, "category_parent": parents.get(category, ""),
             "role": role, "exclusion_reason": reason,
             "parent_ids": ";".join(res.get("parent_fxf") or []), "parent_missing": ";".join(missing),
             "series_key": "", "series_size": 1,
@@ -168,7 +179,7 @@ def build_inventory(raw):
     return sorted(rows, key=lambda r: r["id"])
 
 
-def summarise(rows):
+def summarise(rows, parents=None):
     C = collections.Counter
     candidates = [r for r in rows if r["role"] == "candidate"]
     series = {r["series_key"] for r in candidates if r["series_key"]}
@@ -180,6 +191,9 @@ def summarise(rows):
         "real_datasets_all_members": len(candidates),
         "real_datasets_series_once": len(candidates) - in_series + len(series),
         "n_series": len(series), "datasets_in_series": in_series,
+        "category_tree": parents is not None,
+        "categories_not_in_tree": dict(C(r["category"] for r in rows if r["category"] and r["category"] not in parents))
+        if parents is not None else {},
         "licence_class_all": dict(C(r["licence_class"] for r in rows)),
         "licence_class_candidates": dict(C(r["licence_class"] for r in candidates)),
         "publisher_says_view_but_no_parent": sum(1 for r in candidates if r["primary_or_view"] == "View"),
@@ -196,14 +210,19 @@ def main(argv=None):
 
     raw_dir = Path(args.raw_dir)
     with gzip.open(raw_dir / "catalog.json.gz", "rt", encoding="utf-8") as f:
-        rows = build_inventory(json.load(f))
+        raw = json.load(f)
+    tree = raw_dir / "categories.json"
+    parents = category_parents(json.loads(tree.read_text(encoding="utf-8"))) if tree.exists() else None
+    if parents is None:
+        log.warning("no_category_tree path=%s; category_parent is blank for every asset", tree)
+    rows = build_inventory(raw, parents)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     with open(out / f"{raw_dir.name}.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
         w.writeheader()
         w.writerows(rows)
-    summary = {"snapshot": raw_dir.name, **summarise(rows)}
+    summary = {"snapshot": raw_dir.name, **summarise(rows, parents)}
     (out / f"{raw_dir.name}_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     log.info("inventory path=%s %s", out / f"{raw_dir.name}.csv", json.dumps(summary))
     return 0

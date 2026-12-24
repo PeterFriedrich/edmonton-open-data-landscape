@@ -60,6 +60,17 @@ while the guard stays green.
   Administration 131, Externally Sourced Datasets 107, … The three biggest look
   like yearly/per-site series (pitfall 2), so the "real dataset" count will be far
   below 1421 once M1c collapses series.
+- **Category tree:** the listing carries only an asset's own category (`Census`), not
+  what it sits under (`Demographics`). The portal serves the tree at
+  `https://data.edmonton.ca/api/configurations.json?type=view_categories&defaultOnly=true&merge=true`
+  (undocumented; `properties[].value.parent`). The harvest saves it as `categories.json` in
+  each raw snapshot (first weekly run due 2026-12-25), and the inventory's `category_parent` reads it.
+  2026-12-24: 49 categories, 26 with a parent; 1,210 of 2,099 assets sit in one that has a
+  parent, and the 40 categories in use roll up to 22. `Data Sharing` (3 assets) isn't in
+  the tree. Earlier snapshots have no file, so their `category_parent` is blank; the
+  config's own `updatedAt` was 2024-08-21, before our first snapshot. Calgary's tree has 12
+  categories and no nesting. If a weekly run reports `edmonton(categories)`, save that URL's
+  JSON as `<date>/categories.json` in the private repo by hand (Calgary: `calgary/<date>/`).
 - **Custom-field fill (of 2088):** Update Frequency 2008, Automated or Manual
   1829, Primary Dataset or View 1820, Duplicates Removed 1716, Verified for
   Accuracy 1713, Internal or External 1440, Purpose 1169, Period of Coverage

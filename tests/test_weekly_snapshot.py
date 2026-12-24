@@ -22,8 +22,10 @@ echo "$STEP" >> "$CALLS"
 [ "$STEP" != "$FAIL" ] || exit 1
 [ "$STEP" != "$HANG" ] || exec sleep 100
 case "$STEP" in
-  src.harvest) mkdir -p "$4/$D"; echo raw > "$4/$D/catalog" ;;
-  src.harvest:calgary) mkdir -p "$6/calgary/$D"; echo raw > "$6/calgary/$D/catalog" ;;
+  src.harvest) mkdir -p "$4/$D"; echo raw > "$4/$D/catalog"
+    [ "$NO_TREE" = edmonton ] || echo tree > "$4/$D/categories.json" ;;
+  src.harvest:calgary) mkdir -p "$6/calgary/$D"; echo raw > "$6/calgary/$D/catalog"
+    [ "$NO_TREE" = calgary ] || echo tree > "$6/calgary/$D/categories.json" ;;
   src.harvest_ckan) mkdir -p "$4/alberta/$D"; echo raw > "$4/alberta/$D/catalog" ;;
   src.reduce_snapshot) mkdir -p "$5/$D"; echo reduced > "$5/$D/catalog" ;;
   src.layout) mkdir -p "data/layout/$D"; echo xy > "data/layout/$D/coords.csv" ;;
@@ -33,7 +35,7 @@ esac
 """
 
 
-def _run(tmp_path, fail="", review="0", hang=""):
+def _run(tmp_path, fail="", review="0", hang="", no_tree=""):
     env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -69,7 +71,7 @@ def _run(tmp_path, fail="", review="0", hang=""):
     exe(repo / ".venv/bin/python", PY)
     exe(tmp_path / "bin/gh", '#!/usr/bin/env bash\necho "gh $*" >> "$CALLS"\n')
     calls = tmp_path / "calls"
-    env.update(PATH=f"{tmp_path / 'bin'}:{env['PATH']}", CALLS=str(calls), FAIL=fail, REVIEW=review, HANG=hang, EODL_HARVEST_TIMEOUT="1",
+    env.update(PATH=f"{tmp_path / 'bin'}:{env['PATH']}", CALLS=str(calls), FAIL=fail, REVIEW=review, HANG=hang, NO_TREE=no_tree, EODL_HARVEST_TIMEOUT="1",
                REAL_PY=sys.executable, EODL_LOCK=str(tmp_path / "lock"))
     r = subprocess.run(["bash", str(repo / "scripts/weekly_snapshot.sh")], env=env,
                        capture_output=True, text=True, timeout=60)
@@ -92,7 +94,7 @@ def test_a_good_week_lands_the_snapshot_and_the_map_and_files_nothing(tmp_path):
 @pytest.mark.parametrize("step, down", [("src.harvest:calgary", "calgary"), ("src.harvest_ckan", "alberta")])
 def test_another_portal_being_down_costs_only_its_own_snapshot_then_fails_the_run(tmp_path, step, down, how):
     r, landed, calls = _run(tmp_path, review="1", **{how: step})
-    assert r.returncode != 0 and f"search warm): {down};" in r.stdout
+    assert r.returncode != 0 and f"categories or search warm): {down};" in r.stdout
     assert landed == {"snapshots", "layout", "regions"}
     assert r.private == {"edmonton", "calgary", "alberta"} - {down}
     assert "src.search:alberta" in calls and "issue create -t Map regions" in calls
@@ -103,6 +105,15 @@ def test_another_portals_failed_warm_still_warms_the_rest_and_files_the_review(t
     assert r.returncode != 0 and "calgary(warm)" in r.stdout
     assert landed == {"snapshots", "layout", "regions"}
     assert "src.search:alberta" in calls and "issue create -t Map regions" in calls
+
+
+@pytest.mark.parametrize("source", ["edmonton", "calgary"])
+def test_a_missing_category_tree_keeps_every_snapshot_then_fails_the_run(tmp_path, source):
+    r, landed, calls = _run(tmp_path, no_tree=source)
+    assert r.returncode != 0 and f"categories or search warm): {source}(categories);" in r.stdout
+    assert landed == {"snapshots", "layout", "regions"}
+    assert r.private == {"edmonton", "calgary", "alberta"}
+    assert "src.search:alberta" in calls
 
 
 @pytest.mark.parametrize("step", ["src.inventory", "src.similarity", "src.layout", "src.regions"])
