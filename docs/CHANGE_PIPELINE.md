@@ -59,7 +59,8 @@ own copy; `copier update` keeps that edit.
 6. **Break each new or changed guard on purpose.** Revert the fix or mutate
    the check, confirm its test goes red, then restore it. A test that passes
    either way guards nothing; on template PR #37 this caught one.
-7. **Review the diff** (a habit; required on a high-risk PR, see 3.1). Run
+7. **Review the diff** (a habit; required on a high-risk PR, see 3.1, and CI
+   checks that the description reports it, see 2.2). Run
    `/code-review` on a diff that touches code, at the level below. Fix or
    resolve each finding with a reason. Docs-only diffs skip this step.
    - `medium`: a change to a published number, a data contract or `src/`.
@@ -114,6 +115,14 @@ own copy; `copier update` keeps that edit.
    - `Code review:` (with 1.7) the level, the finding count, and
      what happened to them ("medium, 4 findings: 2 fixed, 1 intended, 1
      pre-existing, now a TODO item"), or "skipped (docs only)".
+     CI (`scripts/check_pr_body.py`) fails a PR with a changed file other than
+     `.md` and no `Risk:` line, and a high-risk one whose review line has no
+     level and count. "Not run" passes there only on a `copier update`, as
+     "not run (template update)". It reads the claim, not whether the review
+     ran or the tier is right. Fix a red one by editing the description:
+     "Re-run jobs" replays the old text. To check before opening:
+     `python scripts/check_pr_body.py --base origin/master --body-file <file>`.
+     A job that opens its own PR uses a `bot/` branch, which is skipped.
    - `Tested:` what ran and what it returned (step 1.5), and old → new for
      any published number that moved. Then "not covered: …", naming what no
      test or guard checked ("not covered: the served page; only the JSON was
@@ -154,9 +163,9 @@ own copy; `copier update` keeps that edit.
    - **low:** merge on green.
    - **medium:** as usual.
    - **high:** `/code-review` (and `/security-review` where 1.7's paths say)
-     has run, the description names the files or hunks to read, and the
-     owner reads the diff before merging. There is one person, so no tier
-     needs two; an agent's approval never stands in for the owner's.
+     has run, however small the change, the description names the files or
+     hunks to read, and the owner reads the diff before merging. There is one
+     person, so no tier needs two; an agent's approval never stands in for the owner's.
      Offer the same one-line explainer as step 1.1 for the slice the diff
      changes.
 2. **A push after the owner has looked says so.** If you push to a PR the
