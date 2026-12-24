@@ -197,10 +197,14 @@ def _rank(unit, *front):
     return list(front) + rest
 
 
+def _topic(picks):
+    return {u: {"topic": ps or [], "related": [], "none": ps is None} for u, ps in picks.items()}
+
+
 def test_probe_siblings_leave_the_list_and_are_reported_apart():
     # p2 sits ahead of o0 in the raw list; once siblings are removed o0 is rank 1.
     picks = {"p1": ["p2", "o0"]}
-    r = sc.probe_score(picks, {"m": {"p1": _rank("p1", "p2", "p3", "o0")}}, PROGS, [])["methods"]["m"]
+    r = sc.probe_score(_topic(picks), {"m": {"p1": _rank("p1", "p2", "p3", "o0")}}, PROGS, [])["methods"]["m"]["topic"]
     assert r["structure_picks"] == 1
     assert r["in_programmes"]["median_rank"] == 1.0 and r["in_programmes"]["status"] == "pending_redraw"
     assert r["outside_programmes"]["units"] == 0
@@ -211,8 +215,8 @@ def test_probe_headline_is_top5_share_outside_programmes_averaged_within_unit_fi
     rank_u = _rank("u", "o0", *OTHERS[1:])           # o0 rank 1, o6 rank 7, o9 rank 10
     rank_v = _rank("v", "o1")
     picks = {"u": ["o0", "o6", "o9"], "v": ["o1"], "p1": ["o0"]}
-    r = sc.probe_score(picks, {"m": {"u": rank_u, "v": rank_v, "p1": _rank("p1", "o0")}},
-                       PROGS, [])["methods"]["m"]["outside_programmes"]
+    r = sc.probe_score(_topic(picks), {"m": {"u": rank_u, "v": rank_v, "p1": _rank("p1", "o0")}},
+                       PROGS, [])["methods"]["m"]["topic"]["outside_programmes"]
     assert r["units"] == 2 and r["top5"] == round(2 / 3, 3)
     assert r["top10"] == 1.0
     assert r["median_rank"] == 4.0                    # median of unit medians 7 and 1
@@ -220,15 +224,15 @@ def test_probe_headline_is_top5_share_outside_programmes_averaged_within_unit_fi
 
 def test_probe_self_pick_and_none_are_not_scored():
     picks = {"u": ["u"], "v": None}
-    out = sc.probe_score(picks, {"m": {"u": _rank("u"), "v": _rank("v")}}, PROGS, [])
+    out = sc.probe_score(_topic(picks), {"m": {"u": _rank("u"), "v": _rank("v")}}, PROGS, [])
     assert out["units_none"] == ["v"]
-    assert out["methods"]["m"]["self_picks"] == 1
-    assert out["methods"]["m"]["outside_programmes"]["units"] == 0
+    assert out["methods"]["m"]["topic"]["self_picks"] == 1
+    assert out["methods"]["m"]["topic"]["outside_programmes"]["units"] == 0
 
 
 def test_probe_pick_missing_from_a_ranking_is_an_error():
     with pytest.raises(ValueError, match="not in its ranking"):
-        sc.probe_score({"u": ["zz"]}, {"m": {"u": _rank("u")}}, PROGS, [])
+        sc.probe_score(_topic({"u": ["zz"]}), {"m": {"u": _rank("u")}}, PROGS, [])
 
 
 def _fam(key, *units, decision="confirmed"):
@@ -240,7 +244,7 @@ def test_probe_confirmed_family_leaves_the_list_and_is_reported_apart():
     # and o4 is rank 9, outside the top 5.
     reviewed = _fam("g:1", "u", "o8", "o9", "o10", "o11") + _fam("g:2", "v", "o0")
     ranking = {"m": {"u": _rank("u", "o8", "o9", "o10", "o11", "o0", "o1", "o2", "o3", "o4")}}
-    r = sc.probe_score({"u": ["o9", "o0", "o4"]}, ranking, PROGS, reviewed)["methods"]["m"]
+    r = sc.probe_score(_topic({"u": ["o9", "o0", "o4"]}), ranking, PROGS, reviewed)["methods"]["m"]["topic"]
     assert r["family_picks"] == 1 and r["structure_picks"] == 0
     assert r["outside_programmes"]["top5"] == 1.0
     assert r["outside_programmes"]["median_rank"] == 3.0     # ranks 1 and 5; o9 isn't scored
@@ -250,13 +254,13 @@ def test_probe_only_confirmed_family_rows_are_removed():
     # A rejected card and a unit dropped from a confirmed one both stay in the list.
     reviewed = (_fam("g:1", "u", "o0", decision="rejected") + _fam("g:2", "u", "o5")
                 + _fam("g:2", "o1", decision="dropped"))
-    r = sc.probe_score({"u": ["o0", "o1"]}, {"m": {"u": _rank("u", "o0", "o1")}},
-                       PROGS, reviewed)["methods"]["m"]
+    r = sc.probe_score(_topic({"u": ["o0", "o1"]}), {"m": {"u": _rank("u", "o0", "o1")}},
+                       PROGS, reviewed)["methods"]["m"]["topic"]
     assert r["family_picks"] == 0 and r["outside_programmes"]["median_rank"] == 1.5
 
 
 def test_probe_lists_confirmed_units_the_snapshot_does_not_have():
-    out = sc.probe_score({"u": ["o0"]}, {"m": {"u": _rank("u", "o0")}},
+    out = sc.probe_score(_topic({"u": ["o0"]}), {"m": {"u": _rank("u", "o0")}},
                          PROGS | {o: "" for o in OTHERS}, _fam("g:1", "u", "gone"))
     assert out["family_units_unknown"] == ["gone"]
 
@@ -264,5 +268,43 @@ def test_probe_lists_confirmed_units_the_snapshot_does_not_have():
 def test_probe_names_a_unit_whose_picks_are_all_reported_apart():
     # u's only pick is family, so it leaves the headline's unit count; it must be named.
     ranking = {"m": {"u": _rank("u", "o0"), "v": _rank("v", "o1")}}
-    r = sc.probe_score({"u": ["o0"], "v": ["o1"]}, ranking, PROGS, _fam("g:1", "u", "o0"))["methods"]["m"]
+    r = sc.probe_score(_topic({"u": ["o0"], "v": ["o1"]}), ranking, PROGS, _fam("g:1", "u", "o0"))["methods"]["m"]["topic"]
     assert r["units_all_picks_apart"] == ["u"] and r["outside_programmes"]["units"] == 1
+
+
+def test_probe_topic_picks_leave_the_list_before_related_picks_are_ranked():
+    # Five same-topic picks fill the front; without the removal o5 is rank 6, outside the top 5.
+    card = {"topic": ["o0", "o1", "o2", "o3", "o4"], "related": ["o5"]}
+    m = sc.probe_score({"u": card}, {"m": {"u": _rank("u", *OTHERS)}}, PROGS, [])["methods"]["m"]
+    assert m["related"]["outside_programmes"]["median_rank"] == 1.0
+    assert m["related"]["outside_programmes"]["top5"] == 1.0
+    assert m["topic"]["outside_programmes"]["median_rank"] == 3.0  # topic picks keep their own ranks
+
+
+def test_probe_an_empty_box_is_not_averaged_and_each_box_counts_its_cards():
+    cards = {"u": {"topic": ["o0"], "related": []}, "v": {"topic": ["o11"], "related": ["o1"]}}
+    out = sc.probe_score(cards, {"m": {u: _rank(u, *OTHERS) for u in cards}}, PROGS, [])
+    assert out["cards"] == {"topic": 2, "related": 1}
+    m = out["methods"]["m"]
+    assert m["topic"]["outside_programmes"]["top5"] == 0.5
+    assert m["related"]["outside_programmes"]["units"] == 1 and m["related"]["outside_programmes"]["top5"] == 1.0
+
+
+def test_probe_drafts_and_old_picks_are_listed_not_scored():
+    cards = {"u": {"topic": ["o0"], "related": ["o1"], "draft": True}, "v": {"picks": ["o1"]}}
+    out = sc.probe_score(cards, {"m": {}}, PROGS, [])
+    assert out["units_draft"] == ["u"] and out["units_unanswered"] == ["v"]
+    assert out["cards"] == {"topic": 0, "related": 0}
+
+
+def test_probe_related_sibling_and_family_picks_stay_apart():
+    cards = {"p1": {"related": ["p2"]}, "u": {"related": ["o0"]}}
+    r = sc.probe_score(cards, {"m": {u: _rank(u) for u in cards}}, PROGS, _fam("g:1", "u", "o0"))["methods"]["m"]["related"]
+    assert (r["structure_picks"], r["family_picks"], r["units_all_picks_apart"]) == (1, 1, ["p1", "u"])
+
+
+@pytest.mark.parametrize("card, why", [({"topic": ["o0"], "related": ["o0"]}, "in both boxes"),
+                                       ({"topic": ["o0"], "none": True}, "marked none")])
+def test_probe_a_card_that_contradicts_itself_is_an_error(card, why):
+    with pytest.raises(ValueError, match=why):
+        sc.probe_score({"u": card}, {"m": {"u": _rank("u")}}, PROGS, [])
