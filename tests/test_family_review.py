@@ -1,7 +1,11 @@
 """Guards for the family review export (T-25 step 3): no store decision is silently dropped."""
+import json
+
 import pytest
 
-from src.family_review import REVIEWED_FIELDS, export_rows, group_key, load_splits
+from src import family_review
+from src.family_review import (KINDS_CSV, REVIEWED_FIELDS, check_kinds, export_rows, group_key,
+                               load_kinds, load_splits)
 
 FAMS = {"period:a": {"rule": "period", "near": False, "units": ["u1", "u2", "u3"], "evidence": {}},
         "near:embedding:b": {"rule": "embedding", "near": True, "units": ["u4", "u5"], "evidence": {}}}
@@ -12,7 +16,8 @@ def test_confirm_with_drop_and_reject():
         "period:a": {"decision": "confirm", "dropped": ["u3"], "at": "t1"},
         "near:embedding:b": {"decision": "reject", "dropped": [], "at": "t2"}})
     got = {(r["family_key"], r["unit"]): r["decision"] for r in rows}
-    assert got == {("period:a", "u1"): "confirmed", ("period:a", "u2"): "confirmed",
+    kept = group_key(["u1", "u2"])
+    assert got == {(kept, "u1"): "confirmed", (kept, "u2"): "confirmed",
                    ("period:a", "u3"): "dropped", ("near:embedding:b", "u4"): "rejected",
                    ("near:embedding:b", "u5"): "rejected"}
     assert undecided == 0
@@ -100,7 +105,7 @@ def test_a_unit_dropped_on_its_own_card_can_join_another_cards_family():
     rows, _ = export_rows(TWO_CARDS, BOTH, {"g:other": MOVE})
     got = {(r["family_key"], r["unit"]): r["decision"] for r in rows}
     travel = group_key(["t1", "t2", "solo"])
-    assert {k: d for k, d in got.items() if k[0] != "g:card"} == {
+    assert {k: d for k, d in got.items() if k[0] == travel} == {
         (travel, "t1"): "confirmed", (travel, "t2"): "confirmed", (travel, "solo"): "confirmed"}
     assert got[("g:card", "solo")] == "dropped"
     assert len(rows) == len(got) == 8
@@ -126,3 +131,52 @@ def test_a_moved_unit_counts_toward_the_two_a_family_needs():
     rows, _ = export_rows(TWO_CARDS, store, {"g:other": [("Travel", "t1"), ("Travel", "solo")]})
     fam = group_key(["t1", "solo"])
     assert {r["unit"] for r in rows if r["family_key"] == fam} == {"t1", "solo"}
+
+
+KIND_ROWS = [{"family_key": k, "unit": "u", "decision": d} for k, d in
+             [("g:a", "confirmed"), ("g:a", "dropped"), ("g:b", "confirmed"), ("g:no", "rejected"),
+              ("g:split", "dropped")]]
+
+
+def test_labels_fit_confirmed_families_and_the_rest_are_reported():
+    assert check_kinds([("g:a", "parts")], KIND_ROWS) == {"g:b"}
+    assert check_kinds([], KIND_ROWS) == {"g:a", "g:b"}
+
+
+@pytest.mark.parametrize("kinds, msg", [
+    ([("g:old", "parts")], "not a confirmed family: .'g:old'"),
+    ([("g:no", "parts")], "not a confirmed family: .'g:no'"),
+    ([("g:split", "parts")], "not a confirmed family: .'g:split'"),
+    ([("g:a", "parts"), ("g:a", "versions")], "more than once: .'g:a'"),
+    ([("g:a", "part")], "kinds other than .*: .'part'"),
+])
+def test_a_label_that_does_not_fit_is_refused(kinds, msg):
+    with pytest.raises(ValueError, match=msg):
+        check_kinds(kinds, KIND_ROWS)
+
+
+def test_a_label_does_not_survive_a_drop_and_the_error_shows_the_new_key():
+    card = {"g:c": {"rule": "period", "units": ["a", "b", "c"]}}
+    rows = [export_rows(card, {"g:c": {"decision": "confirm", "dropped": d}})[0] for d in ([], ["c"])]
+    assert check_kinds([("g:c", "parts")], rows[0]) == set()
+    with pytest.raises(ValueError, match=f"not a confirmed family: .'g:c'(?s:.*){group_key(['a', 'b'])}: a, b"):
+        check_kinds([("g:c", "parts")], rows[1])
+
+
+def test_export_writes_nothing_when_a_label_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(family_review, "load_groups", lambda _: CARD)
+    (tmp_path / "groups").mkdir()
+    (tmp_path / "groups" / "g:card.json").write_text(json.dumps(CONFIRMED["g:card"]), encoding="utf-8")
+    splits, kinds, out = tmp_path / "s.csv", tmp_path / "k.csv", tmp_path / "out.csv"
+    splits.write_text("group_key,part,unit\n", encoding="utf-8")
+    argv = ["export", "x", str(tmp_path), "--splits", str(splits), "--kinds", str(kinds), "--out", str(out)]
+    assert family_review.main(argv) == 1 and not out.exists()  # no file is an error, not "no labels"
+    kinds.write_text("family_key,kind\ng:gone,parts\n", encoding="utf-8")
+    assert family_review.main(argv) == 1 and not out.exists()
+    kept = group_key(["c1", "c2", "p1", "p2"])
+    kinds.write_text(f"family_key,kind\n{kept},parts\n", encoding="utf-8")
+    assert family_review.main(argv) == 0 and out.exists()
+
+
+def test_the_committed_labels_file_loads():
+    load_kinds(KINDS_CSV)

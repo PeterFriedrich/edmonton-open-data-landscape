@@ -25,8 +25,15 @@ in parts of two or more, is refused; a unit that stands alone is dropped on the 
 A split may also name a unit dropped on another confirmed card, which moves it: the unit
 keeps its `dropped` row under its own card and gets a `confirmed` row in the new family.
 
+`data/families/kinds.csv` (committed, `family_key,kind`) labels a confirmed family
+`versions` (the same data again, one is usually enough) or `parts` (pieces of a set,
+you want them all). A confirmed family's key hashes the units it keeps, so any split,
+drop or move changes it (dropped and rejected rows stay under the card's key):
+`export` refuses a label whose key is no longer a confirmed family, and counts the
+confirmed families with no label. Labels are not copied into `reviewed.csv`.
+
     python -m src.family_review page FAMILIES_DIR UNITS_CSV OUT_JSON
-    python -m src.family_review export FAMILIES_DIR STORE_DIR [--splits CSV] [--out CSV]
+    python -m src.family_review export FAMILIES_DIR STORE_DIR [--splits CSV] [--kinds CSV] [--out CSV]
 """
 import argparse
 import csv
@@ -46,6 +53,8 @@ DECISIONS = {"confirm", "reject"}
 REVIEWED_FIELDS = ["family_key", "rule", "unit", "decision", "decided_at"]
 DEFAULT_OUT = pathlib.Path(__file__).resolve().parents[1] / "data" / "families" / "reviewed.csv"
 SPLITS = DEFAULT_OUT.with_name("splits.csv")
+KINDS_CSV = DEFAULT_OUT.with_name("kinds.csv")
+KINDS = {"versions", "parts"}
 
 
 def near_key(item):
@@ -210,6 +219,8 @@ def export_rows(families, store, splits=None):
             for part, u in splits[key]:
                 parts.setdefault(part, []).append(u)
             family_of = {u: group_key(us) for us in parts.values() for u in us}
+        elif decision == "confirm" and dropped:
+            family_of = {u: group_key(kept) for u in kept}
         for u in sorted(f["units"]) + moved:
             state = "rejected" if decision == "reject" else ("dropped" if u in dropped else "confirmed")
             rows.append({"family_key": family_of.get(u, key), "rule": f["rule"], "unit": u,
@@ -220,6 +231,31 @@ def export_rows(families, store, splits=None):
     return rows, undecided
 
 
+def load_kinds(path):
+    """[(family key, kind), ...]. A missing file is an error, as for `load_splits`."""
+    with open(path, newline="", encoding="utf-8") as fh:
+        return [(r["family_key"], r["kind"]) for r in csv.DictReader(fh)]
+
+
+def check_kinds(kinds, rows):
+    """Refuse labels that don't fit the exported `rows`; return the confirmed families with none."""
+    confirmed = {}
+    for r in rows:
+        if r["decision"] == "confirmed":
+            confirmed.setdefault(r["family_key"], []).append(r["unit"])
+    keys = [k for k, _ in kinds]
+    out = [(sorted(set(keys) - set(confirmed)), "labels whose key is not a confirmed family"),
+           (sorted({k for k in keys if keys.count(k) > 1}), "families labelled more than once"),
+           (sorted({kind for _, kind in kinds} - KINDS), f"kinds other than {sorted(KINDS)}")]
+    bad = [f"{msg}: {b}" for b, msg in out if b]
+    if out[0][0]:  # nothing is written, so this is the only place the new keys show
+        bad += ["confirmed families with no label:"] + [
+            f"  {k}: {', '.join(us)}" for k, us in sorted(confirmed.items()) if k not in keys]
+    if bad:
+        raise ValueError("family labels that can't be used:\n  " + "\n  ".join(bad))
+    return set(confirmed) - set(keys)
+
+
 def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -227,6 +263,7 @@ def main(argv=None):
     p = sub.add_parser("page"); p.add_argument("families_dir"); p.add_argument("units_csv"); p.add_argument("out_json")
     e = sub.add_parser("export"); e.add_argument("families_dir"); e.add_argument("store_dir")
     e.add_argument("--splits", default=str(SPLITS))
+    e.add_argument("--kinds", default=str(KINDS_CSV))
     e.add_argument("--out", default=str(DEFAULT_OUT))
     a = ap.parse_args(argv)
     if a.cmd == "page":
@@ -237,6 +274,7 @@ def main(argv=None):
     try:
         splits = load_splits(a.splits)
         rows, undecided = export_rows(load_groups(a.families_dir), load_store(a.store_dir), splits)
+        unlabelled = check_kinds(load_kinds(a.kinds), rows)
     except (ValueError, FileNotFoundError) as err:
         log.error("%s", err)
         return 1
@@ -245,8 +283,8 @@ def main(argv=None):
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=REVIEWED_FIELDS, lineterminator="\n")
         w.writeheader(); w.writerows(rows)
-    log.info("export groups=%d rows=%d undecided=%d split_cards=%d out=%s",
-             len({r["family_key"] for r in rows}), len(rows), undecided, len(splits), out)
+    log.info("export groups=%d rows=%d undecided=%d split_cards=%d unlabelled=%d out=%s",
+             len({r["family_key"] for r in rows}), len(rows), undecided, len(splits), len(unlabelled), out)
     return 0
 
 
