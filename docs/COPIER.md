@@ -174,6 +174,7 @@ warns about a missing doc.
 | Assumptions index | `docs/ASSUMPTIONS.md`, `scripts/check_assumptions.py`, `tests/test_check_assumptions.py` | `CLAUDE.md`, the `project-audit` skill, its step in `tests.yml`, `bootstrap.sh`. The doc comes back on every update; delete it again |
 
 **Keep:** `tests/`, `check_decisions_log.py` (two other guards import it),
+`check_fit_table.py` (`check_pr_body.py` imports it),
 `check_private_data.py` (`pre-push` calls it; it is off until a project turns it on), and
 `template_drift.py` (without it nothing says the template moved). For any other file,
 the full list of what breaks is in the template repo's T-30 findings.

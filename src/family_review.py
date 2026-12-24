@@ -178,7 +178,8 @@ def split_problems(pairs, kept):
 
 def export_rows(families, store, splits=None):
     splits = splits or {}
-    rows, problems, undecided = [], [], 0
+    # A card nobody has clicked has no document in the store.
+    rows, problems, undecided = [], [], len(set(families) - set(store))
     for key in splits:
         if (store.get(key) or {}).get("decision") != "confirm":
             problems.append(f"{key}: split, but the card is not confirmed")
