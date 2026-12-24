@@ -89,3 +89,40 @@ def test_splits_file_is_read_and_a_missing_one_is_an_error(tmp_path):
         load_splits(f)
     f.write_text("group_key,part,unit\ng:card,Catholic,c1\ng:card,Public,p1\n", encoding="utf-8")
     assert load_splits(f) == {"g:card": [("Catholic", "c1"), ("Public", "p1")]}
+
+
+TWO_CARDS = {**CARD, "g:other": {"rule": "period", "near": False, "units": ["t1", "t2"], "evidence": {}}}
+BOTH = {**CONFIRMED, "g:other": {"decision": "confirm", "dropped": [], "at": "t2"}}
+MOVE = [("Travel", "t1"), ("Travel", "t2"), ("Travel", "solo")]
+
+
+def test_a_unit_dropped_on_its_own_card_can_join_another_cards_family():
+    rows, _ = export_rows(TWO_CARDS, BOTH, {"g:other": MOVE})
+    got = {(r["family_key"], r["unit"]): r["decision"] for r in rows}
+    travel = group_key(["t1", "t2", "solo"])
+    assert {k: d for k, d in got.items() if k[0] != "g:card"} == {
+        (travel, "t1"): "confirmed", (travel, "t2"): "confirmed", (travel, "solo"): "confirmed"}
+    assert got[("g:card", "solo")] == "dropped"
+    assert len(rows) == len(got) == 8
+
+
+@pytest.mark.parametrize("card, splits, msg", [
+    ({"decision": "confirm", "dropped": []}, {"g:other": MOVE}, "not dropped on another card.*'solo'"),
+    ({"decision": "reject", "dropped": ["solo"]}, {"g:other": MOVE}, "not dropped on another card.*'solo'"),
+    ({"decision": None, "dropped": ["solo"]}, {"g:other": MOVE}, "not dropped on another card.*'solo'"),
+    (CONFIRMED["g:card"], {"g:other": MOVE[1:]}, "no part: .'t1'"),
+    (CONFIRMED["g:card"], {"g:other": MOVE, "g:third": [("X", "v1"), ("X", "v2"), ("X", "solo")]},
+     "more than one card: .'solo'"),
+])
+def test_a_move_that_is_not_released_or_not_unique_is_refused(card, splits, msg):
+    fams = {**TWO_CARDS, "g:third": {"rule": "period", "near": False, "units": ["v1", "v2"], "evidence": {}}}
+    store = {**BOTH, "g:card": card, "g:third": {"decision": "confirm", "dropped": []}}
+    with pytest.raises(ValueError, match=msg):
+        export_rows(fams, store, splits)
+
+
+def test_a_moved_unit_counts_toward_the_two_a_family_needs():
+    store = {**BOTH, "g:other": {"decision": "confirm", "dropped": ["t2"], "at": "t2"}}
+    rows, _ = export_rows(TWO_CARDS, store, {"g:other": [("Travel", "t1"), ("Travel", "solo")]})
+    fam = group_key(["t1", "solo"])
+    assert {r["unit"] for r in rows if r["family_key"] == fam} == {"t1", "solo"}

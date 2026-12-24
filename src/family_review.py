@@ -22,6 +22,8 @@ A confirmed card can hold several families: `data/families/splits.csv` (committe
 as its own family. It is a file, not a store field, because the page replaces a card's
 whole document on every click. A split that doesn't place every kept unit exactly once,
 in parts of two or more, is refused; a unit that stands alone is dropped on the page.
+A split may also name a unit dropped on another confirmed card, which moves it: the unit
+keeps its `dropped` row under its own card and gets a `confirmed` row in the new family.
 
     python -m src.family_review page FAMILIES_DIR UNITS_CSV OUT_JSON
     python -m src.family_review export FAMILIES_DIR STORE_DIR [--splits CSV] [--out CSV]
@@ -32,6 +34,7 @@ import json
 import logging
 import pathlib
 import sys
+from collections import Counter
 
 from src.families import short_hash
 
@@ -153,11 +156,11 @@ def load_splits(path):
 
 
 def split_problems(pairs, kept):
-    """What stops `pairs` from placing each kept unit in exactly one part of two or more."""
+    """What stops `pairs` from placing each kept or moved-in unit in exactly one part of two or more."""
     units, parts = [u for _, u in pairs], {}
     for part, u in pairs:
         parts.setdefault(part, set()).add(u)
-    out = [(sorted(set(units) - set(kept)), "split units not kept on the card"),
+    out = [(sorted(set(units) - set(kept)), "split units not dropped on another card and not kept on the card"),
            (sorted(set(kept) - set(units)), "kept units with no part"),
            (sorted({u for u in units if units.count(u) > 1}), "units split more than once"),
            (sorted(p for p, us in parts.items() if len(us) < 2), "parts with fewer than two units")]
@@ -170,6 +173,12 @@ def export_rows(families, store, splits=None):
     for key in splits:
         if (store.get(key) or {}).get("decision") != "confirm":
             problems.append(f"{key}: split, but the card is not confirmed")
+    free = {u for key, doc in store.items() if key in families and doc.get("decision") == "confirm"
+            for u in doc.get("dropped") or []}
+    cards = Counter(u for pairs in splits.values() for u in {u for _, u in pairs})
+    twice = sorted(u for u, n in cards.items() if n > 1)
+    if twice:
+        problems.append(f"units split on more than one card: {twice}")
     for key, doc in store.items():
         f = families.get(key)
         if f is None:
@@ -187,12 +196,13 @@ def export_rows(families, store, splits=None):
             problems.append(f"{key}: unknown decision {decision!r}")
             continue
         kept = [u for u in f["units"] if u not in dropped]
-        if decision == "confirm" and len(kept) < 2:
+        moved = sorted({u for _, u in splits.get(key, [])} & free - set(f["units"])) if decision == "confirm" else []
+        if decision == "confirm" and len(kept) + len(moved) < 2:
             problems.append(f"{key}: confirmed with {len(kept)} member(s) left")
             continue
         family_of = {}
         if decision == "confirm" and key in splits:
-            bad = split_problems(splits[key], kept)
+            bad = split_problems(splits[key], kept + moved)
             if bad:
                 problems += [f"{key}: {b}" for b in bad]
                 continue
@@ -200,7 +210,7 @@ def export_rows(families, store, splits=None):
             for part, u in splits[key]:
                 parts.setdefault(part, []).append(u)
             family_of = {u: group_key(us) for us in parts.values() for u in us}
-        for u in sorted(f["units"]):
+        for u in sorted(f["units"]) + moved:
             state = "rejected" if decision == "reject" else ("dropped" if u in dropped else "confirmed")
             rows.append({"family_key": family_of.get(u, key), "rule": f["rule"], "unit": u,
                          "decision": state, "decided_at": doc.get("at", "")})
