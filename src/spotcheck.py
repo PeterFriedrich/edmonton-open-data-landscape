@@ -12,7 +12,7 @@ precision per signal, per stratum and inside/outside programmes, with the gate
     python -m src.spotcheck score PAIRS_CSV LABELS_CSV --programmes ASSIGNMENTS_CSV
 
 `probe_score` ranks the owner's expected neighbours in each method's full list (DECISIONS
-2026-11-27); its command waits for the picks.
+2026-11-27, amended 2026-12-24); its command waits for the picks.
 
 Pairs carry titles, ids and scores only (no descriptions), so they can be committed.
 """
@@ -44,7 +44,7 @@ VERDICTS = {"yes", "no", "unsure"}
 # needs its own DECISIONS row.
 GATE_MIN_PRECISION = 0.70
 GATE_MAX_UNITS_NO_GOOD = 3
-# The expected-neighbour probe's rule (docs/DECISIONS.md 2026-11-27), locked before
+# The expected-neighbour probe's rule (docs/DECISIONS.md 2026-11-27 and 2026-12-24), locked before
 # the picks were scored: headline = share of picks in a method's top PROBE_TOP_K.
 PROBE_TOP_K = 5
 PROBE_ALSO_K = 10
@@ -218,26 +218,33 @@ def _probe_block(per_unit):
             "median_rank": float(np.median([u["median_rank"] for u in per_unit]))}
 
 
-def probe_score(picks, rankings, programmes):
+def probe_score(picks, rankings, programmes, reviewed):
     """Rank of each owner-expected neighbour in each method's full list.
 
     `picks` maps unit -> list of picked units (already mapped from dataset ids), or
     None for "None come to mind". `rankings` maps method -> unit -> every other unit,
-    best first. `programmes` maps unit -> programme_key ("" when in none).
+    best first. `programmes` maps unit -> programme_key ("" when in none). `reviewed` is
+    the rows of data/families/reviewed.csv; only `confirmed` rows make a family.
 
-    The unit itself and its same-programme siblings are removed from the list before
-    ranking; a sibling pick is reported apart (`structure_picks`, "shown in the
-    structure section"), and a pick of the unit itself (a series twin) under
-    `self_picks`. The headline scope is units outside programmes; programme units are
-    reported apart until their redraw (DECISIONS 2026-11-27)."""
+    The unit itself, its same-programme siblings and its confirmed family members are
+    removed from the list before ranking; a sibling pick is reported apart
+    (`structure_picks`, "shown in the structure section"), so is a family pick
+    (`family_picks`; a pick that is both counts as a sibling), and a pick of the unit
+    itself (a series twin) goes under `self_picks`. A unit left with no pick to score is
+    named in `units_all_picks_apart`. Confirmed units the snapshot doesn't
+    have are listed in `family_units_unknown`: their family is not removed in full. The
+    headline scope is units outside programmes; programme units are reported apart until
+    their redraw (DECISIONS 2026-11-27, amended 2026-12-24)."""
     missing = set(picks) - set(programmes)
     if missing:
         raise ValueError(f"units not in the programme assignments: {sorted(missing)[:5]}")
+    confirmed = [(r["family_key"], r["unit"]) for r in reviewed if r["decision"] == "confirmed"]
     out = {"top_k": PROBE_TOP_K, "also_k": PROBE_ALSO_K, "scope": "outside_programmes",
-           "units_none": sorted(u for u, ps in picks.items() if ps is None), "methods": {}}
+           "units_none": sorted(u for u, ps in picks.items() if ps is None),
+           "family_units_unknown": sorted({u for _, u in confirmed} - set(programmes)), "methods": {}}
     for method, ranking in rankings.items():
         scopes = {"outside_programmes": [], "in_programmes": []}
-        structure, self_picks = [], []
+        structure, family, self_picks, unscored = [], [], [], []
         for unit, ps in sorted(picks.items()):
             if not ps:
                 continue
@@ -245,7 +252,9 @@ def probe_score(picks, rankings, programmes):
                 raise ValueError(f"{method}: no ranking for unit {unit!r}")
             prog = programmes[unit]
             sib = {u for u, k in programmes.items() if prog and k == prog and u != unit}
-            order = [u for u in ranking[unit] if u != unit and u not in sib]
+            own = {k for k, u in confirmed if u == unit}
+            fam = {u for k, u in confirmed if k in own} - {unit}
+            order = [u for u in ranking[unit] if u != unit and u not in sib and u not in fam]
             pos = {u: i + 1 for i, u in enumerate(order)}
             ranks = []
             for p in ps:
@@ -253,11 +262,14 @@ def probe_score(picks, rankings, programmes):
                     self_picks.append((unit, p))
                 elif p in sib:
                     structure.append((unit, p))
+                elif p in fam:
+                    family.append((unit, p))
                 elif p not in pos:
                     raise ValueError(f"{method}: pick {p!r} for {unit!r} is not in its ranking")
                 else:
                     ranks.append(pos[p])
             if not ranks:
+                unscored.append(unit)
                 continue
             scopes["in_programmes" if prog else "outside_programmes"].append({
                 "top5": sum(r <= PROBE_TOP_K for r in ranks) / len(ranks),
@@ -266,7 +278,8 @@ def probe_score(picks, rankings, programmes):
         out["methods"][method] = {
             "outside_programmes": _probe_block(scopes["outside_programmes"]),
             "in_programmes": dict(_probe_block(scopes["in_programmes"]), status="pending_redraw"),
-            "structure_picks": len(structure), "self_picks": len(self_picks)}
+            "structure_picks": len(structure), "family_picks": len(family),
+            "self_picks": len(self_picks), "units_all_picks_apart": unscored}
     return out
 
 

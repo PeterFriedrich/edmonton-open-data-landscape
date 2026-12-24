@@ -57,7 +57,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-11-20** — **Spot-check outcome under the 2026-11-20 rule: embeddings stay the text signal, and schema similarity's neighbour list is not shown.**
 - **2026-11-20** — **The search's MCP service never embeds inside a request: it serves the newest snapshot whose vectors are cached, marks a colder newer one under `cache_cold` (or skips the source with the warm … Rejected: only warming in cron (any other harvest, or a failed warm, would put the embed back inside a request); only replying "cache cold" (search would go blank for a source between a harvest and …
 - **2026-11-26** — **Each source's landscape (neighbours, map, clusters) is computed on that source alone; matches in other portals are a separate per-dataset list from embeddings only, never mixed into a dataset's own … Rejected: one joint map and neighbour list (three islands, and the province's 1,682 records dominate).
-- **2026-11-27** — **Expected-neighbour probe scoring rule (L0), locked before the picks are scored.** … Rejected: pooling picks across units (weights units by how many picks they got).
+- **2026-11-27** — AMENDED 2026-12-24 by the probe-family row (confirmed family members also leave the list). … Rejected: pooling picks across units (weights units by how many picks they got).
 - **2026-11-28** — **Series names match with each word's trailing plural "s" dropped; a merged series's key is the smallest of its members' own stems.** … Rejected: folding the key too (renames all 116 series keys); merging citywide/ward/neighbourhood levels (that is the programme layer).
 - **2026-11-30** — **The weekly cron lands its reduced snapshot through a PR it merges itself; no bypass actor.** … Rejected: a deploy key as a ruleset bypass actor (GitHub's docs, read by `server` 2026-11-30, list admins, roles, teams, Apps and Dependabot, not deploy keys); `gh pr merge --auto` (a red CI would …
 - **2026-12-06** — **Family detection (T-25 step 1) proposes candidates by five rules, each family from ONE rule and never merged across rules: `replaced_by` (description says deprecated/replaced/superseded and names … Rejected: chaining families across rules (one wrong link would merge unrelated groups); embedding pairs inside a programme (67 of the 118 at ≥ 0.97 were Insight Community or municipal-census …
@@ -76,11 +76,11 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-24** — **A split may move a dataset from one family card to another: `data/families/splits.csv` can name a unit from another card if that card is confirmed and the unit is dropped there.** … The export refuses a unit that is still kept, or whose card is rejected or undecided, and a unit named on two cards.
 - **2026-12-24** — **The family test: if you grab one of these datasets, would you need the others to be sure you have everything? … The GTFS feed and campaign disclosures cards went from rejected back to confirmed; the other rejections stand.
 - **2026-12-24** — **Each confirmed family is labelled *versions* (the same data again, one is usually enough) or *parts* (pieces of a set, you want them all) in a committed file, `data/families/kinds.csv` … Rejected: a field in the review page's store (the page replaces a card's whole document on every click).
+- **2026-12-24** — **Expected-neighbour probe: a unit's confirmed family members also leave the list before ranking, and a pick of one is reported apart, not scored.**
 
 ## Open work
 
 **Waiting on the owner**
-- **Owner runs:** `Sync in the claude.ai Project, ticking docs/BRIEF.md` — PR #96 and the T-16 rewrite changed it after the last Sync · confirm: `owner says so (nothing on the box can see the Project)` · before the next Claude web chat on this project · since 2026-12-06
 
 **Project work**
 - **T-1. Decide on the per-asset column-statistics pull** (`/api/views/{id}.json`, one call per asset), before M2. It gets row counts (size, Q4), measured time coverage (min/max, Q1), join-key evidence (distinct counts/top values, Q5) and row-count fingerprints (real change vs …
