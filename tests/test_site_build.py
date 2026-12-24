@@ -82,3 +82,75 @@ def test_panels_fit_in_16_shard_files_and_each_unit_is_in_exactly_one():
     seen = [k for part in shards.values() for k in part]
     assert sorted(seen) == sorted(panels)
     assert all(k[0] == h for h, part in shards.items() for k in part)
+
+
+def snap(**assets):
+    """id -> (download_count, data_updated_at); underscores stand in for the ids' dashes."""
+    return {i.replace("_", "-"): {"download_count": n, "data_updated_at": f"{day}T10:00:00.000Z"}
+            for i, (n, day) in assets.items()}
+
+
+def activity_fixture():
+    units = [{"unit": "series", "member_ids": "aaaa-0001;aaaa-0002"},
+             {"unit": "late", "member_ids": "bbbb-0001"}]
+    snaps = {
+        "2026-01-02": snap(aaaa_0001=(100, "2020-01-01")),
+        "2026-01-09": snap(aaaa_0001=(110, "2020-01-01"), aaaa_0002=(50, "2025-05-05")),
+        "2026-01-16": snap(aaaa_0001=(130, "2020-01-01"), aaaa_0002=(55, "2025-05-05"), bbbb_0001=(7, "2026-01-15")),
+        "2026-01-23": snap(aaaa_0001=(160, "2020-01-01"), aaaa_0002=(61, "2025-05-05"), bbbb_0001=(9, "2026-01-22")),
+    }
+    return units, snaps
+
+
+def test_a_series_counts_its_busiest_member_not_the_sum():
+    units, snaps = activity_fixture()
+    rows, start, problems = sb.activity(units, snaps, "2026-01-23", weeks=12)
+    assert start == "2026-01-02"
+    assert rows["series"]["downloads"] == 60  # 160 - 100; the sum would be 71
+    assert rows["series"]["refreshed"] == "2025-05-05"
+    assert not any(problems.values())
+
+
+def test_downloads_count_from_the_window_start_not_the_first_snapshot():
+    units, snaps = activity_fixture()
+    rows, start, _ = sb.activity(units, snaps, "2026-01-23", weeks=2)
+    assert start == "2026-01-09"
+    assert rows["series"]["downloads"] == 50
+
+
+def test_first_listed_is_the_first_snapshot_seen_and_none_when_that_is_our_first():
+    units, snaps = activity_fixture()
+    rows, _, _ = sb.activity(units, snaps, "2026-01-23", weeks=12)
+    assert rows["late"] == {"downloads": 2, "refreshed": "2026-01-22", "first_listed": "2026-01-16"}
+    assert rows["series"]["first_listed"] is None  # one member joined later; the series isn't new
+
+
+def test_missing_members_and_falling_counts_are_reported_not_counted():
+    units, snaps = activity_fixture()
+    del snaps["2026-01-23"]["bbbb-0001"]
+    snaps["2026-01-23"]["aaaa-0001"]["download_count"] = 3
+    rows, _, problems = sb.activity(units, snaps, "2026-01-23", weeks=12)
+    assert problems == {"not_in_snapshot": ["bbbb-0001"], "download_count_fell": ["aaaa-0001"]}
+    assert rows["late"]["downloads"] is None and rows["late"]["refreshed"] is None
+    assert rows["series"]["downloads"] is None  # the other member's 11 isn't the busiest's
+
+
+def test_a_dataset_in_its_first_snapshot_has_no_download_gain_yet():
+    units, snaps = activity_fixture()
+    rows, _, problems = sb.activity(units, snaps, "2026-01-16", weeks=12)
+    assert rows["late"] == {"downloads": None, "refreshed": "2026-01-15", "first_listed": "2026-01-16"}
+    assert rows["series"]["downloads"] == 30 and not any(problems.values())
+
+
+def test_snapshots_after_the_build_date_are_ignored_and_a_missing_one_fails():
+    snaps = sb.read_snapshots(ROOT / "data/snapshots", "2026-10-10")
+    assert sorted(snaps) == ["2026-10-02", "2026-10-10"]
+    with pytest.raises(RuntimeError):
+        sb.read_snapshots(ROOT / "data/snapshots", "2026-10-11")
+
+
+def test_activity_reaches_the_map_rows():
+    units, coords, clusters, programmes, labels, S = fixture()
+    act = {"a": {"downloads": 5, "refreshed": "2026-01-01", "first_listed": None}}
+    rows, _, _ = sb.build(units, coords, clusters, programmes, labels, S, act=act)
+    assert rows[0]["downloads"] == 5 and rows[0]["refreshed"] == "2026-01-01" and rows[0]["first_listed"] is None
