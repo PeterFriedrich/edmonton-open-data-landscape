@@ -112,6 +112,10 @@ written to gitignored `data/processed/inventory/<date>.csv` + `_summary.json`.
   "Annually"), case ("When Necessary"/"When necessary"), and a stray key
   `Quality-Indicators_Verified-for-Accuracy?`. Normalise in M1c; never compare
   raw strings.
+- **`domain_tags` comes back in a different order from week to week** with the same
+  tags in it (Edmonton 2026-12-11 → 2026-12-18: 645 of 913 search texts changed, 9
+  with tags sorted). Always read tags through `sorted_tags` (`src/similarity.py`)
+  when order can matter. open.alberta.ca returns its tags sorted (2026-11-17).
 - **The reduced public copy drops** custom keys outside its allow-list
   (`src/reduce_snapshot.py`); its manifest counts each one. Date Made Public /
   Date Updated / Date Created are factual and could be added to the allow-list.
@@ -282,6 +286,7 @@ read live yet.
 - `coords.csv`: `unit, x, y, epoch, is_new`; one row per similarity unit. `summary.json`: mode (`anchor` / `warm` / `new_topic`), move and cumulative drift as % of map extent, new and removed unit ids.
 - **Committed on purpose**, unlike `data/processed/`: next week's layout starts from it, so losing it reshuffles the map. It holds unit ids and numbers only, never description text.
 - `<date>` is the similarity snapshot's date. Units come from `data/processed/similarity/<date>/units.csv`, and coordinates are in arbitrary t-SNE units (only nearness means anything).
+- **The map moves a little even when nothing changed:** a warm run on identical input moved 0.74% median, 1.75% p95 (2026-12-11, measured 2026-12-23), because 250 iterations do not settle it. Read a weekly move under about 1% as no change.
 - 2026-10-02 is the first anchor (epoch 1, seed 0, 920 units). It predates the 2026-11-28 plural fold (913 units): the next run sees the 7 merged series as new units and the 14 they replace as removed.
 
 ### `data/regions/` (map regions, `src/regions.py`)

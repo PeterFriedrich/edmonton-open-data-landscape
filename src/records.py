@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 from src.inventory import build_inventory
-from src.similarity import build_units, clean_text
+from src.similarity import build_units, clean_text, sorted_tags
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOTS = ROOT / "data/raw/private-snapshots"
@@ -55,7 +55,7 @@ def socrata_records(raw, source):
             "source": source, "id": res["id"], "title": res["name"],
             "publisher": (res.get("attribution") or "").strip(),
             "description": res.get("description") or "",
-            "tags": list(a["classification"].get("domain_tags") or []),
+            "tags": sorted_tags(a),
             "columns": u["fields"], "formats": [],
             "updated": res.get("data_updated_at") or "",
             "url": a.get("permalink") or f"https://{SOURCES[source]['domain']}/d/{res['id']}",

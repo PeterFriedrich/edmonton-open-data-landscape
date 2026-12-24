@@ -114,6 +114,12 @@ def add_rare_texts(units, raw, variant):
             "units_with_added_text": sum(1 for texts in per_unit if kept & texts.keys())}
 
 
+def sorted_tags(asset):
+    """The API returns the same tags in a different order from week to week, which
+    changed 645 of 913 search texts in one week (2026-12-18); sorted, 9."""
+    return sorted(asset["classification"].get("domain_tags") or [])
+
+
 def build_units(raw, inventory):
     """One unit per real dataset, or per series. A series is represented by its most
     recently updated member for text, and by the union of members' columns for schema."""
@@ -130,7 +136,7 @@ def build_units(raw, inventory):
     units = []
     for key, members in sorted(groups.items()):
         rep = max(members, key=lambda r: (r["data_updated_at"], r["id"]))
-        res, cls = by_id[rep["id"]]["resource"], by_id[rep["id"]]["classification"]
+        res = by_id[rep["id"]]["resource"]
         fields = set()
         for m in members:
             r = by_id[m["id"]]["resource"]
@@ -140,7 +146,7 @@ def build_units(raw, inventory):
             "category": rep["category"], "n_members": len(members),
             "member_ids": ";".join(sorted(m["id"] for m in members)),
             # Category is left out on purpose: the clusters get compared with it later.
-            "text": clean_text(" ".join([res["name"], " ".join(cls.get("domain_tags") or []),
+            "text": clean_text(" ".join([res["name"], " ".join(sorted_tags(by_id[rep["id"]])),
                                          res.get("description") or ""])),
             "fields": sorted(fields),
         })
