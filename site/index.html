@@ -167,7 +167,8 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   let W = 0, H = 0, pad = 14;
   const px = (u) => [pad + (u.x - x0) / (x1 - x0) * (W - 2 * pad), pad + (1 - (u.y - y0) / (y1 - y0)) * (H - 2 * pad)];
-  const matches = (u) => (!query || u.title.toLowerCase().includes(query)) && (groupFilter == null || group(u) === groupFilter) && (!newOnly || isNew(u));
+  const titled = (u) => !query || u.title.toLowerCase().includes(query);
+  const matches = (u) => titled(u) && (groupFilter == null || group(u) === groupFilter) && (!newOnly || isNew(u));
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
   function draw() {
@@ -311,7 +312,9 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
     suggested = hits.slice(0, MAX_SUGGESTIONS);
     $("opts").innerHTML = suggested.map((u, i) => `<li role="option" id="opt${i}" aria-selected="false">${esc(u.title)}</li>`).join("");
     $("more").hidden = Boolean(query) && hits.length > 0 && hits.length <= suggested.length;
-    $("more").textContent = hits.length ? `${hits.length - suggested.length} more in the table below` : "No matching titles";
+    const hidden = hits.length ? 0 : units.filter(titled).length;
+    $("more").textContent = hits.length ? `${hits.length - suggested.length} more in the table below`
+      : hidden ? `${hidden} matching, hidden by the current filters` : "No matching titles";
     $("sug").hidden = !query; q.setAttribute("aria-expanded", String(suggested.length > 0));
     highlight(-1);
   }
@@ -323,9 +326,14 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
     draw();
   }
   function closeList() { suggested = []; $("sug").hidden = true; q.setAttribute("aria-expanded", "false"); highlight(-1); }
-  function pick(u) { closeList(); select(u); }
+  function pick(u) {
+    closeList(); select(u);
+    // Phones: drop the keyboard and show the ringed dot, with the panel right under the map.
+    if (matchMedia("(max-width: 860px)").matches) { q.blur(); canvas.scrollIntoView({ block: "start" }); }
+  }
   q.addEventListener("input", () => { query = q.value.trim().toLowerCase(); refresh(); suggest(); });
   q.addEventListener("focus", suggest);
+  q.addEventListener("click", () => { if ($("sug").hidden) suggest(); });   // already focused after a pick
   q.addEventListener("blur", closeList);
   q.addEventListener("keydown", (ev) => {
     if (ev.isComposing) return;
