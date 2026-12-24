@@ -30,7 +30,14 @@ h1 { font-size: 1.35rem; font-weight: 600; margin: 0; text-wrap: balance; }
 .lede { margin: 0; max-width: 68ch; color: var(--fg); }
 .badge { font: 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--sel);
   border: 1px solid currentColor; border-radius: 3px; padding: 1px 6px; }
-#q { width: 100%; max-width: 420px; font: inherit; padding: 8px 10px; border: 1px solid var(--line);
+.search { position: relative; max-width: 420px; }
+#sug { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.18); overflow: hidden; }
+#sug ul { margin: 0; padding: 0; list-style: none; max-height: 60vh; overflow-y: auto; }
+#sug li { padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; }
+#sug li[aria-selected="true"] { background: var(--dim); }
+#sug p { margin: 0; padding: 6px 10px; font-size: 12px; border-top: 1px solid var(--line); }
+#q { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--line);
   border-radius: 6px; background: var(--surface); color: var(--fg); }
 #q:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
@@ -83,7 +90,10 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
     <span class="badge">Draft · private</span>
   </header>
   <p class="lede">Each dot is one of Edmonton's <span id="n-units">open</span> datasets. Datasets about similar things sit near each other: distance means similarity, the axes mean nothing. Click a dot to see its closest relatives and open it on the City's portal. Catalogue as of <span id="snap">…</span>. Unofficial; not a City of Edmonton site.</p>
-  <input id="q" type="search" placeholder="Search dataset titles" aria-label="Search dataset titles" autocomplete="off">
+  <div class="search">
+    <input id="q" type="search" placeholder="Search dataset titles" aria-label="Search dataset titles" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="opts">
+    <div id="sug" hidden><ul id="opts" role="listbox" aria-label="Matching datasets"></ul><p class="hint" id="more"></p></div>
+  </div>
   <div class="controls">
     <span id="by">Colour by</span>
     <div class="seg" id="modes" role="group" aria-labelledby="by">
@@ -93,7 +103,7 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
   </div>
   <div class="main">
     <div class="mapbox"><canvas id="map" aria-label="Map of datasets; similar datasets sit close together"></canvas><div id="tip" hidden></div></div>
-    <aside id="panel"><p class="hint">Click a dot, or a row in the table, to see that dataset's closest relatives. Datasets that sit close together on the map have similar titles, descriptions and columns. Colours start as topic clusters; change them with Colour by.</p></aside>
+    <aside id="panel"><p class="hint">Click a dot or a row in the table, or pick a title from the search box, to see that dataset's closest relatives. Datasets that sit close together on the map have similar titles, descriptions and columns. Colours start as topic clusters; change them with Colour by.</p></aside>
   </div>
   <div>
     <h3 class="meta" style="margin:0 0 6px" id="legend-title"></h3>
@@ -147,6 +157,8 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
       band: (u) => u.refreshed == null ? NONE : [1095, 365, 31, 7].filter(d => days(u.refreshed) <= d).length },
   };
 
+  const MAX_SUGGESTIONS = 8;
+  let found = [], suggested = [], active = -1;   // ringed matches; titles listed under the search box; the highlighted one
   let selected = null, query = "", mode = "cluster", groupFilter = null, newOnly = false, hover = null;
   const group = (u) => mode === "cluster" ? u.cluster : MODES[mode].band(u);
   const filtered = () => Boolean(query || groupFilter != null || newOnly);
@@ -155,7 +167,8 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   let W = 0, H = 0, pad = 14;
   const px = (u) => [pad + (u.x - x0) / (x1 - x0) * (W - 2 * pad), pad + (1 - (u.y - y0) / (y1 - y0)) * (H - 2 * pad)];
-  const matches = (u) => (!query || u.title.toLowerCase().includes(query)) && (groupFilter == null || group(u) === groupFilter) && (!newOnly || isNew(u));
+  const titled = (u) => !query || u.title.toLowerCase().includes(query);
+  const matches = (u) => titled(u) && (groupFilter == null || group(u) === groupFilter) && (!newOnly || isNew(u));
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
   function draw() {
@@ -193,6 +206,9 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
         ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.stroke(); }
       ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 7); ctx.stroke();
     }
+    // Few enough search matches to list are ringed too; one lit dot alone is hard to spot.
+    ctx.strokeStyle = css("--fg"); ctx.lineWidth = 2;
+    for (const u of found) { const [x, y] = px(u); ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.stroke(); }
     if (hover) { const [x, y] = px(hover); ctx.strokeStyle = css("--fg"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.stroke(); }
   }
 
@@ -283,8 +299,55 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
   $("rows").addEventListener("click", (ev) => { const tr = ev.target.closest("tr"); if (tr) select(byKey.get(tr.dataset.key)); });
   document.querySelectorAll("th[data-k]").forEach(th => th.addEventListener("click", () => {
     sortDir = sortKey === th.dataset.k ? -sortDir : ["downloads", "refreshed", "first_listed"].includes(th.dataset.k) ? -1 : 1; sortKey = th.dataset.k; renderTable(); }));
-  function refresh() { renderTable(); draw(); }
-  $("q").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); refresh(); });
+  function refresh() {
+    const hits = query ? units.filter(matches) : [];
+    found = hits.length <= MAX_SUGGESTIONS ? hits : [];
+    renderTable(); draw();
+  }
+
+  // Typing lists and rings matches; only picking one opens its panel.
+  const q = $("q"), rank = (u) => { const t = u.title.toLowerCase(); return t === query ? 0 : t.startsWith(query) ? 1 : 2; };
+  function suggest() {
+    const hits = query ? units.filter(matches).sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title)) : [];
+    suggested = hits.slice(0, MAX_SUGGESTIONS);
+    $("opts").innerHTML = suggested.map((u, i) => `<li role="option" id="opt${i}" aria-selected="false">${esc(u.title)}</li>`).join("");
+    $("more").hidden = Boolean(query) && hits.length > 0 && hits.length <= suggested.length;
+    const hidden = hits.length ? 0 : units.filter(titled).length;
+    $("more").textContent = hits.length ? `${hits.length - suggested.length} more in the table below`
+      : hidden ? `${hidden} matching, hidden by the current filters` : "No matching titles";
+    $("sug").hidden = !query; q.setAttribute("aria-expanded", String(suggested.length > 0));
+    highlight(-1);
+  }
+  function highlight(i) {
+    active = i; hover = suggested[i] ?? null;
+    [...$("opts").children].forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+    if (hover) { q.setAttribute("aria-activedescendant", "opt" + i); $("opt" + i).scrollIntoView({ block: "nearest" }); }
+    else q.removeAttribute("aria-activedescendant");
+    draw();
+  }
+  function closeList() { suggested = []; $("sug").hidden = true; q.setAttribute("aria-expanded", "false"); highlight(-1); }
+  function pick(u) {
+    closeList(); select(u);
+    // Phones: drop the keyboard and show the ringed dot, with the panel right under the map.
+    if (matchMedia("(max-width: 860px)").matches) { q.blur(); canvas.scrollIntoView({ block: "start" }); }
+  }
+  q.addEventListener("input", () => { query = q.value.trim().toLowerCase(); refresh(); suggest(); });
+  q.addEventListener("focus", suggest);
+  q.addEventListener("click", () => { if ($("sug").hidden) suggest(); });   // already focused after a pick
+  q.addEventListener("blur", closeList);
+  q.addEventListener("keydown", (ev) => {
+    if (ev.isComposing) return;
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault();
+      if ($("sug").hidden) suggest();
+      const n = suggested.length, step = ev.key === "ArrowDown" ? 1 : -1;
+      if (n) highlight(active < 0 ? (step > 0 ? 0 : n - 1) : (active + step + n) % n); }
+    else if (ev.key === "Enter" && suggested.length) pick(suggested[Math.max(active, 0)]);
+    else if (ev.key === "Escape" && !$("sug").hidden) { ev.preventDefault(); closeList(); }
+  });
+  const optionAt = (ev) => { const li = ev.target.closest("li"); return li ? [...$("opts").children].indexOf(li) : -1; };
+  $("sug").addEventListener("mousedown", (ev) => ev.preventDefault());   // keep focus, or blur closes the list before the click
+  $("opts").addEventListener("mousemove", (ev) => { const i = optionAt(ev); if (i >= 0 && i !== active) highlight(i); });
+  $("opts").addEventListener("click", (ev) => { const i = optionAt(ev); if (i >= 0) pick(suggested[i]); });
   new ResizeObserver(draw).observe(canvas);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
   new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
