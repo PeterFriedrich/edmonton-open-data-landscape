@@ -17,8 +17,14 @@ skips, a store document it cannot place: an unknown family key, a dropped unit t
 is not a member, an unknown decision, or a confirmed family left with fewer than two
 members. Families with no decision yet are counted, not written.
 
+A confirmed card can hold several families: `data/families/splits.csv` (committed,
+`group_key,part,unit`) names the part each kept unit belongs to, and each part is written
+as its own family. It is a file, not a store field, because the page replaces a card's
+whole document on every click. A split that doesn't place every kept unit exactly once,
+in parts of two or more, is refused; a unit that stands alone is dropped on the page.
+
     python -m src.family_review page FAMILIES_DIR UNITS_CSV OUT_JSON
-    python -m src.family_review export FAMILIES_DIR STORE_DIR [--out CSV]
+    python -m src.family_review export FAMILIES_DIR STORE_DIR [--splits CSV] [--out CSV]
 """
 import argparse
 import csv
@@ -36,6 +42,7 @@ POSSIBLE_RULES = {"embedding"}
 DECISIONS = {"confirm", "reject"}
 REVIEWED_FIELDS = ["family_key", "rule", "unit", "decision", "decided_at"]
 DEFAULT_OUT = pathlib.Path(__file__).resolve().parents[1] / "data" / "families" / "reviewed.csv"
+SPLITS = DEFAULT_OUT.with_name("splits.csv")
 
 
 def near_key(item):
@@ -57,6 +64,10 @@ def load_families(families_dir):
         fams[k] = {"rule": item["rule"], "near": True, "units": sorted(item["units"]),
                    "evidence": {}, "why": item["why"], "label": item["label"]}
     return fams
+
+
+def group_key(units):
+    return f"g:{short_hash('|'.join(sorted(units)))}"
 
 
 def group_families(fams):
@@ -87,7 +98,7 @@ def group_families(fams):
         us = sorted(us)
         ks = sorted(links[r])
         rules = sorted({fams[k]["rule"] for k in ks}, key=RULE_ORDER.index)
-        groups[f"g:{short_hash('|'.join(us))}"] = {
+        groups[group_key(us)] = {
             "rule": "+".join(rules), "units": us, "links": ks,
             "possible": all(fams[k]["near"] or fams[k]["rule"] in POSSIBLE_RULES for k in ks)}
     return groups
@@ -131,8 +142,34 @@ def load_store(store_dir):
     return {p.stem: json.load(open(p, encoding="utf-8")) for p in sorted(d.glob("*.json"))}
 
 
-def export_rows(families, store):
+def load_splits(path):
+    """{group key: [(part, unit), ...]}. A missing file is an error: read as "no splits",
+    it would fold every split card back into one family without a word."""
+    out = {}
+    with open(path, newline="", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            out.setdefault(r["group_key"], []).append((r["part"], r["unit"]))
+    return out
+
+
+def split_problems(pairs, kept):
+    """What stops `pairs` from placing each kept unit in exactly one part of two or more."""
+    units, parts = [u for _, u in pairs], {}
+    for part, u in pairs:
+        parts.setdefault(part, set()).add(u)
+    out = [(sorted(set(units) - set(kept)), "split units not kept on the card"),
+           (sorted(set(kept) - set(units)), "kept units with no part"),
+           (sorted({u for u in units if units.count(u) > 1}), "units split more than once"),
+           (sorted(p for p, us in parts.items() if len(us) < 2), "parts with fewer than two units")]
+    return [f"{msg}: {bad}" for bad, msg in out if bad]
+
+
+def export_rows(families, store, splits=None):
+    splits = splits or {}
     rows, problems, undecided = [], [], 0
+    for key in splits:
+        if (store.get(key) or {}).get("decision") != "confirm":
+            problems.append(f"{key}: split, but the card is not confirmed")
     for key, doc in store.items():
         f = families.get(key)
         if f is None:
@@ -153,9 +190,19 @@ def export_rows(families, store):
         if decision == "confirm" and len(kept) < 2:
             problems.append(f"{key}: confirmed with {len(kept)} member(s) left")
             continue
+        family_of = {}
+        if decision == "confirm" and key in splits:
+            bad = split_problems(splits[key], kept)
+            if bad:
+                problems += [f"{key}: {b}" for b in bad]
+                continue
+            parts = {}
+            for part, u in splits[key]:
+                parts.setdefault(part, []).append(u)
+            family_of = {u: group_key(us) for us in parts.values() for u in us}
         for u in sorted(f["units"]):
             state = "rejected" if decision == "reject" else ("dropped" if u in dropped else "confirmed")
-            rows.append({"family_key": key, "rule": f["rule"], "unit": u,
+            rows.append({"family_key": family_of.get(u, key), "rule": f["rule"], "unit": u,
                          "decision": state, "decided_at": doc.get("at", "")})
     if problems:
         raise ValueError("store documents that can't be placed:\n  " + "\n  ".join(problems))
@@ -169,6 +216,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("page"); p.add_argument("families_dir"); p.add_argument("units_csv"); p.add_argument("out_json")
     e = sub.add_parser("export"); e.add_argument("families_dir"); e.add_argument("store_dir")
+    e.add_argument("--splits", default=str(SPLITS))
     e.add_argument("--out", default=str(DEFAULT_OUT))
     a = ap.parse_args(argv)
     if a.cmd == "page":
@@ -177,8 +225,9 @@ def main(argv=None):
         log.info("page groups=%d possible=%d out=%s", len(data), sum(e["possible"] for e in data), a.out_json)
         return 0
     try:
-        rows, undecided = export_rows(load_groups(a.families_dir), load_store(a.store_dir))
-    except ValueError as err:
+        splits = load_splits(a.splits)
+        rows, undecided = export_rows(load_groups(a.families_dir), load_store(a.store_dir), splits)
+    except (ValueError, FileNotFoundError) as err:
         log.error("%s", err)
         return 1
     out = pathlib.Path(a.out)
@@ -186,8 +235,8 @@ def main(argv=None):
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=REVIEWED_FIELDS, lineterminator="\n")
         w.writeheader(); w.writerows(rows)
-    log.info("export groups=%d rows=%d undecided=%d out=%s",
-             len({r["family_key"] for r in rows}), len(rows), undecided, out)
+    log.info("export groups=%d rows=%d undecided=%d split_cards=%d out=%s",
+             len({r["family_key"] for r in rows}), len(rows), undecided, len(splits), out)
     return 0
 
 
