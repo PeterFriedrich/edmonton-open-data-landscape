@@ -8,7 +8,9 @@ snapshot holds descriptions, so it goes to the PRIVATE snapshots repo clone;
     python -m src.harvest [--source NAME] [--out DIR] [--date YYYY-MM-DD]
 
 Edmonton's snapshots sit at the root of --out; every other source gets its own
-subfolder (`calgary/<date>/`).
+subfolder (`calgary/<date>/`). Each snapshot also gets `categories.json`, the
+portal's category tree (which category sits under which); the listing carries only
+an asset's own category.
 
 Env: SOCRATA_APP_TOKEN (optional, sent as X-App-Token),
      LANDSCAPE_RAW_SNAPSHOT_DIR (default data/raw/private-snapshots).
@@ -34,9 +36,11 @@ ROOT = Path(__file__).resolve().parents[1]
 DISCOVERY_URL = "https://api.us.socrata.com/api/catalog/v1"
 # source name -> (Socrata domain, subfolder of the raw snapshot root)
 SOURCES = {"edmonton": ("data.edmonton.ca", ""), "calgary": ("data.calgary.ca", "calgary")}
+CATEGORIES_URL = "https://{domain}/api/configurations.json?type=view_categories&defaultOnly=true&merge=true"
 PAGE_SIZE = 100
 PACE_S = 5.0
 MAX_CONSECUTIVE_FAILURES = 5
+CATEGORY_ATTEMPTS = 3
 USER_AGENT = "edmonton-open-data-landscape harvester (https://github.com/PeterFriedrich/edmonton-open-data-landscape)"
 
 
@@ -155,6 +159,33 @@ def write_snapshot(out_root, date, results, manifest):
     return snap
 
 
+def save_category_tree(snap, fetch, domain, sleep=time.sleep):
+    """Write the portal's category configuration, as served, into a written snapshot.
+
+    Runs after the listing is on disk and never raises: the listing can't be
+    fetched again for a past date, and this endpoint is undocumented. It also ignores
+    Retry-After (so no `fetch_with_retry`): the weekly run commits the listing only
+    once this returns. Without the file, `scripts/weekly_snapshot.sh` fails at its end."""
+    url = CATEGORIES_URL.format(domain=domain)
+    tmp = Path(snap) / "categories.json.partial"
+    for attempt in range(CATEGORY_ATTEMPTS):
+        if attempt:
+            sleep(PACE_S)
+        try:
+            config = fetch(url)
+            if not config[0]["properties"]:
+                raise HarvestError(f"no categories in {url}")
+            n = len({p["name"]: p["value"].get("parent") for p in config[0]["properties"]})
+            tmp.write_text(json.dumps(config, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            tmp.rename(tmp.with_suffix(""))
+        except Exception:
+            log.exception("category_tree_failed url=%s attempt=%d", url, attempt + 1)
+            continue
+        log.info("category_tree_written categories=%d", n)
+        return
+    tmp.unlink(missing_ok=True)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=os.environ.get("LANDSCAPE_RAW_SNAPSHOT_DIR",
@@ -172,7 +203,9 @@ def main(argv=None):
     if (out / date).exists():  # fail before spending any requests
         raise HarvestError(f"{out / date} already exists; refusing to overwrite a snapshot")
     floor = asset_floor(out, date)
-    results, stats = harvest(lambda url: http_get_json(url, token), min_assets=floor, domain=domain)
+    def fetch(url):
+        return http_get_json(url, token)
+    results, stats = harvest(fetch, min_assets=floor, domain=domain)
     manifest = {
         "source": DISCOVERY_URL, "domain": domain, "page_size": PAGE_SIZE, "pace_s": PACE_S,
         "retrieved_started_utc": started.isoformat(timespec="seconds"),
@@ -181,6 +214,7 @@ def main(argv=None):
     }
     snap = write_snapshot(out, date, results, manifest)
     log.info("snapshot_written path=%s assets=%d", snap, stats["n_unique_ids"])
+    save_category_tree(snap, fetch, domain)
     return 0
 
 

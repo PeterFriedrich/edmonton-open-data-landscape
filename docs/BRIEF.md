@@ -78,6 +78,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-24** — **Each confirmed family is labelled *versions* (the same data again, one is usually enough) or *parts* (pieces of a set, you want them all) in a committed file, `data/families/kinds.csv` … Rejected: a field in the review page's store (the page replaces a card's whole document on every click).
 - **2026-12-24** — **Expected-neighbour probe: a unit's confirmed family members also leave the list before ranking, and a pick of one is reported apart, not scored.**
 - **2026-12-24** — **A *counterpart* is its own link type: a dataset on the same subject from a different source, which you would compare before swapping one for the other.** … Rejected: waiting for the expected-neighbour probe to show whether neighbours find such pairs (it asks for a useful next dataset, so it can't settle this); a detection rule.
+- **2026-12-24** — **The portal's category tree is saved with each Socrata snapshot (`categories.json`), and the inventory gets `category_parent` beside `category`.** … Rejected: replacing `category` with the parent; filling older snapshots from today's tree.
 
 ## Open work
 

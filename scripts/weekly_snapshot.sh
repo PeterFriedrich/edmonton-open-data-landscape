@@ -57,6 +57,9 @@ harvest_other() {  # NAME (also its subfolder) MODULE [ARGS...]
 }
 harvest_other calgary src.harvest --source calgary
 harvest_other alberta src.harvest_ckan
+# The harvester keeps a snapshot whose category tree failed, and only logs it (src/harvest.py).
+[ -f "$PRIVATE/$DATE/categories.json" ] || missed="$missed edmonton(categories)"
+[ ! -d "$PRIVATE/calgary/$DATE" ] || [ -f "$PRIVATE/calgary/$DATE/categories.json" ] || missed="$missed calgary(categories)"
 
 # The map's coordinates and regions for this week; next week starts from them. A failure
 # (the layout gate, say) must not cost the snapshot: drop the partial output, land the
@@ -102,6 +105,6 @@ if [ "$review" -gt 0 ]; then
   gh issue create -t "Map regions need a name review ($DATE)" \
     -b "$review region(s) changed too much to keep their name unchecked: rows with needs_review=1 in data/regions/$DATE/candidates.csv."
 fi
-[ -z "$missed" ] || { echo "$(date -u +%FT%TZ) Edmonton is done, but these failed (harvest, push or search warm):$missed; see data/DATA.md to fill the gap by hand"; exit 1; }
+[ -z "$missed" ] || { echo "$(date -u +%FT%TZ) Edmonton is done, but these failed (harvest, push, categories or search warm):$missed; see data/DATA.md to fill the gap by hand"; exit 1; }
 
 echo "$(date -u +%FT%TZ) weekly snapshot done: $DATE"
