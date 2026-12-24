@@ -41,6 +41,8 @@ def repo(tmp_path, monkeypatch):
     _run(tmp_path, "commit", "-qm", "handoff")
     monkeypatch.setattr(hg, "ROOT", tmp_path)
     monkeypatch.setattr(hg, "SUMMARIES", tmp_path / "session-summary")
+    # These cover the no-roles path; the role tests set ROLES themselves.
+    monkeypatch.setattr(hg, "ROLES", ())
     return tmp_path
 
 

@@ -87,7 +87,7 @@ BRANCH_REMINDER_AT = 90
 # text after a session number is often a topic slug (`_S12_pages-deploy-split`).
 # It lives here, not in the test, because this hook may run on Python 3.6 and
 # can't import a test module.
-ROLES = ()  # type: Tuple[str, ...]
+ROLES = ("labels",)  # type: Tuple[str, ...]
 
 
 def _git(*args):
