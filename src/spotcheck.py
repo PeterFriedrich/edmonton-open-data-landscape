@@ -232,13 +232,13 @@ def probe_score(cards, rankings, programmes, reviewed):
 
     The unit itself, its same-programme siblings and its confirmed family members are
     removed from the list before ranking; for the related box the card's same-topic picks
-    are removed too, so they can't push a related pick down. Only the topic members the
-    owner picked are removed: other same-topic datasets, a topic pick's own confirmed
-    family included, can still sit above a related pick.
+    and their confirmed families are removed too, so they can't push a related pick down.
+    Other same-topic datasets can still sit above a related pick.
 
     In either box a sibling pick is reported apart (`structure_picks`, "shown in the
     structure section"), so is a family pick (`family_picks`; a pick that is both counts
     as a sibling), and a pick of the unit itself (a series twin) goes under `self_picks`.
+    A related pick in a same-topic pick's confirmed family goes under `topic_family_picks`.
     A unit left with no pick to score in a box is named in `units_all_picks_apart`.
     `cards` in the output counts the cards with a pick in each box; an empty box isn't
     counted in that box's average. Confirmed units the snapshot doesn't have are listed in
@@ -267,9 +267,14 @@ def probe_score(cards, rankings, programmes, reviewed):
     return out
 
 
+def _confirmed_family(units, confirmed):
+    keys = {k for k, u in confirmed if u in units}
+    return {u for k, u in confirmed if k in keys}
+
+
 def _probe_box(box, picks, method, ranking, programmes, confirmed):
     scopes = {"outside_programmes": [], "in_programmes": []}
-    structure, family, self_picks, unscored = [], [], [], []
+    structure, family, topic_family, self_picks, unscored = [], [], [], [], []
     for unit, card in sorted(picks.items()):
         if not card[box]:
             continue
@@ -277,9 +282,10 @@ def _probe_box(box, picks, method, ranking, programmes, confirmed):
             raise ValueError(f"{method}: no ranking for unit {unit!r}")
         prog = programmes[unit]
         sib = {u for u, k in programmes.items() if prog and k == prog and u != unit}
-        own = {k for k, u in confirmed if u == unit}
-        fam = {u for k, u in confirmed if k in own} - {unit}
-        gone = {unit} | sib | fam | (set(card["topic"]) if box == "related" else set())
+        fam = _confirmed_family({unit}, confirmed) - {unit}
+        topic = set(card["topic"]) if box == "related" else set()
+        topic_fam = _confirmed_family(topic, confirmed)
+        gone = {unit} | sib | fam | topic | topic_fam
         pos = {u: i + 1 for i, u in enumerate(u for u in ranking[unit] if u not in gone)}
         ranks = []
         for p in card[box]:
@@ -289,6 +295,8 @@ def _probe_box(box, picks, method, ranking, programmes, confirmed):
                 structure.append((unit, p))
             elif p in fam:
                 family.append((unit, p))
+            elif p in topic_fam:
+                topic_family.append((unit, p))
             elif p not in pos:
                 raise ValueError(f"{method}: pick {p!r} for {unit!r} is not in its ranking")
             else:
@@ -303,6 +311,7 @@ def _probe_box(box, picks, method, ranking, programmes, confirmed):
     return {"outside_programmes": _probe_block(scopes["outside_programmes"]),
             "in_programmes": dict(_probe_block(scopes["in_programmes"]), status="pending_redraw"),
             "structure_picks": len(structure), "family_picks": len(family),
+            "topic_family_picks": len(topic_family),
             "self_picks": len(self_picks), "units_all_picks_apart": unscored}
 
 

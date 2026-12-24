@@ -281,6 +281,24 @@ def test_probe_topic_picks_leave_the_list_before_related_picks_are_ranked():
     assert m["topic"]["outside_programmes"]["median_rank"] == 3.0  # topic picks keep their own ranks
 
 
+def test_probe_a_topic_picks_family_leaves_the_list_before_related_picks_are_ranked():
+    # o0 is the topic pick; its relatives o1-o5 fill the front, so without the removal o6 is rank 6.
+    # o7's family was rejected, so o7 stays and o8 is rank 3.
+    reviewed = _fam("g:1", "o0", "o1", "o2", "o3", "o4", "o5") + _fam("g:2", "o0", "o7", decision="rejected")
+    card = {"topic": ["o0"], "related": ["o6", "o8"]}
+    m = sc.probe_score({"u": card}, {"m": {"u": _rank("u", *OTHERS)}}, PROGS, reviewed)["methods"]["m"]
+    assert m["related"]["outside_programmes"]["median_rank"] == 2.0  # ranks 1 and 3
+    assert m["topic"]["outside_programmes"]["median_rank"] == 1.0
+
+
+def test_probe_a_related_pick_in_a_topic_picks_family_is_reported_apart():
+    card = {"topic": ["o0"], "related": ["o1", "o2"]}
+    m = sc.probe_score({"u": card}, {"m": {"u": _rank("u", *OTHERS)}}, PROGS, _fam("g:1", "o0", "o1"))["methods"]["m"]
+    assert (m["related"]["topic_family_picks"], m["related"]["family_picks"]) == (1, 0)
+    assert m["related"]["outside_programmes"]["median_rank"] == 1.0  # o2; o1 isn't scored
+    assert m["topic"]["topic_family_picks"] == 0
+
+
 def test_probe_an_empty_box_is_not_averaged_and_each_box_counts_its_cards():
     cards = {"u": {"topic": ["o0"], "related": []}, "v": {"topic": ["o11"], "related": ["o1"]}}
     out = sc.probe_score(cards, {"m": {u: _rank(u, *OTHERS) for u in cards}}, PROGS, [])
