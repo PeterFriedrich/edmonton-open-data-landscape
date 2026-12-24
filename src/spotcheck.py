@@ -48,6 +48,7 @@ GATE_MAX_UNITS_NO_GOOD = 3
 # the picks were scored: headline = share of picks in a method's top PROBE_TOP_K.
 PROBE_TOP_K = 5
 PROBE_ALSO_K = 10
+PROBE_BOXES = ("topic", "related")  # the page's two boxes, scored apart
 
 
 def pick_units(units, seed):
@@ -218,69 +219,91 @@ def _probe_block(per_unit):
             "median_rank": float(np.median([u["median_rank"] for u in per_unit]))}
 
 
-def probe_score(picks, rankings, programmes, reviewed):
-    """Rank of each owner-expected neighbour in each method's full list.
+def probe_score(cards, rankings, programmes, reviewed):
+    """Rank of each owner-expected neighbour in each method's full list, per box.
 
-    `picks` maps unit -> list of picked units (already mapped from dataset ids), or
-    None for "None come to mind". `rankings` maps method -> unit -> every other unit,
-    best first. `programmes` maps unit -> programme_key ("" when in none). `reviewed` is
-    the rows of data/families/reviewed.csv; only `confirmed` rows make a family.
+    `cards` maps unit -> the page's stored card: `topic` ("same topic": other data about
+    the same thing) and `related` ("different data you'd open next") are lists of unit
+    keys, best first; `none` is "None come to mind"; a `draft` card waits for the owner
+    and is listed, not scored. The old single-box `picks` field is ignored. `rankings`
+    maps method -> unit -> every other unit, best first. `programmes` maps unit ->
+    programme_key ("" when in none). `reviewed` is the rows of data/families/reviewed.csv;
+    only `confirmed` rows make a family.
 
     The unit itself, its same-programme siblings and its confirmed family members are
-    removed from the list before ranking; a sibling pick is reported apart
-    (`structure_picks`, "shown in the structure section"), so is a family pick
-    (`family_picks`; a pick that is both counts as a sibling), and a pick of the unit
-    itself (a series twin) goes under `self_picks`. A unit left with no pick to score is
-    named in `units_all_picks_apart`. Confirmed units the snapshot doesn't
-    have are listed in `family_units_unknown`: their family is not removed in full. The
-    headline scope is units outside programmes; programme units are reported apart until
-    their redraw (DECISIONS 2026-11-27, amended 2026-12-24)."""
-    missing = set(picks) - set(programmes)
+    removed from the list before ranking; for the related box the card's same-topic picks
+    are removed too, so they can't push a related pick down. Only the topic members the
+    owner picked are removed: other same-topic datasets, a topic pick's own confirmed
+    family included, can still sit above a related pick.
+
+    In either box a sibling pick is reported apart (`structure_picks`, "shown in the
+    structure section"), so is a family pick (`family_picks`; a pick that is both counts
+    as a sibling), and a pick of the unit itself (a series twin) goes under `self_picks`.
+    A unit left with no pick to score in a box is named in `units_all_picks_apart`.
+    `cards` in the output counts the cards with a pick in each box; an empty box isn't
+    counted in that box's average. Confirmed units the snapshot doesn't have are listed in
+    `family_units_unknown`: their family is not removed in full. The headline scope is
+    units outside programmes; programme units are reported apart until their redraw
+    (DECISIONS 2026-11-27, amended twice on 2026-12-24)."""
+    missing = set(cards) - set(programmes)
     if missing:
         raise ValueError(f"units not in the programme assignments: {sorted(missing)[:5]}")
+    picks = {u: {box: c.get(box) or [] for box in PROBE_BOXES} for u, c in cards.items() if not c.get("draft")}
+    for u, p in picks.items():
+        if cards[u].get("none") and any(p.values()):
+            raise ValueError(f"{u!r} has picks and is marked none")
+        if set(p["topic"]) & set(p["related"]):
+            raise ValueError(f"{u!r} has a pick in both boxes: {sorted(set(p['topic']) & set(p['related']))}")
     confirmed = [(r["family_key"], r["unit"]) for r in reviewed if r["decision"] == "confirmed"]
     out = {"top_k": PROBE_TOP_K, "also_k": PROBE_ALSO_K, "scope": "outside_programmes",
-           "units_none": sorted(u for u, ps in picks.items() if ps is None),
+           "cards": {box: sum(bool(p[box]) for p in picks.values()) for box in PROBE_BOXES},
+           "units_draft": sorted(set(cards) - set(picks)),
+           "units_none": sorted(u for u in picks if cards[u].get("none")),
+           "units_unanswered": sorted(u for u, p in picks.items() if not cards[u].get("none") and not any(p.values())),
            "family_units_unknown": sorted({u for _, u in confirmed} - set(programmes)), "methods": {}}
     for method, ranking in rankings.items():
-        scopes = {"outside_programmes": [], "in_programmes": []}
-        structure, family, self_picks, unscored = [], [], [], []
-        for unit, ps in sorted(picks.items()):
-            if not ps:
-                continue
-            if unit not in ranking:
-                raise ValueError(f"{method}: no ranking for unit {unit!r}")
-            prog = programmes[unit]
-            sib = {u for u, k in programmes.items() if prog and k == prog and u != unit}
-            own = {k for k, u in confirmed if u == unit}
-            fam = {u for k, u in confirmed if k in own} - {unit}
-            order = [u for u in ranking[unit] if u != unit and u not in sib and u not in fam]
-            pos = {u: i + 1 for i, u in enumerate(order)}
-            ranks = []
-            for p in ps:
-                if p == unit:
-                    self_picks.append((unit, p))
-                elif p in sib:
-                    structure.append((unit, p))
-                elif p in fam:
-                    family.append((unit, p))
-                elif p not in pos:
-                    raise ValueError(f"{method}: pick {p!r} for {unit!r} is not in its ranking")
-                else:
-                    ranks.append(pos[p])
-            if not ranks:
-                unscored.append(unit)
-                continue
-            scopes["in_programmes" if prog else "outside_programmes"].append({
-                "top5": sum(r <= PROBE_TOP_K for r in ranks) / len(ranks),
-                "top10": sum(r <= PROBE_ALSO_K for r in ranks) / len(ranks),
-                "median_rank": float(np.median(ranks))})
-        out["methods"][method] = {
-            "outside_programmes": _probe_block(scopes["outside_programmes"]),
+        out["methods"][method] = {box: _probe_box(box, picks, method, ranking, programmes, confirmed)
+                                  for box in PROBE_BOXES}
+    return out
+
+
+def _probe_box(box, picks, method, ranking, programmes, confirmed):
+    scopes = {"outside_programmes": [], "in_programmes": []}
+    structure, family, self_picks, unscored = [], [], [], []
+    for unit, card in sorted(picks.items()):
+        if not card[box]:
+            continue
+        if unit not in ranking:
+            raise ValueError(f"{method}: no ranking for unit {unit!r}")
+        prog = programmes[unit]
+        sib = {u for u, k in programmes.items() if prog and k == prog and u != unit}
+        own = {k for k, u in confirmed if u == unit}
+        fam = {u for k, u in confirmed if k in own} - {unit}
+        gone = {unit} | sib | fam | (set(card["topic"]) if box == "related" else set())
+        pos = {u: i + 1 for i, u in enumerate(u for u in ranking[unit] if u not in gone)}
+        ranks = []
+        for p in card[box]:
+            if p == unit:
+                self_picks.append((unit, p))
+            elif p in sib:
+                structure.append((unit, p))
+            elif p in fam:
+                family.append((unit, p))
+            elif p not in pos:
+                raise ValueError(f"{method}: pick {p!r} for {unit!r} is not in its ranking")
+            else:
+                ranks.append(pos[p])
+        if not ranks:
+            unscored.append(unit)
+            continue
+        scopes["in_programmes" if prog else "outside_programmes"].append({
+            "top5": sum(r <= PROBE_TOP_K for r in ranks) / len(ranks),
+            "top10": sum(r <= PROBE_ALSO_K for r in ranks) / len(ranks),
+            "median_rank": float(np.median(ranks))})
+    return {"outside_programmes": _probe_block(scopes["outside_programmes"]),
             "in_programmes": dict(_probe_block(scopes["in_programmes"]), status="pending_redraw"),
             "structure_picks": len(structure), "family_picks": len(family),
             "self_picks": len(self_picks), "units_all_picks_apart": unscored}
-    return out
 
 
 def main(argv=None):
