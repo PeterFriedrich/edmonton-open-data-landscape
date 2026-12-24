@@ -21,7 +21,7 @@ def test_confirm_with_drop_and_reject():
 
 def test_undecided_counted_not_written():
     rows, undecided = export_rows(FAMS, {"period:a": {"decision": None, "dropped": ["u1"]}})
-    assert rows == [] and undecided == 1
+    assert rows == [] and undecided == 2  # u4/u5's card was never clicked, so it has no document
 
 
 @pytest.mark.parametrize("store, msg", [
