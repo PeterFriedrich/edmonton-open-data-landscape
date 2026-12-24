@@ -3,7 +3,8 @@
 One entry per similarity unit: u (unit key, what a pick stores), id (representative
 dataset), n, c, m (other member titles), t (union of members' tags), d (description,
 whitespace collapsed), p (programme_key, "" when in none; the page folds a card's
-same-programme siblings, the set `spotcheck.probe_score` removes before ranking). Sorted by title, case-folded. Descriptions come from the
+same-programme siblings, which `spotcheck.probe_score` removes before ranking, along with
+confirmed family members, not marked here). Sorted by title, case-folded. Descriptions come from the
 private raw snapshot, so the output is published to the page only, never committed.
 
     .venv/bin/python tools/probe_units_json.py UNITS_CSV RAW_CATALOG_GZ PROGRAMMES_CSV OUT_JSON

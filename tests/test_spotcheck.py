@@ -186,7 +186,7 @@ def test_extend_keeps_pair_ids_and_appends_new_neighbours():
         sc.extend(out, units, [nb("a", "embed", 1, "c")], "embed")
 
 
-# --- the expected-neighbour probe (DECISIONS 2026-11-27) ---------------------
+# --- the expected-neighbour probe (DECISIONS 2026-11-27, 2026-12-24) ---------
 
 PROGS = {"u": "", "v": "", "p1": "P", "p2": "P", "p3": "P"}
 OTHERS = [f"o{i}" for i in range(12)]
@@ -200,7 +200,7 @@ def _rank(unit, *front):
 def test_probe_siblings_leave_the_list_and_are_reported_apart():
     # p2 sits ahead of o0 in the raw list; once siblings are removed o0 is rank 1.
     picks = {"p1": ["p2", "o0"]}
-    r = sc.probe_score(picks, {"m": {"p1": _rank("p1", "p2", "p3", "o0")}}, PROGS)["methods"]["m"]
+    r = sc.probe_score(picks, {"m": {"p1": _rank("p1", "p2", "p3", "o0")}}, PROGS, [])["methods"]["m"]
     assert r["structure_picks"] == 1
     assert r["in_programmes"]["median_rank"] == 1.0 and r["in_programmes"]["status"] == "pending_redraw"
     assert r["outside_programmes"]["units"] == 0
@@ -212,7 +212,7 @@ def test_probe_headline_is_top5_share_outside_programmes_averaged_within_unit_fi
     rank_v = _rank("v", "o1")
     picks = {"u": ["o0", "o6", "o9"], "v": ["o1"], "p1": ["o0"]}
     r = sc.probe_score(picks, {"m": {"u": rank_u, "v": rank_v, "p1": _rank("p1", "o0")}},
-                       PROGS)["methods"]["m"]["outside_programmes"]
+                       PROGS, [])["methods"]["m"]["outside_programmes"]
     assert r["units"] == 2 and r["top5"] == round(2 / 3, 3)
     assert r["top10"] == 1.0
     assert r["median_rank"] == 4.0                    # median of unit medians 7 and 1
@@ -220,7 +220,7 @@ def test_probe_headline_is_top5_share_outside_programmes_averaged_within_unit_fi
 
 def test_probe_self_pick_and_none_are_not_scored():
     picks = {"u": ["u"], "v": None}
-    out = sc.probe_score(picks, {"m": {"u": _rank("u"), "v": _rank("v")}}, PROGS)
+    out = sc.probe_score(picks, {"m": {"u": _rank("u"), "v": _rank("v")}}, PROGS, [])
     assert out["units_none"] == ["v"]
     assert out["methods"]["m"]["self_picks"] == 1
     assert out["methods"]["m"]["outside_programmes"]["units"] == 0
@@ -228,4 +228,34 @@ def test_probe_self_pick_and_none_are_not_scored():
 
 def test_probe_pick_missing_from_a_ranking_is_an_error():
     with pytest.raises(ValueError, match="not in its ranking"):
-        sc.probe_score({"u": ["zz"]}, {"m": {"u": _rank("u")}}, PROGS)
+        sc.probe_score({"u": ["zz"]}, {"m": {"u": _rank("u")}}, PROGS, [])
+
+
+def _fam(key, *units, decision="confirmed"):
+    return [{"family_key": key, "unit": u, "decision": decision} for u in units]
+
+
+def test_probe_confirmed_family_leaves_the_list_and_is_reported_apart():
+    # Four relatives fill the front of u's list; without the removal o0 is rank 5, not 1,
+    # and o4 is rank 9, outside the top 5.
+    reviewed = _fam("g:1", "u", "o8", "o9", "o10", "o11") + _fam("g:2", "v", "o0")
+    ranking = {"m": {"u": _rank("u", "o8", "o9", "o10", "o11", "o0", "o1", "o2", "o3", "o4")}}
+    r = sc.probe_score({"u": ["o9", "o0", "o4"]}, ranking, PROGS, reviewed)["methods"]["m"]
+    assert r["family_picks"] == 1 and r["structure_picks"] == 0
+    assert r["outside_programmes"]["top5"] == 1.0
+    assert r["outside_programmes"]["median_rank"] == 3.0     # ranks 1 and 5; o9 isn't scored
+
+
+def test_probe_only_confirmed_family_rows_are_removed():
+    # A rejected card and a unit dropped from a confirmed one both stay in the list.
+    reviewed = (_fam("g:1", "u", "o0", decision="rejected") + _fam("g:2", "u", "o5")
+                + _fam("g:2", "o1", decision="dropped"))
+    r = sc.probe_score({"u": ["o0", "o1"]}, {"m": {"u": _rank("u", "o0", "o1")}},
+                       PROGS, reviewed)["methods"]["m"]
+    assert r["family_picks"] == 0 and r["outside_programmes"]["median_rank"] == 1.5
+
+
+def test_probe_lists_confirmed_units_the_snapshot_does_not_have():
+    out = sc.probe_score({"u": ["o0"]}, {"m": {"u": _rank("u", "o0")}},
+                         PROGS | {o: "" for o in OTHERS}, _fam("g:1", "u", "gone"))
+    assert out["family_units_unknown"] == ["gone"]
