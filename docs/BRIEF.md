@@ -72,6 +72,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-23** — **The weekly cron also harvests data.calgary.ca and open.alberta.ca, as raw snapshots in the private repo only.** … Rejected: Calgary alone (the province's history is lost the same way); a separate cron line (a second lock and log to watch).
 - **2026-12-23** — **Tags are sorted before they go into the text that search, neighbours and the map are built from.** … Rejected: waiting for the 2027-01-01 re-anchor (the shift is no bigger than an ordinary week's).
 - **2026-12-24** — **The map can be coloured by downloads or last refresh. … Rejected: lifetime totals; page views (inflated, `data/DATA.md`); a colour for "new" (2 of 913 units).
+- **2026-12-24** — **A confirmed family card can be split into several families in a committed file, `data/families/splits.csv` (`group_key,part,unit`); the export writes each part as its own family, keyed by its … Rejected: a `split` field in the page's store (the page replaces a card's whole document on every click, so the field would vanish silently); a split button on the page (more to build for three …
 
 ## Open work
 

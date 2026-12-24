@@ -1,7 +1,7 @@
 """Guards for the family review export (T-25 step 3): no store decision is silently dropped."""
 import pytest
 
-from src.family_review import REVIEWED_FIELDS, export_rows
+from src.family_review import REVIEWED_FIELDS, export_rows, group_key, load_splits
 
 FAMS = {"period:a": {"rule": "period", "near": False, "units": ["u1", "u2", "u3"], "evidence": {}},
         "near:embedding:b": {"rule": "embedding", "near": True, "units": ["u4", "u5"], "evidence": {}}}
@@ -51,3 +51,41 @@ def test_links_sharing_a_unit_merge_into_one_group_and_no_unit_is_lost():
     assert sorted(k for g in groups.values() for k in g["links"]) == sorted(fams)
     # the key depends on membership, not on the order families arrive in
     assert set(group_families(dict(reversed(list(fams.items()))))) == set(groups)
+
+
+CARD = {"g:card": {"rule": "period", "units": ["c1", "c2", "p1", "p2", "solo"]}}
+CONFIRMED = {"g:card": {"decision": "confirm", "dropped": ["solo"], "at": "t1"}}
+SPLIT = [("Catholic", "c1"), ("Catholic", "c2"), ("Public", "p1"), ("Public", "p2")]
+
+
+def test_a_split_card_exports_one_family_per_part():
+    rows, _ = export_rows(CARD, CONFIRMED, {"g:card": SPLIT})
+    fam = {r["unit"]: r["family_key"] for r in rows}
+    assert fam["c1"] == fam["c2"] == group_key(["c1", "c2"])
+    assert fam["p1"] == fam["p2"] == group_key(["p1", "p2"])
+    assert fam["c1"] != fam["p1"]
+    assert {r["unit"]: r["decision"] for r in rows} == {
+        "c1": "confirmed", "c2": "confirmed", "p1": "confirmed", "p2": "confirmed", "solo": "dropped"}
+    assert fam["solo"] == "g:card"
+
+
+@pytest.mark.parametrize("store, split, msg", [
+    (CONFIRMED, SPLIT[:3], "no part: .'p2'"),
+    (CONFIRMED, SPLIT + [("Other", "solo")], "not kept on the card: .'solo'"),
+    (CONFIRMED, SPLIT + [("Public", "zz")], "not kept on the card: .'zz'"),
+    (CONFIRMED, SPLIT + [("Public", "c1")], "more than once: .'c1'"),
+    (CONFIRMED, SPLIT[:3] + [("Other", "p2")], "fewer than two units: .'Other', 'Public'"),
+    ({"g:card": {"decision": "reject"}}, SPLIT, "not confirmed"),
+    ({}, SPLIT, "not confirmed"),
+])
+def test_a_split_that_does_not_place_every_kept_unit_is_refused(store, split, msg):
+    with pytest.raises(ValueError, match=msg):
+        export_rows(CARD, store, {"g:card": split})
+
+
+def test_splits_file_is_read_and_a_missing_one_is_an_error(tmp_path):
+    f = tmp_path / "splits.csv"
+    with pytest.raises(FileNotFoundError):
+        load_splits(f)
+    f.write_text("group_key,part,unit\ng:card,Catholic,c1\ng:card,Public,p1\n", encoding="utf-8")
+    assert load_splits(f) == {"g:card": [("Catholic", "c1"), ("Public", "p1")]}
