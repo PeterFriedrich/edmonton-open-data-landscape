@@ -1,0 +1,284 @@
+family_key,rule,unit,decision,decided_at
+g:02478de3,geography,Census|# census - dwelling unit by structure type (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:02478de3,geography,Census|# census - dwelling unit by structure type (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:02478de3,geography,Census|# census - dwelling unit by structure type (ward),confirmed,2026-12-24T01:36:50.000Z
+g:02478de3,geography,xxgm-nnaq,confirmed,2026-12-24T01:36:50.000Z
+g:027584b0,embedding,4q3q-sxai,confirmed,2026-12-24T06:00:00.000Z
+g:027584b0,embedding,et28-tz8p,confirmed,2026-12-24T06:00:00.000Z
+g:0586e310,period+embedding,epqc-y5cq,confirmed,2026-12-24T05:30:00.000Z
+g:0586e310,period+embedding,vfki-xv3i,confirmed,2026-12-24T05:30:00.000Z
+g:0aae4667,embedding,7afh-aawr,confirmed,2026-12-24T02:16:17.526Z
+g:0aae4667,embedding,y7pw-4xyu,confirmed,2026-12-24T02:16:17.526Z
+g:0d4a6b49,period+embedding,q7d6-ambg,confirmed,2026-12-24T06:15:00.000Z
+g:0d4a6b49,period+embedding,qi6a-xuwt,confirmed,2026-12-24T06:15:00.000Z
+g:0e795975,period+embedding,9q8e-brde,confirmed,2026-12-24T02:03:56.921Z
+g:0e795975,period+embedding,hh2b-bzbs,confirmed,2026-12-24T02:03:56.921Z
+g:0e795975,period+embedding,ka9t-4ux3,confirmed,2026-12-24T02:03:56.921Z
+g:0f29d2fc,period,er62-kay4,confirmed,2026-12-24T02:04:44.040Z
+g:0f29d2fc,period,jyxa-7cgx,confirmed,2026-12-24T02:04:44.040Z
+g:100f340a,embedding,City Administration|#-# council and committee meetings - voting record,confirmed,2026-12-24T02:50:00.000Z
+g:100f340a,embedding,City Administration|#-# council and committee meetings - voting record with motion details,confirmed,2026-12-24T02:50:00.000Z
+g:12ceea9d,embedding,i9ug-azra,confirmed,2026-12-24T02:16:14.818Z
+g:12ceea9d,embedding,p5gj-tysf,confirmed,2026-12-24T02:16:14.818Z
+g:14daccd4,period,45rg-6bmr,confirmed,2026-12-24T02:03:37.880Z
+g:14daccd4,period,xkwm-exqu,confirmed,2026-12-24T02:03:37.880Z
+g:17f9d968,geography,Census|# census - population by structure type and length of residence (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:17f9d968,geography,Census|# census - population by structure type and length of residence (ward),confirmed,2026-12-24T01:36:50.000Z
+g:17f9d968,geography,h8fx-xnfi,confirmed,2026-12-24T01:36:50.000Z
+g:17f9d968,geography,k5jv-v3dj,confirmed,2026-12-24T01:36:50.000Z
+g:183413b4,embedding,679g-5858,confirmed,2026-12-24T06:15:00.000Z
+g:183413b4,embedding,h26g-8g9s,confirmed,2026-12-24T06:15:00.000Z
+g:183413b4,embedding,jg5g-f25e,confirmed,2026-12-24T06:15:00.000Z
+g:186bd6a0,replaced_by+forms,9zcs-g9vh,confirmed,2026-12-24T02:10:00.000Z
+g:186bd6a0,replaced_by+forms,d7qe-wy5s,confirmed,2026-12-24T02:10:00.000Z
+g:186bd6a0,replaced_by+forms,i4z4-cnw9,confirmed,2026-12-24T02:10:00.000Z
+g:186bd6a0,replaced_by+forms,jir4-uuhx,confirmed,2026-12-24T02:10:00.000Z
+g:186bd6a0,replaced_by+forms,jrer-a4m4,confirmed,2026-12-24T02:10:00.000Z
+g:186bd6a0,replaced_by+forms,uvif-icw9,confirmed,2026-12-24T02:10:00.000Z
+g:1bc95795,geography,Census|# census - population by structure type (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:1bc95795,geography,Census|# census - population by structure type (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:1bc95795,geography,Census|# census - population by structure type (ward),confirmed,2026-12-24T01:36:50.000Z
+g:1bc95795,geography,ji9j-u5ne,confirmed,2026-12-24T01:36:50.000Z
+g:25771432,period+embedding,dkk9-cj3x,dropped,2026-12-24T06:15:00.000Z
+g:258f04b9,embedding,gxqm-z6fa,confirmed,2026-12-24T06:00:00.000Z
+g:258f04b9,embedding,xwaa-ucvd,confirmed,2026-12-24T06:00:00.000Z
+g:33d22823,geography,2g4b-ti2n,confirmed,2026-12-24T01:36:50.000Z
+g:33d22823,geography,Census|# census - population by citizenship (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:33d22823,geography,Census|# census - population by citizenship (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:33d22823,geography,Census|# census - population by citizenship (ward),confirmed,2026-12-24T01:36:50.000Z
+g:35b24b5d,period+embedding,Environmental Services|# graffiti audit,confirmed,2026-12-24T02:12:16.017Z
+g:35b24b5d,period+embedding,Environmental Services|#-# graffiti audit,confirmed,2026-12-24T02:12:16.017Z
+g:395bd23a,embedding,7a6m-7deb,confirmed,2026-12-24T06:00:00.000Z
+g:395bd23a,embedding,d43f-8ikp,confirmed,2026-12-24T06:00:00.000Z
+g:395bd23a,embedding,tgzq-jumt,confirmed,2026-12-24T06:00:00.000Z
+g:3a45a46e,period+embedding,5557-j2mr,confirmed,2026-12-24T02:16:20.900Z
+g:3a45a46e,period+embedding,bvyx-xb2e,confirmed,2026-12-24T02:16:20.900Z
+g:40b51655,embedding,5p44-if3k,rejected,2026-12-24T02:30:00.000Z
+g:40b51655,embedding,77sf-j5rj,rejected,2026-12-24T02:30:00.000Z
+g:40b51655,embedding,9zjr-97nw,rejected,2026-12-24T02:30:00.000Z
+g:40b51655,embedding,brx6-rwhf,rejected,2026-12-24T02:30:00.000Z
+g:40b51655,embedding,jduq-w5pj,rejected,2026-12-24T02:30:00.000Z
+g:462fe266,geography,3ziu-fsu8,confirmed,2026-12-24T01:36:50.000Z
+g:462fe266,geography,akuj-yrqt,confirmed,2026-12-24T01:36:50.000Z
+g:462fe266,geography,kjnb-pcme,confirmed,2026-12-24T01:36:50.000Z
+g:498fb951,embedding,2vrv-4krq,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,6qu6-h2ec,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,78z2-9em9,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,8qxf-dkny,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,9325-erna,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,Census|# federal census: age and gender,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,Census|# federal census: average and median age,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,Census|# federal census: citizenship,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,Census|# federal census: population,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,Census|# federal census: visible minorities,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,cdsz-i2q3,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,gi6b-bgqa,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,m5ij-rg6i,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,n7qw-rn76,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,rw8s-vqrs,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,uw5m-m6ti,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,vah2-4xwy,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,vidw-9hv8,rejected,2026-12-24T02:18:34.000Z
+g:498fb951,embedding,xgkv-ii9t,rejected,2026-12-24T02:18:34.000Z
+g:4d55f660,embedding,ix8f-s9xp,confirmed,2026-12-24T06:00:00.000Z
+g:4d55f660,embedding,rrjc-ssaw,confirmed,2026-12-24T06:00:00.000Z
+g:57afd9d7,period,gkc9-wx88,confirmed,2026-12-24T02:10:00.000Z
+g:57afd9d7,period,u7r4-acwa,confirmed,2026-12-24T02:10:00.000Z
+g:5895d976,embedding,s2gr-ynai,confirmed,2026-12-24T06:00:00.000Z
+g:5895d976,embedding,uwuq-3zq3,confirmed,2026-12-24T06:00:00.000Z
+g:5ba52cbc,geography,Census|# census - population by age range (neighbourhood/ward),confirmed,2026-12-24T01:36:50.000Z
+g:5ba52cbc,geography,dmtq-6b5q,confirmed,2026-12-24T01:36:50.000Z
+g:5ba52cbc,geography,kja3-g7g9,confirmed,2026-12-24T01:36:50.000Z
+g:5bc7d425,embedding,ttbh-p2an,rejected,2026-12-24T02:30:00.000Z
+g:5bc7d425,embedding,whar-nsyh,rejected,2026-12-24T02:30:00.000Z
+g:5cbe796a,embedding,pdmi-3qjb,confirmed,2026-12-24T06:00:00.000Z
+g:5cbe796a,embedding,r993-376i,confirmed,2026-12-24T06:00:00.000Z
+g:5db1e781,embedding,r8it-8s85,confirmed,2026-12-24T02:14:40.490Z
+g:5db1e781,embedding,tezb-wttq,confirmed,2026-12-24T02:14:40.490Z
+g:5f82cfae,period,a62q-eaea,confirmed,2026-12-24T02:10:13.297Z
+g:5f82cfae,period,qqvh-dp5m,confirmed,2026-12-24T02:10:13.297Z
+g:638bdc69,geography,Census|# census - population by school residency (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:638bdc69,geography,Census|# census - population by school residency (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:638bdc69,geography,Census|# census - population by school residency (ward),confirmed,2026-12-24T01:36:50.000Z
+g:638bdc69,geography,sqn3-6cp5,confirmed,2026-12-24T01:36:50.000Z
+g:652f8f23,period,25sf-z8zd,confirmed,2026-12-24T02:04:31.820Z
+g:652f8f23,period,8t7s-6vwq,confirmed,2026-12-24T02:04:31.820Z
+g:6650e759,period+embedding,Environmental Services|front yards in bloom nominations (# - #),confirmed,2026-12-24T02:14:42.538Z
+g:6650e759,period+embedding,yjv9-qmni,confirmed,2026-12-24T02:14:42.538Z
+g:669ce2c2,replaced_by+forms,6d7m-rasa,confirmed,2026-12-24T02:10:00.000Z
+g:669ce2c2,replaced_by+forms,mw34-jeq5,confirmed,2026-12-24T02:10:00.000Z
+g:6b6b4f9e,geography,Census|# census - dwelling unit by ownership (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:6b6b4f9e,geography,Census|# census - dwelling unit by ownership (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:6b6b4f9e,geography,Census|# census - dwelling unit by ownership (ward),confirmed,2026-12-24T01:36:50.000Z
+g:6b6b4f9e,geography,d2xp-ctch,confirmed,2026-12-24T01:36:50.000Z
+g:6db8f80f,period+embedding,2rsw-2uit,confirmed,2026-12-24T06:00:00.000Z
+g:6db8f80f,period+embedding,Surveys|# climate perception survey,confirmed,2026-12-24T06:00:00.000Z
+g:6db8f80f,period+embedding,Surveys|# climate perception survey codebook,confirmed,2026-12-24T06:00:00.000Z
+g:6ff52115,geography,Census|# census - population by ownership and length of residence (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:6ff52115,geography,Census|# census - population by ownership and length of residence (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:6ff52115,geography,Census|# census - population by ownership and length of residence (ward),confirmed,2026-12-24T01:36:50.000Z
+g:6ff52115,geography,hc9x-fhuk,confirmed,2026-12-24T01:36:50.000Z
+g:70088bb4,period+embedding,5iem-c5a5,confirmed,2026-12-24T02:45:00.000Z
+g:70088bb4,period+embedding,Elected Officials|councillors' common budget meeting expenses for #-# council term,confirmed,2026-12-24T02:45:00.000Z
+g:70088bb4,period+embedding,unhb-snm6,confirmed,2026-12-24T02:45:00.000Z
+g:706e41b8,embedding,m9uq-2tf9,confirmed,2026-12-24T06:00:00.000Z
+g:706e41b8,embedding,n6cj-24tp,confirmed,2026-12-24T06:00:00.000Z
+g:751fc49b,geography,Census|# census - population by marital status (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:751fc49b,geography,Census|# census - population by marital status (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:751fc49b,geography,Census|# census - population by marital status (ward),confirmed,2026-12-24T01:36:50.000Z
+g:751fc49b,geography,fcvm-p6fa,confirmed,2026-12-24T01:36:50.000Z
+g:752f5158,embedding,552h-hjwj,confirmed,2026-12-24T06:00:00.000Z
+g:752f5158,embedding,nmn5-5yzc,confirmed,2026-12-24T06:00:00.000Z
+g:752f5158,embedding,xw7u-7mr6,confirmed,2026-12-24T06:00:00.000Z
+g:77ae2d76,period,9jbh-cd9c,confirmed,2026-12-24T02:11:29.861Z
+g:77ae2d76,period,f6w2-hzex,confirmed,2026-12-24T02:11:29.861Z
+g:77ae2d76,period,gfxq-u8uu,confirmed,2026-12-24T02:11:29.861Z
+g:77ae2d76,period,u2mw-7vq5,confirmed,2026-12-24T02:11:29.861Z
+g:78e8ab60,geography,Census|# census - population by employment status (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:78e8ab60,geography,Census|# census - population by employment status (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:78e8ab60,geography,Census|# census - population by employment status (ward),confirmed,2026-12-24T01:36:50.000Z
+g:78e8ab60,geography,i88k-yen7,confirmed,2026-12-24T01:36:50.000Z
+g:7b61459c,embedding,8r95-rjy4,confirmed,2026-12-24T06:00:00.000Z
+g:7b61459c,embedding,rpjw-4jft,confirmed,2026-12-24T06:00:00.000Z
+g:7e44bb5b,period+embedding,Externally Sourced Datasets|average monthly residential water consumption by city block area #,confirmed,2026-12-24T05:30:00.000Z
+g:7e44bb5b,period+embedding,Externally Sourced Datasets|average monthly residential water consumption by neighbourhood #,confirmed,2026-12-24T05:30:00.000Z
+g:7e44bb5b,period+embedding,de49-7vvw,confirmed,2026-12-24T05:30:00.000Z
+g:7e44bb5b,period+embedding,gtwt-h5dq,confirmed,2026-12-24T05:30:00.000Z
+g:7e44bb5b,period+embedding,q6c9-i6nd,confirmed,2026-12-24T05:30:00.000Z
+g:8836c32f,period+embedding,39my-9n5c,confirmed,2026-12-24T05:30:00.000Z
+g:8836c32f,period+embedding,mbyc-ffgt,confirmed,2026-12-24T05:30:00.000Z
+g:8836c32f,period+embedding,pmj3-tdmq,confirmed,2026-12-24T05:30:00.000Z
+g:885b1f1a,geography,7r3v-fetr,confirmed,2026-12-24T01:36:50.000Z
+g:885b1f1a,geography,Census|# census - population by single year of age and gender (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:885b1f1a,geography,Census|# census - population by single year of age and gender (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:885b1f1a,geography,Census|# census - population by single year of age and gender (ward),confirmed,2026-12-24T01:36:50.000Z
+g:8d6aa324,geography,Census|# census - dwelling unit by structure type and occupancy (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:8d6aa324,geography,Census|# census - dwelling unit by structure type and occupancy (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:8d6aa324,geography,Census|# census - dwelling unit by structure type and occupancy (ward),confirmed,2026-12-24T01:36:50.000Z
+g:8d6aa324,geography,vu9d-aerh,confirmed,2026-12-24T01:36:50.000Z
+g:92070ed6,embedding,caj2-ncd3,rejected,2026-12-24T02:40:00.000Z
+g:92070ed6,embedding,f2ri-59cx,rejected,2026-12-24T02:40:00.000Z
+g:92070ed6,embedding,fguc-rs4p,rejected,2026-12-24T02:40:00.000Z
+g:92070ed6,embedding,i2x2-wadk,rejected,2026-12-24T02:40:00.000Z
+g:92070ed6,embedding,q97k-nxva,rejected,2026-12-24T02:40:00.000Z
+g:92070ed6,embedding,sezz-dkmz,rejected,2026-12-24T02:40:00.000Z
+g:92070ed6,embedding,uhk5-49bk,rejected,2026-12-24T02:40:00.000Z
+g:978f7ec7,embedding,4xiv-jrdx,confirmed,2026-12-24T06:00:00.000Z
+g:978f7ec7,embedding,cnsu-iagr,confirmed,2026-12-24T06:00:00.000Z
+g:98023451,period,Thematic Features|orthophoto repository #,confirmed,2026-12-24T02:04:27.499Z
+g:98023451,period,ibcg-evfy,confirmed,2026-12-24T02:04:27.499Z
+g:9f2d7b0b,period,5squ-mg4w,confirmed,2026-12-24T04:42:48.322Z
+g:9f2d7b0b,period,7hy9-wuyj,confirmed,2026-12-24T04:42:48.322Z
+g:a17900cb,embedding,da9s-v9j8,rejected,2026-12-24T02:25:00.000Z
+g:a17900cb,embedding,m84q-ghmu,rejected,2026-12-24T02:25:00.000Z
+g:a36a45e6,period,9fpc-msyy,rejected,2026-12-24T06:15:00.000Z
+g:a36a45e6,period,ugkd-s92m,rejected,2026-12-24T06:15:00.000Z
+g:a5684a48,geography,Census|# census - dwelling unit by structure type and ownership (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:a5684a48,geography,Census|# census - dwelling unit by structure type and ownership (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:a5684a48,geography,Census|# census - dwelling unit by structure type and ownership (ward),confirmed,2026-12-24T01:36:50.000Z
+g:a5684a48,geography,rutt-y5cv,confirmed,2026-12-24T01:36:50.000Z
+g:a77e3e37,period+embedding,Elected Officials|councillors' ward expenses for #-# council term,confirmed,2026-12-24T02:45:00.000Z
+g:a77e3e37,period+embedding,qprk-qd35,confirmed,2026-12-24T02:45:00.000Z
+g:ae19a9c3,embedding,6n9r-ddf8,confirmed,2026-12-24T06:00:00.000Z
+g:ae19a9c3,embedding,jpxi-a9a5,confirmed,2026-12-24T06:00:00.000Z
+g:b2cb6518,embedding,33fm-nqgr,confirmed,2026-12-24T06:00:00.000Z
+g:b2cb6518,embedding,3tne-sxfm,confirmed,2026-12-24T06:00:00.000Z
+g:b2cb6518,embedding,jtke-vk43,confirmed,2026-12-24T06:00:00.000Z
+g:b43431cf,embedding,czvu-e6gx,confirmed,2026-12-24T05:00:00.000Z
+g:b43431cf,embedding,mc7k-wh24,confirmed,2026-12-24T05:00:00.000Z
+g:b4525811,embedding,6k27-tnmh,confirmed,2026-12-24T06:00:00.000Z
+g:b4525811,embedding,iipf-jvj6,confirmed,2026-12-24T06:00:00.000Z
+g:b9255074,embedding,774r-kpz5,rejected,2026-12-24T02:30:00.000Z
+g:b9255074,embedding,78hg-w763,rejected,2026-12-24T02:30:00.000Z
+g:b9255074,embedding,9tyx-zfd4,rejected,2026-12-24T02:30:00.000Z
+g:b9255074,embedding,dm3i-bp8w,rejected,2026-12-24T02:30:00.000Z
+g:b9255074,embedding,ut27-nrpn,rejected,2026-12-24T02:30:00.000Z
+g:bc9d68b6,geography,Census|# census - population by mode of transportation (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:bc9d68b6,geography,Census|# census - population by mode of transportation (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:bc9d68b6,geography,Census|# census - population by mode of transportation (ward),confirmed,2026-12-24T01:36:50.000Z
+g:bc9d68b6,geography,h7iv-tgcw,confirmed,2026-12-24T01:36:50.000Z
+g:c0e0c700,embedding,ib2b-3mi4,confirmed,2026-12-24T04:42:53.681Z
+g:c0e0c700,embedding,s4ws-tdws,confirmed,2026-12-24T04:42:53.681Z
+g:c241363f,replaced_by,csnk-gpg7,confirmed,2026-12-24T02:10:00.000Z
+g:c241363f,replaced_by,rx5y-e7fh,confirmed,2026-12-24T02:10:00.000Z
+g:c24e2d7b,geography,6x5f-8hj7,confirmed,2026-12-24T01:36:50.000Z
+g:c24e2d7b,geography,htu3-4pz3,confirmed,2026-12-24T01:36:50.000Z
+g:c24e2d7b,geography,nzvx-6q5z,confirmed,2026-12-24T01:36:50.000Z
+g:c5aa88f0,embedding,City Administration|#-# council and committee meetings - agenda items,dropped,2026-12-24T02:50:00.000Z
+g:c5aa88f0,embedding,City Administration|#-# council and committee meetings - attendance,dropped,2026-12-24T02:50:00.000Z
+g:c5aa88f0,embedding,City Administration|#-# council and committee meetings - meeting details,dropped,2026-12-24T02:50:00.000Z
+g:c5aa88f0,embedding,City Administration|#-# council and committee meetings - motions,dropped,2026-12-24T02:50:00.000Z
+g:ca20ac97,period,5n7q-vvzu,confirmed,2026-12-24T02:01:58.863Z
+g:ca20ac97,period,yd6s-vgxb,confirmed,2026-12-24T02:01:58.863Z
+g:cbc301ef,geography,Census|# census - dwelling unit by language (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:cbc301ef,geography,Census|# census - dwelling unit by language (ward),confirmed,2026-12-24T01:36:50.000Z
+g:cbc301ef,geography,etyh-hnr8,confirmed,2026-12-24T01:36:50.000Z
+g:cbc301ef,geography,jsc3-gmwb,confirmed,2026-12-24T01:36:50.000Z
+g:cbc6c1f8,period,b4er-5rp2,confirmed,2026-12-24T02:10:00.000Z
+g:cbc6c1f8,period,nydb-6rce,confirmed,2026-12-24T02:10:00.000Z
+g:cc4602e5,period,9wtw-cyd3,confirmed,2026-12-24T02:04:40.498Z
+g:cc4602e5,period,fm4j-2cvh,confirmed,2026-12-24T02:04:40.498Z
+g:d0297c2e,period,6a3z-pyp8,confirmed,2026-12-24T02:04:15.753Z
+g:d0297c2e,period,Elected Officials|councillors' common travel and conference expenses for #-# council term,confirmed,2026-12-24T02:04:15.753Z
+g:d0297c2e,period,adac-jn3y,confirmed,2026-12-24T02:04:15.753Z
+g:dc579a15,embedding,4vt2-8zrq,confirmed,2026-12-24T05:00:00.000Z
+g:dc579a15,embedding,d577-xky7,confirmed,2026-12-24T05:00:00.000Z
+g:dc579a15,embedding,greh-g7ac,confirmed,2026-12-24T05:00:00.000Z
+g:dc579a15,embedding,hnhf-yaps,confirmed,2026-12-24T05:00:00.000Z
+g:dd9982d7,forms,aeh5-7w5b,confirmed,2026-12-24T02:16:03.620Z
+g:dd9982d7,forms,my5s-s4eh,confirmed,2026-12-24T02:16:03.620Z
+g:df8ebbe0,geography,Census|# census - previous residence if less than one year (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:df8ebbe0,geography,Census|# census - previous residence if less than one year (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:df8ebbe0,geography,Census|# census - previous residence if less than one year (ward),confirmed,2026-12-24T01:36:50.000Z
+g:df8ebbe0,geography,hda9-ip2g,confirmed,2026-12-24T01:36:50.000Z
+g:e101ec16,period+embedding,adac-jn3y,dropped,2026-12-24T02:45:00.000Z
+g:e1733742,period,3did-mjnj,confirmed,2026-12-24T02:12:19.428Z
+g:e1733742,period,5bk4-5txu,confirmed,2026-12-24T02:12:19.428Z
+g:e17f22e0,geography,Census|# census - population by length of residence (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:e17f22e0,geography,Census|# census - population by length of residence (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:e17f22e0,geography,Census|# census - population by length of residence (ward),confirmed,2026-12-24T01:36:50.000Z
+g:e17f22e0,geography,siae-h3wc,confirmed,2026-12-24T01:36:50.000Z
+g:e345a626,embedding,5xxs-hqn7,confirmed,2026-12-24T06:00:00.000Z
+g:e345a626,embedding,jufi-ds3w,confirmed,2026-12-24T06:00:00.000Z
+g:e451f4b9,geography,Census|# census - dwelling unit status (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:e451f4b9,geography,Census|# census - dwelling unit status (neighbourhood),confirmed,2026-12-24T01:36:50.000Z
+g:e451f4b9,geography,Census|# census - dwelling unit status (neighbourhood/ward),confirmed,2026-12-24T01:36:50.000Z
+g:e451f4b9,geography,Census|# census - dwelling unit status (ward),confirmed,2026-12-24T01:36:50.000Z
+g:e6bb53ec,period+embedding,dhek-mfcx,confirmed,2026-12-24T02:04:59.090Z
+g:e6bb53ec,period+embedding,pwzf-sjj2,confirmed,2026-12-24T02:04:59.090Z
+g:e6d7da6c,embedding,2hh9-qyaq,rejected,2026-12-24T02:40:00.000Z
+g:e6d7da6c,embedding,8bgu-n3fh,rejected,2026-12-24T02:40:00.000Z
+g:e6d7da6c,embedding,cjcn-85t7,rejected,2026-12-24T02:40:00.000Z
+g:e6d7da6c,embedding,dcab-3vmr,rejected,2026-12-24T02:40:00.000Z
+g:e6d7da6c,embedding,js4g-y89z,rejected,2026-12-24T02:40:00.000Z
+g:e6d7da6c,embedding,ts29-w46g,rejected,2026-12-24T02:40:00.000Z
+g:e6d7da6c,embedding,wbka-w96p,rejected,2026-12-24T02:40:00.000Z
+g:e7f4b328,embedding,dg7f-ubac,rejected,2026-12-24T02:25:00.000Z
+g:e7f4b328,embedding,uezh-cisn,rejected,2026-12-24T02:25:00.000Z
+g:ec6736b7,period+embedding,3fvf-vxtw,confirmed,2026-12-24T02:03:56.921Z
+g:ec6736b7,period+embedding,4e5k-hg84,confirmed,2026-12-24T02:03:56.921Z
+g:ec6736b7,period+embedding,msh9-wq9y,confirmed,2026-12-24T02:03:56.921Z
+g:ec6736b7,period+embedding,p9hs-nq9q,confirmed,2026-12-24T02:03:56.921Z
+g:ed340081,embedding,City Administration|# edmonton election - election day voting stations,confirmed,2026-12-24T06:00:00.000Z
+g:ed340081,embedding,eupd-243p,confirmed,2026-12-24T06:00:00.000Z
+g:ed340081,embedding,mrws-aqaf,confirmed,2026-12-24T06:00:00.000Z
+g:ee8437ca,period,Elected Officials|council member gift registry for #-# council term,confirmed,2026-12-24T02:01:54.470Z
+g:ee8437ca,period,sfbg-2zbw,confirmed,2026-12-24T02:01:54.470Z
+g:f19601bd,period,City Administration|# requests (#),confirmed,2026-12-24T02:01:29.223Z
+g:f19601bd,period,q7ua-agfg,confirmed,2026-12-24T02:01:29.223Z
+g:f19601bd,period,|# requests (#),confirmed,2026-12-24T02:01:29.223Z
+g:f6b7a434,period,7igu-afjd,confirmed,2026-12-24T02:03:36.477Z
+g:f6b7a434,period,tj3h-cjsf,confirmed,2026-12-24T02:03:36.477Z
+g:f878530a,geography,54fw-n79k,confirmed,2026-12-24T01:36:50.000Z
+g:f878530a,geography,Census|# census - dwelling unit by city resource access (citywide),confirmed,2026-12-24T01:36:50.000Z
+g:f878530a,geography,Census|# census - dwelling unit by city resource access (ward),confirmed,2026-12-24T01:36:50.000Z
+g:f878530a,geography,jqkz-za8y,confirmed,2026-12-24T01:36:50.000Z
+g:fa065b93,period+embedding,d7pj-rist,confirmed,2026-12-24T02:04:59.090Z
+g:fa065b93,period+embedding,y5qu-dj6t,confirmed,2026-12-24T02:04:59.090Z
+g:fbcc4878,period,ehbr-emhe,confirmed,2026-12-24T02:13:37.742Z
+g:fbcc4878,period,nk6t-8jsz,confirmed,2026-12-24T02:13:37.742Z
+g:fbccbec2,forms+embedding,4evk-qt2w,confirmed,2026-12-24T02:10:00.000Z
+g:fbccbec2,forms+embedding,89iu-2ewr,confirmed,2026-12-24T02:10:00.000Z
+g:fbccbec2,forms+embedding,us3k-6swx,confirmed,2026-12-24T02:10:00.000Z
+g:febbd252,embedding,rzhs-dea8,confirmed,2026-12-24T02:16:19.063Z
+g:febbd252,embedding,t4ft-guz9,confirmed,2026-12-24T02:16:19.063Z
