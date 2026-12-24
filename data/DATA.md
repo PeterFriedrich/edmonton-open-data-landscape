@@ -207,9 +207,15 @@ read live yet.
   weekly views rose from ~37k (to 11-06) to 74k (11-13) and 132–138k a week from 11-20,
   with Pet Licenses by Neighbourhood (`5squ-mg4w`) newly on top. Whether our own
   Discovery-API harvest counts as page views is unchecked.
-  **Downloads look like real demand:** 540 assets gained none; the top 10 took 52%
-  (General Building Permits `24uj-dj8v` 1,680, Property Assessment `q7d6-ambg` 743).
-  Use downloads, not views, as a per-dataset use signal.
+  **Downloads are a better use signal than views, but carry automated traffic too**
+  (corrected 2026-12-24). The 540 assets that gained none to 12-04 are all maps, charts,
+  stories, filters and links; **every** dataset gained some. From 2026-10-02 to 12-18
+  (1,419 datasets, +100,023 downloads) the median gain is 22 and the 90th percentile 58.
+  Traffic Disruptions (`k4tx-5k8p`) alone took 42,001 (42%), a steady ~3–4k a week, about
+  23 an hour, which looks like a script polling it. In some weeks almost no dataset
+  gained zero (11-20: 11, 11-27: 0; other weeks 90–692), which looks like bulk
+  downloaders (both inferences, not proved). So rank by download gain or use a log
+  scale, and read small differences as noise.
   **Site Analytics: Public Asset Access (`5m95-3zyf`) is the same counter, broken down**
   (checked 2026-12-11 by SoQL aggregates; 1,693,164 rows, rolling last 6 months, so
   2026-06-06 to 2026-12-07 when read; columns `timestamp` (hourly), `value`, `asset_uid`,
