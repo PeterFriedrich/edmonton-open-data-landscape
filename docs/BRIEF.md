@@ -74,6 +74,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-24** — **The map can be coloured by downloads or last refresh. … Rejected: lifetime totals; page views (inflated, `data/DATA.md`); a colour for "new" (2 of 913 units).
 - **2026-12-24** — **A confirmed family card can be split into several families in a committed file, `data/families/splits.csv` (`group_key,part,unit`); the export writes each part as its own family, keyed by its … Rejected: a `split` field in the page's store (the page replaces a card's whole document on every click, so the field would vanish silently); a split button on the page (more to build for three …
 - **2026-12-24** — **A split may move a dataset from one family card to another: `data/families/splits.csv` can name a unit from another card if that card is confirmed and the unit is dropped there.** … The export refuses a unit that is still kept, or whose card is rejected or undecided, and a unit named on two cards.
+- **2026-12-24** — **The family test: if you grab one of these datasets, would you need the others to be sure you have everything? … The GTFS feed and campaign disclosures cards went from rejected back to confirmed; the other rejections stand.
 
 ## Open work
 
@@ -111,7 +112,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 
 ## Known upstream data defects
 
-(no rows in the six-column table of `docs/DATA_ISSUES.md`)
+- 2026-12-24 · data.edmonton.ca `7afh-aawr` "Recreation Facilities_Drop-in Swimming" and `y7pw-4xyu` "Recreation Facilities_Drop-in Swimming Detail": The titles don't say how the two differ. The first holds lane swimming only; the second holds every aquatic activity except lane swimming. "Detail" reads as a fuller version of the first. — status: NOT SENT
 
 ## Where things live
 

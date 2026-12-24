@@ -23,3 +23,4 @@ unsent as a sub-item of a closed parent and go invisible. Status must be one of
 
 | Date found | Source / dataset | Defect | Evidence | What it breaks here | Status |
 |------------|------------------|--------|----------|---------------------|--------|
+| 2026-12-24 | data.edmonton.ca `7afh-aawr` "Recreation Facilities_Drop-in Swimming" and `y7pw-4xyu` "Recreation Facilities_Drop-in Swimming Detail" | The titles don't say how the two differ. The first holds lane swimming only; the second holds every aquatic activity except lane swimming. "Detail" reads as a fuller version of the first. | Both descriptions, 2026-12-18 snapshot | Someone who takes one by its title misses the other half. Our search ranks the non-lane dataset first for "lane swimming schedule" (0.4787 against 0.4681, k=4). | NOT SENT |
