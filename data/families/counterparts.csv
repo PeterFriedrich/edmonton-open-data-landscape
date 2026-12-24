@@ -1,0 +1,18 @@
+unit_a,source_a,unit_b,source_b,look_for
+Census|# census - dwelling unit by structure type (citywide),City of Edmonton,vidw-9hv8,Statistics Canada,
+Census|# census - dwelling unit by structure type and occupancy (citywide),City of Edmonton,vidw-9hv8,Statistics Canada,
+Census|# census - dwelling unit by structure type and ownership (citywide),City of Edmonton,vidw-9hv8,Statistics Canada,
+Census|# census - population by single year of age and gender (citywide),City of Edmonton,Census|# federal census: age and gender,Statistics Canada,
+dmtq-6b5q,City of Edmonton,Census|# federal census: age and gender,Statistics Canada,
+3ziu-fsu8,City of Edmonton,Census|# federal census: age and gender,Statistics Canada,
+Census|# census - population by marital status (citywide),City of Edmonton,enuy-rdsh,Statistics Canada,
+Census|# census - population by marital status (citywide),City of Edmonton,xgkv-ii9t,Statistics Canada,
+Census|# census - population by citizenship (citywide),City of Edmonton,Census|# federal census: citizenship,Statistics Canada,
+f7ms-98xd,City of Edmonton,2vrv-4krq,Statistics Canada,
+f7ms-98xd,City of Edmonton,6qu6-h2ec,Statistics Canada,
+jkjx-2hix,City of Edmonton,gi6b-bgqa,Statistics Canada,
+Census|# census - dwelling unit by ownership (citywide),City of Edmonton,9325-erna,Statistics Canada,Private households by tenure
+Census|# census - population by mode of transportation (citywide),City of Edmonton,9325-erna,Statistics Canada,Main mode of commuting
+Census|# census - population by employment status (citywide),City of Edmonton,9325-erna,Statistics Canada,Population aged 15 years and over by labour force status
+7ds8-hpvz,City of Edmonton,9325-erna,Statistics Canada,Labour force aged 15 years and over by industry - Sectors
+Census|# census - previous residence if less than one year (citywide),City of Edmonton,9325-erna,Statistics Canada,Mobility status 1 year ago

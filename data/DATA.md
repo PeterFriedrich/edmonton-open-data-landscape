@@ -317,3 +317,19 @@ read live yet.
 - **A snapshot of the labelling page's `labels` collection** (artifact `Ts8cWLqtyQCGJMkkm4SYaA`), which is the live copy. Python can't reach it: a session reads the collection with ArtifactData and rewrites this file after each labelling sitting. It also serves as the backup.
 - `at` is the page's clock when the verdict was set; `updated_at` and `version` are the database's. `version` > 1 means the verdict was changed after it was first set. `at` separates labels made before and after the 2026-10-16 rule, the 2026-11-03 programme tag and the 2026-11-20 blind page. Four relabels a session wrote at the owner's request (p001, p005, p008, p198) carry the round `at` `2026-10-16T04:30:00.000Z`.
 - 2026-11-20 snapshot (second, after that day's sitting): all 210 pairs labelled (142 yes, 44 no, 24 unsure); `at` dates 47 on 2026-10-02, 15 on 2026-10-16, 148 on 2026-11-20. Since the first snapshot that day, p147 and p148 changed unsure → no and p149 was set to yes again.
+
+### data/families/counterparts.csv (owner-approved list)
+- Pairs of units on the same subject from different sources (`docs/DECISIONS.md`, 2026-12-24).
+  Columns `unit_a,source_a,unit_b,source_b,look_for`: units are unit keys, not dataset ids;
+  source is the catalogue's `attribution`; `look_for` names the question to find in the
+  `characteristics` column of `9325-erna` (the 2021 federal long form, many questions in one
+  table), without its leading "Total - " and its ending. Blank for every other table.
+- 17 rows on 2026-12-24, covering 11 City census subjects, approved by the owner through
+  `open-data-scape-labels`. Checked the same day: every unit is in the 2026-12-18 layout, both
+  sources match `attribution` on every member dataset (2026-12-18 snapshot), and each
+  `look_for` is in the live table.
+- Matched by title, column names and answer categories. **No numbers were compared**, so a
+  pair says "compare these", not "these agree".
+- Left out: `ccp5-inyd` (2019 Age Range and Gender Report, Ward; blank `attribution`); the
+  City's language tables (dwellings by language, where the federal table counts people);
+  `cdsz-i2q3` (2016 Employment Type: occupation and employment income).
