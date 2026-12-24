@@ -230,7 +230,8 @@ def probe_score(picks, rankings, programmes, reviewed):
     removed from the list before ranking; a sibling pick is reported apart
     (`structure_picks`, "shown in the structure section"), so is a family pick
     (`family_picks`; a pick that is both counts as a sibling), and a pick of the unit
-    itself (a series twin) goes under `self_picks`. Confirmed units the snapshot doesn't
+    itself (a series twin) goes under `self_picks`. A unit left with no pick to score is
+    named in `units_all_picks_apart`. Confirmed units the snapshot doesn't
     have are listed in `family_units_unknown`: their family is not removed in full. The
     headline scope is units outside programmes; programme units are reported apart until
     their redraw (DECISIONS 2026-11-27, amended 2026-12-24)."""
@@ -243,7 +244,7 @@ def probe_score(picks, rankings, programmes, reviewed):
            "family_units_unknown": sorted({u for _, u in confirmed} - set(programmes)), "methods": {}}
     for method, ranking in rankings.items():
         scopes = {"outside_programmes": [], "in_programmes": []}
-        structure, family, self_picks = [], [], []
+        structure, family, self_picks, unscored = [], [], [], []
         for unit, ps in sorted(picks.items()):
             if not ps:
                 continue
@@ -268,6 +269,7 @@ def probe_score(picks, rankings, programmes, reviewed):
                 else:
                     ranks.append(pos[p])
             if not ranks:
+                unscored.append(unit)
                 continue
             scopes["in_programmes" if prog else "outside_programmes"].append({
                 "top5": sum(r <= PROBE_TOP_K for r in ranks) / len(ranks),
@@ -277,7 +279,7 @@ def probe_score(picks, rankings, programmes, reviewed):
             "outside_programmes": _probe_block(scopes["outside_programmes"]),
             "in_programmes": dict(_probe_block(scopes["in_programmes"]), status="pending_redraw"),
             "structure_picks": len(structure), "family_picks": len(family),
-            "self_picks": len(self_picks)}
+            "self_picks": len(self_picks), "units_all_picks_apart": unscored}
     return out
 
 

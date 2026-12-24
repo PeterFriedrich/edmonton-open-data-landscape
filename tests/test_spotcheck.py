@@ -259,3 +259,10 @@ def test_probe_lists_confirmed_units_the_snapshot_does_not_have():
     out = sc.probe_score({"u": ["o0"]}, {"m": {"u": _rank("u", "o0")}},
                          PROGS | {o: "" for o in OTHERS}, _fam("g:1", "u", "gone"))
     assert out["family_units_unknown"] == ["gone"]
+
+
+def test_probe_names_a_unit_whose_picks_are_all_reported_apart():
+    # u's only pick is family, so it leaves the headline's unit count; it must be named.
+    ranking = {"m": {"u": _rank("u", "o0"), "v": _rank("v", "o1")}}
+    r = sc.probe_score({"u": ["o0"], "v": ["o1"]}, ranking, PROGS, _fam("g:1", "u", "o0"))["methods"]["m"]
+    assert r["units_all_picks_apart"] == ["u"] and r["outside_programmes"]["units"] == 1
