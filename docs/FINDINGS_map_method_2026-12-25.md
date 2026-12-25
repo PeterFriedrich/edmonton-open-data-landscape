@@ -15,7 +15,7 @@ Scripts: `output/map-method-2026-12-25/` (ignored by git; run from the repo root
 
 | Level | Verdict | Why |
 |---|---|---|
-| L0. May the page say close dots are similar? | CONDITIONAL | Nobody has hand-checked map neighbours. Settled by the hand-check below. |
+| L0. May the page say close dots are similar? | CONDITIONAL | Nobody has hand-checked map neighbours. Settled by the hand-check below: **yes, for near dots** (outcome section). |
 | L1. The signal | UNSOUND | Never chosen by a decision, half of it failed the spot-check, and it scores below embeddings on the owner's labels. |
 | L2. Flattening to two dimensions (t-SNE) | CONDITIONAL | About 4 in 10 of a dataset's five nearest dots are not among its five closest, with either signal. |
 | L3. Perplexity 30 | SOUND | From 5 to 50, the share of ten nearest kept moves by about 0.02. |
@@ -80,7 +80,29 @@ together tend to be similar, and that far apart means nothing. Whether "tend to 
   general knowledge. Later also `5m95-3zyf`, `rx5y-e7fh` and `csnk-gpg7`, from the portal. Those answers rest on more than the titles. No answer was suggested, and nothing was said about how
   pairs were chosen (reported by that session, 2026-12-25).
 
-## If the candidate wins
+## Outcome: the embeddings map wins (2026-12-25)
+All 55 pairs are labelled (33 yes, 12 no, 10 unsure). Scored by the rule, 17 datasets, 85 dots per map, unsure = miss:
+
+| Map | Good | No | Unsure | Share good | Datasets with no good dot | Rule |
+|---|---|---|---|---|---|---|
+| Current (TF-IDF plus column names) | 65 | 12 | 8 | 76.5% | 1 (Green Technology Directory) | passes |
+| Embeddings | 74 | 6 | 5 | 87.1% | 0 | passes, higher: **replaces the current map** |
+
+`tests/test_map_handcheck.py` recomputes this from the committed maps and labels.
+
+- **Per dataset:** embeddings better on 7, equal on 9, worse on 1 (Business Census, 2 good against 3). Three of the 9 net extra good dots
+  come from Green Technology Directory (3 against 0). Resampling the 17 datasets puts the gap between +2 and +20 points (95%).
+- **Not one lucky seed:** embeddings maps with seeds 1 and 2 score at least 81% and 76% with every unlabelled dot counted as a miss,
+  so no seed tried falls below the current map.
+- **Described datasets:** 12 were described to the owner while labelling: the seven above plus `5m95-3zyf`, `rx5y-e7fh`,
+  `csnk-gpg7`, `x84x-uttq` and `q2sn-xztr`. Counting as misses the 4 newly labelled good dots of the embeddings map that touch
+  one, and leaving the current map's as they are, still gives 82.4% against 76.5%.
+- **Deprecated status:** the owner was told to ignore it before `m042`. `m012` and `m042` (one dataset with a deprecated dataset
+  and with its replacement) are both yes, and both count for the embeddings map only.
+- **What the page may say:** dots close together tend to be similar. Not "distance means similarity" (L6).
+- **Not covered:** datasets in programmes (3 sampled, not scored), and one labeller, each pair judged once.
+
+## Making the switch
 - `scripts/weekly_snapshot.sh` builds no embeddings before the map. It needs that step (about 1m45s for 913 datasets).
 - The 91-day re-anchor falls on 2027-01-01, so switching then costs readers one reshuffle, not two.
 
