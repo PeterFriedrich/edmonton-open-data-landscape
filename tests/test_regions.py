@@ -88,7 +88,7 @@ def test_only_named_regions_carry_a_name_and_units_without_a_region_are_reported
     units = [{"unit": u, "representative_id": u, "name": u, "category": "", "n_members": "1"} for u in "abc"]
     S = np.eye(3)
     coords = {"a": (0, 0), "b": (1, 0), "c": (5, 5)}
-    rows, _, dropped = sb.build(units, coords, {}, {}, {}, S, regions={"a": "r1", "b": "r1"})
+    rows, _, dropped = sb.build(units, coords, {}, {}, S, regions={"a": "r1", "b": "r1"})
     assert dropped["no_region"] == ["c"]
     reg = sb.region_rows(rows, {"r1": "Surveys"})
     assert reg == {"r1": {"name": "Surveys", "x": 0.0, "y": 0.0, "size": 2}}

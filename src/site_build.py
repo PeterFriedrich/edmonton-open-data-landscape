@@ -51,6 +51,11 @@ PANEL_KEYS = ("neighbours", "siblings", "n_siblings")
 NEIGHBOUR_KEYS = ("key", "score")
 CLUSTER_SIGNAL = "combined"  # the layout's distance is 1 - mean(text, schema), the same mix
 DOWNLOAD_WEEKS = 12
+# The only programme names the site shows. The `label` in families.csv is the shared evidence
+# itself: for a `purpose:` family it is the City's Purpose text, which stays private.
+PROGRAMME_NAMES = {"suffix:edmonton insight community": "Edmonton Insight Community",
+                   "purpose:f0a008b3": "Edmonton census"}
+UNNAMED_PROGRAMME = "Unnamed programme"
 
 
 def unit_key(unit):
@@ -127,7 +132,7 @@ def activity(units, snaps, date, weeks=DOWNLOAD_WEEKS):
     return rows, start, problems
 
 
-def build(units, coords, clusters, programmes, programme_labels, S,
+def build(units, coords, clusters, programmes, S,
           k=10, max_siblings=20, regions=None, act=None):
     """units: units.csv rows in matrix order. Returns (map_rows, panels, dropped)."""
     idx = {u["unit"]: i for i, u in enumerate(units)}
@@ -156,7 +161,7 @@ def build(units, coords, clusters, programmes, programme_labels, S,
             "cluster": clusters.get(u["unit"]),
             "region": (regions or {}).get(u["unit"]),
             "category": u["category"] or None,
-            "programme": programme_labels.get(prog, prog) if prog else None,
+            "programme": PROGRAMME_NAMES.get(prog, UNNAMED_PROGRAMME) if prog else None,
             "n_members": int(u["n_members"]),
             **(act or {}).get(u["unit"], {}),
         }, MAP_KEYS))
@@ -228,8 +233,6 @@ def main(argv=None):
     prog_dir = ROOT / f"data/processed/programmes/{d}"
     programmes = {r["unit"]: r["programme_key"] for r in read_csv(prog_dir / "assignments.csv")
                   if r["programme_key"]}
-    programme_labels = {r["programme_key"]: r["label"] for r in read_csv(prog_dir / "families.csv")
-                        if r.get("label")}
 
     reg_file = ROOT / f"data/regions/{d}/regions.csv"
     regions = {r["unit"]: r["region"] for r in read_csv(reg_file)} if reg_file.exists() else None
@@ -240,7 +243,7 @@ def main(argv=None):
 
     snaps = read_snapshots(ROOT / "data/snapshots", d)
     act, start, problems = activity(units, snaps, d)
-    map_rows, panels, dropped = build(units, coords, clusters, programmes, programme_labels, S,
+    map_rows, panels, dropped = build(units, coords, clusters, programmes, S,
                                       k=args.k, max_siblings=args.max_siblings, regions=regions, act=act)
     dropped.update(problems)
 
