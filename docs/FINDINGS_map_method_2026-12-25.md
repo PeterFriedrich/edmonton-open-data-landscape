@@ -75,6 +75,10 @@ together tend to be similar, and that far apart means nothing. Whether "tend to 
 - **What existing labels say:** current map 47 good of 85 with 32 unlabelled (55% to 93%); candidate 56 of 85 with
   27 unlabelled (66% to 98%). Either could pass or fail. Unlabelled dots are ones neither list had in its top five, so expect
   them to score lower than the labelled ones.
+- **Report beside the score:** while labelling, the owner asked what some datasets are, and `open-data-scape-labels` described the
+  contents of `nmn5-5yzc`, `avu6-pknu`, `2976-zu3f`, `qqvh-dp5m`, `yjcb-se7a` and `wh44-4bkz` from the portal, and `54kn-d7z9` from
+  general knowledge. Those answers rest on more than the titles. No answer was suggested, and nothing was said about how
+  pairs were chosen (reported by that session, 2026-12-25).
 
 ## If the candidate wins
 - `scripts/weekly_snapshot.sh` builds no embeddings before the map. It needs that step (about 1m45s for 913 datasets).

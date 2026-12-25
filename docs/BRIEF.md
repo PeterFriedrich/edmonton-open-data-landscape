@@ -122,6 +122,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 
 ## Known upstream data defects
 
+- 2026-12-25 · data.edmonton.ca `wh44-4bkz` "Edmonton Business Census - Neighbourhood Aggregation": Nearly every row is repeated six times. The copies agree on the business count, but in 56 neighbourhood-years a copy has a blank employee count and in 20 the boundary shape differs. **Low priority** (owner). — status: NOT SENT
 - 2026-12-24 · data.edmonton.ca, whole catalogue: The portal's Department field isn't public, so nobody outside the City can list datasets by department. The fix is to publish the field. — status: NOT SENT
 - 2026-12-24 · data.edmonton.ca `7afh-aawr` "Recreation Facilities_Drop-in Swimming" and `y7pw-4xyu` "Recreation Facilities_Drop-in Swimming Detail": The titles don't say how the two differ. The first holds lane swimming only; the second holds every aquatic activity except lane swimming. "Detail" reads as a fuller version of the first. — status: NOT SENT
 
