@@ -32,7 +32,12 @@ if [ -z "${EODL_REPO:-}" ]; then
   else
     git worktree add -q --detach "$WT" origin/master
   fi
-  EODL_REPO="$REPO" exec bash "$WT/scripts/weekly_snapshot.sh"
+  # A copy from before the hand-over (this change unmerged, or reverted) would take the
+  # worktree for the main clone and die before the harvest: a week's snapshot is lost for good.
+  if grep -q EODL_REPO "$WT/scripts/weekly_snapshot.sh"; then
+    EODL_REPO="$REPO" exec bash "$WT/scripts/weekly_snapshot.sh"
+  fi
+  echo "origin/master's copy has no hand-over; carrying on with the main clone's"
 fi
 echo "$(date -u +%FT%TZ) running $(git -C "$WT" rev-parse --short HEAD)"
 

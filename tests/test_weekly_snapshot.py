@@ -36,7 +36,7 @@ esac
 """
 
 
-def _run(tmp_path, fail="", review="0", hang="", no_tree="", stale_clone=False):
+def _run(tmp_path, fail="", review="0", hang="", no_tree="", stale_clone=False, old_master=False):
     env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -73,6 +73,14 @@ def _run(tmp_path, fail="", review="0", hang="", no_tree="", stale_clone=False):
         weekly = repo / "scripts/weekly_snapshot.sh"
         weekly.write_text(weekly.read_text().replace("build_map() {", "build_map() {\n  echo STALE weekly"))
         exe(repo / "scripts/land_snapshot_pr.sh", "#!/usr/bin/env bash\necho STALE land\ngit push -q origin HEAD:master\n")
+
+    if old_master:  # origin/master's copy predates the hand-over; the main clone's doesn't
+        weekly = repo / "scripts/weekly_snapshot.sh"
+        new = weekly.read_text()
+        weekly.write_text("exit 99\n")
+        git("commit", "-q", "-am", "old", cwd=repo)
+        git("push", "-q", "origin", "master", cwd=repo)
+        weekly.write_text(new)
 
     exe(repo / ".venv/bin/python", PY)
     exe(tmp_path / "bin/gh", '#!/usr/bin/env bash\necho "gh $*" >> "$CALLS"\n')
@@ -140,4 +148,10 @@ def test_the_run_uses_masters_scripts_not_the_main_clones(tmp_path):
     r, landed, calls = _run(tmp_path, stale_clone=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "STALE" not in r.stdout
+    assert landed == {"snapshots", "layout", "regions"}
+
+
+def test_a_master_without_the_hand_over_still_gets_its_snapshot(tmp_path):
+    r, landed, calls = _run(tmp_path, old_master=True)
+    assert r.returncode == 0, r.stdout + r.stderr
     assert landed == {"snapshots", "layout", "regions"}
