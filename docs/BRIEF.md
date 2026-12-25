@@ -85,6 +85,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-25** — **Outcome of the map hand-check under the same-day rule: a map built from embeddings replaces the current one (TF-IDF plus column names).**
 - **2026-12-25** — **The map is drawn from embeddings, the same matrix the match list uses, and a change of signal forces a re-anchor.** … Rejected: `--reanchor` by hand (the cron runs unattended).
 - **2026-12-25** — **Nothing reminds the owner to press Sync unless they raise Claude web research** (owner, 2026-12-24; taken with the template update to `9358f60`).
+- **2026-12-25** — **The weekly job runs one version of the code, `origin/master`: the main clone's script updates the cron worktree, then hands over to the copy there.** … Rejected: pointing the crontab at the worktree (nothing would update it first); relying on sessions to keep the main clone pulled.
 
 ## Open work
 
