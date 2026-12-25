@@ -318,6 +318,14 @@ read live yet.
 - `at` is the page's clock when the verdict was set; `updated_at` and `version` are the database's. `version` > 1 means the verdict was changed after it was first set. `at` separates labels made before and after the 2026-10-16 rule, the 2026-11-03 programme tag and the 2026-11-20 blind page. Four relabels a session wrote at the owner's request (p001, p005, p008, p198) carry the round `at` `2026-10-16T04:30:00.000Z`.
 - 2026-11-20 snapshot (second, after that day's sitting): all 210 pairs labelled (142 yes, 44 no, 24 unsure); `at` dates 47 on 2026-10-02, 15 on 2026-10-16, 148 on 2026-11-20. Since the first snapshot that day, p147 and p148 changed unsure → no and p149 was set to yes again.
 
+### `data/spotcheck/2026-10-02_probe_cards.json` (owner's expected neighbours)
+- unit key -> `topic` and `related`, each a list of unit keys, best first. A copy of the probe page's `expected` collection, read 2026-12-25. The page stores series cards under a dataset id; here they are unit keys.
+
+### `data/spotcheck/2026-12-25_map_pairs.csv` and `_map_candidate.csv` (map hand-check)
+- `_map_pairs.csv`: 55 blind pairs, shuffled, no sign of which map each came from. Ids run `m001` to `m055`. Pairs already in the 2026-10-02 spot-check are left out: they keep their verdict.
+- `_map_candidate.csv`: `unit, x, y` for the embeddings map being tested (2026-12-18 snapshot). Not a weekly layout, so it stays out of `data/layout/`.
+- Rule and method: `docs/DECISIONS.md` 2026-12-25, `docs/FINDINGS_map_method_2026-12-25.md`.
+
 ### data/families/counterparts.csv (owner-approved list)
 - Pairs of units on the same subject from different sources (`docs/DECISIONS.md`, 2026-12-24).
   Columns `unit_a,source_a,unit_b,source_b,look_for`: units are unit keys, not dataset ids;

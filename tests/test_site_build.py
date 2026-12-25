@@ -28,21 +28,21 @@ def fixture():
     ])
     coords = {"a": (0, 0), "b": (1, 0), "c": (0, 1), "Surveys|thing #": (1, 1), "ghost": (2, 2)}
     clusters = {"a": 1, "b": 1, "c": 2}
-    programmes = {"a": "suffix:eic", "b": "suffix:eic"}
-    return units, coords, clusters, programmes, {"suffix:eic": "Edmonton Insight Community"}, S
+    programmes = {"a": "suffix:edmonton insight community", "b": "suffix:edmonton insight community"}
+    return units, coords, clusters, programmes, S
 
 
 def test_siblings_never_appear_as_neighbours_and_are_ranked_apart():
-    units, coords, clusters, programmes, labels, S = fixture()
-    _, panels, _ = sb.build(units, coords, clusters, programmes, labels, S, k=10)
+    units, coords, clusters, programmes, S = fixture()
+    _, panels, _ = sb.build(units, coords, clusters, programmes, S, k=10)
     a = panels[sb.unit_key("a")]
     assert [n["key"] for n in a["neighbours"]] == [sb.unit_key("c"), sb.unit_key("Surveys|thing #")]
     assert [n["key"] for n in a["siblings"]] == [sb.unit_key("b")] and a["n_siblings"] == 1
 
 
 def test_units_missing_an_input_are_reported_not_dropped_silently():
-    units, coords, clusters, programmes, labels, S = fixture()
-    rows, panels, dropped = sb.build(units, coords, clusters, programmes, labels, S)
+    units, coords, clusters, programmes, S = fixture()
+    rows, panels, dropped = sb.build(units, coords, clusters, programmes, S)
     assert dropped["no_coords"] == ["nocoords"]
     assert dropped["coords_not_in_units"] == ["ghost"]
     assert sorted(dropped["no_cluster"]) == ["Surveys|thing #", "nocoords"]
@@ -52,15 +52,24 @@ def test_units_missing_an_input_are_reported_not_dropped_silently():
 
 
 def test_output_records_hold_only_allow_listed_keys():
-    units, coords, clusters, programmes, labels, S = fixture()
+    units, coords, clusters, programmes, S = fixture()
     units[0]["description"] = "SECRET DESCRIPTION TEXT"
-    rows, panels, _ = sb.build(units, coords, clusters, programmes, labels, S)
+    rows, panels, _ = sb.build(units, coords, clusters, programmes, S)
     blob = json.dumps([rows, panels])
     assert "SECRET" not in blob
     assert all(set(r) <= set(sb.MAP_KEYS) for r in rows)
     assert all(set(p) <= set(sb.PANEL_KEYS) for p in panels.values())
     with pytest.raises(ValueError):
         sb.only({"key": "x", "description": "y"}, sb.MAP_KEYS)
+
+
+def test_a_programme_shows_only_a_name_we_gave_it():
+    units, coords, clusters, programmes, S = fixture()
+    programmes["c"] = "purpose:0badc0de"
+    rows, _, _ = sb.build(units, coords, clusters, programmes, S)
+    shown = {r["title"]: r["programme"] for r in rows}
+    assert shown["Golf Survey - Edmonton Insight Community"] == "Edmonton Insight Community"
+    assert shown["Graffiti Audit"] == sb.UNNAMED_PROGRAMME and shown["Thing 2020"] is None
 
 
 def test_unit_keys_are_safe_file_names():
@@ -150,7 +159,7 @@ def test_snapshots_after_the_build_date_are_ignored_and_a_missing_one_fails():
 
 
 def test_activity_reaches_the_map_rows():
-    units, coords, clusters, programmes, labels, S = fixture()
+    units, coords, clusters, programmes, S = fixture()
     act = {"a": {"downloads": 5, "refreshed": "2026-01-01", "first_listed": None}}
-    rows, _, _ = sb.build(units, coords, clusters, programmes, labels, S, act=act)
+    rows, _, _ = sb.build(units, coords, clusters, programmes, S, act=act)
     assert rows[0]["downloads"] == 5 and rows[0]["refreshed"] == "2026-01-01" and rows[0]["first_listed"] is None
