@@ -7,6 +7,9 @@ judged on units outside programmes only and never passes while a pair in its
 scope is unlabelled. A label for a pair outside the sample is an error. Extending
 with a later signal must keep every existing pair id, so labels stay attached.
 """
+import json
+
+import numpy as np
 import pytest
 
 from src import spotcheck as sc
@@ -326,3 +329,39 @@ def test_probe_related_sibling_and_family_picks_stay_apart():
 def test_probe_a_card_that_contradicts_itself_is_an_error(card, why):
     with pytest.raises(ValueError, match=why):
         sc.probe_score({"u": card}, {"m": {"u": _rank("u")}}, PROGS, [])
+
+
+def _probe_files(tmp_path, text, embed):
+    """Seven units outside programmes; each matrix row 0 is u0's similarity to every unit."""
+    keys = [f"u{i}" for i in range(7)]
+    (tmp_path / "units.csv").write_text("unit\n" + "\n".join(keys) + "\n")
+    for name, row in (("text", text), ("embed", embed)):
+        S = np.zeros((len(row), len(row)))
+        S[0] = row
+        np.save(tmp_path / f"{name}_sim.npy", S)
+    (tmp_path / "assignments.csv").write_text("unit,programme_key\n" + "".join(f"{k},\n" for k in keys))
+    (tmp_path / "reviewed.csv").write_text("family_key,rule,unit,decision,decided_at\n")
+    (tmp_path / "cards.json").write_text(json.dumps({"u0": {"topic": ["u6"], "related": []}}))
+    return ["probe", str(tmp_path / "cards.json"), str(tmp_path),
+            "--programmes", str(tmp_path / "assignments.csv"), "--reviewed", str(tmp_path / "reviewed.csv")]
+
+
+def test_probe_command_ranks_each_method_by_its_own_matrix(tmp_path, capsys):
+    # u6 is the closest other unit by text and the farthest by embeddings.
+    argv = _probe_files(tmp_path, text=[1, .1, .2, .3, .4, .5, .9], embed=[1, .9, .8, .7, .6, .5, .1])
+    assert sc.main(argv) == 0
+    m = json.loads(capsys.readouterr().out)["methods"]
+    rank = {k: v["topic"]["outside_programmes"]["median_rank"] for k, v in m.items()}
+    assert rank == {"text": 1.0, "embed": 6.0}
+
+
+def test_probe_command_refuses_a_matrix_for_other_units(tmp_path):
+    argv = _probe_files(tmp_path, text=[1, .5, .4], embed=[1, .5, .4])
+    with pytest.raises(ValueError, match="for 7 units"):
+        sc.main(argv)
+
+
+def test_full_ranking_leaves_the_unit_out_even_when_another_ties_with_it():
+    # A near-copy can score 1.0 too, so the unit isn't always first in its own row.
+    S = np.array([[.5, .2, .9], [1, 1, 0], [0, 0, 1]])
+    assert sc.full_rankings(["a", "b", "c"], S, {"a", "b"}) == {"a": ["c", "b"], "b": ["a", "c"]}
