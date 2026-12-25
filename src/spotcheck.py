@@ -10,9 +10,11 @@ precision per signal, per stratum and inside/outside programmes, with the gate
     python -m src.spotcheck sample SIMILARITY_DIR [--k 5] [--seed 0] [--out DIR]
     python -m src.spotcheck extend PAIRS_CSV SIMILARITY_DIR [--signal embed] [--k 5]
     python -m src.spotcheck score PAIRS_CSV LABELS_CSV --programmes ASSIGNMENTS_CSV
+    python -m src.spotcheck probe CARDS_JSON SIMILARITY_DIR --programmes ASSIGNMENTS_CSV
 
-`probe_score` ranks the owner's expected neighbours in each method's full list (DECISIONS
-2026-11-27, amended 2026-12-24); its command waits for the picks.
+`probe` ranks the owner's expected neighbours in each text method's full list (DECISIONS
+2026-11-27, amended 2026-12-24). A text variant is scored by passing its own folder
+(`SIMILARITY_DIR/variants/<name>`).
 
 Pairs carry titles, ids and scores only (no descriptions), so they can be committed.
 """
@@ -49,6 +51,7 @@ GATE_MAX_UNITS_NO_GOOD = 3
 PROBE_TOP_K = 5
 PROBE_ALSO_K = 10
 PROBE_BOXES = ("topic", "related")  # the page's two boxes, scored apart
+PROBE_METHODS = ("text", "embed")  # schema finds join keys, so it isn't in this choice (DECISIONS 2026-11-20)
 
 
 def pick_units(units, seed):
@@ -267,6 +270,15 @@ def probe_score(cards, rankings, programmes, reviewed):
     return out
 
 
+def full_rankings(units, S, wanted):
+    """Every other unit, best first, for each wanted unit. `units` is the matrix's row
+    order (units.csv); ties keep that order, as in `similarity.top_neighbours`."""
+    if S.shape != (len(units), len(units)):
+        raise ValueError(f"matrix is {S.shape} for {len(units)} units: rebuild it for this units.csv")
+    return {u: [units[j] for j in np.argsort(-S[i], kind="stable") if j != i]
+            for i, u in enumerate(units) if u in wanted}
+
+
 def _confirmed_family(units, confirmed):
     keys = {k for k, u in confirmed if u in units}
     return {u for k, u in confirmed if k in keys}
@@ -333,6 +345,12 @@ def main(argv=None):
     c.add_argument("labels_csv")
     c.add_argument("--programmes", required=True,
                    help="assignments.csv from src.programmes for the same snapshot")
+    b = sub.add_parser("probe")
+    b.add_argument("cards_json")
+    b.add_argument("similarity_dir")
+    b.add_argument("--programmes", required=True,
+                   help="assignments.csv from src.programmes for the same snapshot")
+    b.add_argument("--reviewed", default=str(ROOT / "data/families/reviewed.csv"))
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -360,6 +378,16 @@ def main(argv=None):
             w.writerows(pairs)
         log.info("spotcheck extend path=%s signal=%s new_pairs=%d total=%d",
                  args.pairs_csv, args.signal, len(pairs) - n, len(pairs))
+    elif args.cmd == "probe":
+        sim = Path(args.similarity_dir)
+        cards = json.loads(Path(args.cards_json).read_text(encoding="utf-8"))
+        units = [r["unit"] for r in read(sim / "units.csv")]
+        programmes = {r["unit"]: r["programme_key"] for r in read(args.programmes)}
+        if set(units) != set(programmes):
+            raise ValueError(f"{len(set(units) ^ set(programmes))} units are in only one of {sim / 'units.csv'} "
+                             f"and {args.programmes}: use the same snapshot, or siblings stay in the ranking")
+        rankings = {m: full_rankings(units, np.load(sim / f"{m}_sim.npy"), cards) for m in PROBE_METHODS}
+        print(json.dumps(probe_score(cards, rankings, programmes, read(args.reviewed)), indent=2))
     else:
         programmes = {r["unit"]: r["programme_key"] for r in read(args.programmes)}
         print(json.dumps(score(read(args.pairs_csv), read(args.labels_csv), programmes), indent=2))

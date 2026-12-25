@@ -33,5 +33,6 @@ Share of picks in the top 5, on datasets outside programmes:
 ## What this run got wrong
 - The first run stopped: three cards are stored under a dataset id, not a unit key. The S42 handoff had said so; it was read
   after the error. They are now mapped through `member_ids`.
-- The score came from a script, not the `probe` command `TODO.md` asks for. The cards are committed so the command can be checked
-  against these numbers.
+- The score came from a script, not a command. Since then `src/spotcheck.py` has a `probe` command, and on the same files its
+  output is identical to the script's:
+  `python -m src.spotcheck probe data/spotcheck/2026-10-02_probe_cards.json data/processed/similarity/2026-10-02 --programmes data/processed/programmes/2026-10-02/assignments.csv`
