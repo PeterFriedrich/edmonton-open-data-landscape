@@ -67,6 +67,7 @@ harvest_other alberta src.harvest_ckan
 build_map() {
   "$PY" -m src.inventory "$PRIVATE/$DATE" &&
     "$PY" -m src.similarity "$PRIVATE/$DATE" &&
+    "$PY" -m src.embeddings "$PRIVATE/$DATE" &&
     "$PY" -m src.layout "data/processed/similarity/$DATE" &&
     "$PY" -m src.regions "$DATE"
 }

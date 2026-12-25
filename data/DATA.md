@@ -300,7 +300,7 @@ read live yet.
 ## Derived data committed to the repo
 
 ### `data/layout/<date>/` (map coordinates, `src/layout.py`)
-- `coords.csv`: `unit, x, y, epoch, is_new`; one row per similarity unit. `summary.json`: mode (`anchor` / `warm` / `new_topic`), move and cumulative drift as % of map extent, new and removed unit ids.
+- `coords.csv`: `unit, x, y, epoch, is_new`; one row per similarity unit. `summary.json`: mode (`anchor` / `warm` / `new_topic`), `signal` (`embed`; absent before the 2026-12-25 switch, when it was the mean of TF-IDF text and column names), move and cumulative drift as % of map extent, new and removed unit ids.
 - **Committed on purpose**, unlike `data/processed/`: next week's layout starts from it, so losing it reshuffles the map. It holds unit ids and numbers only, never description text.
 - `<date>` is the similarity snapshot's date. Units come from `data/processed/similarity/<date>/units.csv`, and coordinates are in arbitrary t-SNE units (only nearness means anything).
 - **The map moves a little even when nothing changed:** a warm run on identical input moved 0.74% median, 1.75% p95 (2026-12-11, measured 2026-12-23), because 250 iterations do not settle it. Read a weekly move under about 1% as no change.
@@ -310,7 +310,7 @@ read live yet.
 - `<date>/regions.csv`: `unit, region`; every unit with layout coordinates, one region each (ids `r1`, `r2`, …). `<date>/candidates.csv`: per region its size, top title words, example titles, `closest_prev` (last run's region with the most overlap), `overlap` (Jaccard) and `needs_review`.
 - `labels.csv`: `region, name`, the owner's names, the only names the map shows. Between map re-anchors every unit keeps its region, so ids and names hold; a region flagged `needs_review` (overlap with last week under 0.5) keeps its name but needs a look. On a re-anchor the map is clustered afresh: an id carries at overlap ≥ 0.5, and any other region gets a fresh id and no name until the owner gives one.
 - **Committed on purpose**, like the layout: next week's ids come from the last run. Holds unit ids, region ids and title words only.
-- Built after the layout: `python -m src.regions <date>` (`--prev` defaults to the newest earlier run; k=16 applies only when clustering). The weekly cron runs inventory, similarity, layout and regions, and commits `data/layout/<date>/` and `data/regions/<date>/` with the snapshot.
+- Built after the layout: `python -m src.regions <date>` (`--prev` defaults to the newest earlier run; k=16 applies only when clustering). The weekly cron runs inventory, similarity, embeddings, layout and regions, and commits `data/layout/<date>/` and `data/regions/<date>/` with the snapshot.
 
 ### `data/spotcheck/<date>_labels.csv` (owner's spot-check labels)
 - `pair_id, verdict, at, updated_at, version`; one row per labelled pair in `<date>_pairs.csv`, sorted by `pair_id`. `verdict` is `yes` / `no` / `unsure`.

@@ -280,6 +280,10 @@ def main(argv=None):
     if args.text_variant != "base":
         out = out / "variants" / args.text_variant
     out.mkdir(parents=True, exist_ok=True)
+    # Embeddings are a later step in the same folder, in units.csv order: left from an earlier
+    # run they would be read against the new units without an error.
+    for stale in out.glob("embed_*"):
+        stale.unlink()
     with open(out / "units.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=UNIT_FIELDS, extrasaction="ignore")
         w.writeheader()

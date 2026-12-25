@@ -49,7 +49,7 @@ MAP_KEYS = ("key", "id", "title", "x", "y", "cluster", "region", "category", "pr
 REGION_KEYS = ("name", "x", "y", "size")
 PANEL_KEYS = ("neighbours", "siblings", "n_siblings")
 NEIGHBOUR_KEYS = ("key", "score")
-CLUSTER_SIGNAL = "combined"  # the layout's distance is 1 - mean(text, schema), the same mix
+CLUSTER_SIGNAL = "combined"  # mean of text and schema; the map itself is drawn from embeddings (TODO T-42)
 DOWNLOAD_WEEKS = 12
 # The only programme names the site shows. The `label` in families.csv is the shared evidence
 # itself: for a `purpose:` family it is the City's Purpose text, which stays private.

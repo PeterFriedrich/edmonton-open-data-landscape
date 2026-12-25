@@ -89,7 +89,7 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
     <span class="meta" id="meta">loading…</span>
     <span class="badge">Draft · private</span>
   </header>
-  <p class="lede">Each dot is one of Edmonton's <span id="n-units">open</span> datasets. Datasets about similar things sit near each other: distance means similarity, the axes mean nothing. Click a dot to see its closest relatives and open it on the City's portal. Catalogue as of <span id="snap">…</span>. Unofficial; not a City of Edmonton site.</p>
+  <p class="lede">Each dot is one of Edmonton's <span id="n-units">open</span> datasets. Dots close together tend to be similar datasets; far apart means nothing, and neither do the axes. Click a dot to see its closest relatives and open it on the City's portal. Catalogue as of <span id="snap">…</span>. Unofficial; not a City of Edmonton site.</p>
   <div class="search">
     <input id="q" type="search" placeholder="Search dataset titles" aria-label="Search dataset titles" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="opts">
     <div id="sug" hidden><ul id="opts" role="listbox" aria-label="Matching datasets"></ul><p class="hint" id="more"></p></div>
@@ -103,7 +103,7 @@ footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
   </div>
   <div class="main">
     <div class="mapbox"><canvas id="map" aria-label="Map of datasets; similar datasets sit close together"></canvas><div id="tip" hidden></div></div>
-    <aside id="panel"><p class="hint">Click a dot or a row in the table, or pick a title from the search box, to see that dataset's closest relatives. Datasets that sit close together on the map have similar titles, descriptions and columns. Colours start as topic clusters; change them with Colour by.</p></aside>
+    <aside id="panel"><p class="hint">Click a dot or a row in the table, or pick a title from the search box, to see that dataset's closest relatives. Datasets that sit close together on the map tend to be similar. Colours start as topic clusters; change them with Colour by.</p></aside>
   </div>
   <div>
     <h3 class="meta" style="margin:0 0 6px" id="legend-title"></h3>

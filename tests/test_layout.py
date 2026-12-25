@@ -91,3 +91,35 @@ def test_a_warm_week_that_moves_too_much_fails_loudly(monkeypatch):
     monkeypatch.setattr(lay, "GATE_MEDIAN", 0.0)
     with pytest.raises(lay.GateFailed):
         week(units, D, set(units), prev=w1, anchor=w1["coords"], date="2026-10-09")
+
+
+@pytest.mark.parametrize("prev_signal", [None, "text+schema"])
+def test_a_map_drawn_from_another_signal_is_reanchored(prev_signal):
+    units, D = blobs(n_blobs=4, size=20)
+    w1, _ = week(units, D, set(units))
+    w1["summary"].pop("signal")
+    if prev_signal:
+        w1["summary"]["signal"] = prev_signal
+    w2, _ = week(units, D, set(units), prev=w1, anchor=w1["coords"], date="2026-10-09")
+    assert w2["summary"]["mode"] == "anchor" and w2["summary"]["epoch"] == 2
+    assert any("signal" in r for r in w2["summary"]["anchor_reasons"])
+
+
+def test_the_map_is_drawn_from_the_match_lists_signal(tmp_path):
+    """The match list reads embed_sim.npy (src/site_build.py); the map must too, not the
+    text or column-name matrices beside it (DECISIONS 2026-12-25)."""
+    units, D = blobs(n_blobs=4, size=20)
+    sim = tmp_path / "2026-10-02"
+    sim.mkdir()
+    (sim / "units.csv").write_text("unit\n" + "\n".join(units) + "\n")
+    np.save(sim / "embed_sim.npy", 1 - D)
+    decoy = np.random.default_rng(0).permutation(len(units))
+    for other in ("text", "schema"):
+        np.save(sim / f"{other}_sim.npy", (1 - D)[np.ix_(decoy, decoy)])
+    assert lay.main([str(sim), "--out", str(tmp_path / "out")]) == 0
+    xy = lay.read_coords(tmp_path / "out/2026-10-02/coords.csv")
+    X = np.array([xy[u] for u in units])
+    d = np.linalg.norm(X[:, None] - X[None], axis=2)
+    np.fill_diagonal(d, np.inf)
+    group = np.arange(len(units)) // 20
+    assert (group[np.argsort(d, axis=1)[:, :5]] == group[:, None]).mean() > 0.9
