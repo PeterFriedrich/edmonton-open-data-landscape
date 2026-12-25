@@ -84,6 +84,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-25** — **Probe outcome under the rule locked on 2026-11-27 and 2026-12-24: embeddings stay the text signal for both the same-topic and the related line.**
 - **2026-12-25** — **Outcome of the map hand-check under the same-day rule: a map built from embeddings replaces the current one (TF-IDF plus column names).**
 - **2026-12-25** — **The map is drawn from embeddings, the same matrix the match list uses, and a change of signal forces a re-anchor.** … Rejected: `--reanchor` by hand (the cron runs unattended).
+- **2026-12-25** — **Nothing reminds the owner to press Sync unless they raise Claude web research** (owner, 2026-12-24; taken with the template update to `9358f60`).
 
 ## Open work
 
@@ -142,7 +143,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - `data/DATA.md` — data source details, column names, known quirks
 - `docs/REMOTE_VM.md` — **read FIRST in a Claude Code web/remote VM session**: network-policy constraints, environment setup
 - `docs/WEB_CACHE_BUSTING.md` — **read when the project first ships a web page**, or before touching the build step that stamps asset URLs
-- `docs/CLAUDE_WEB.md` — **read before a Claude web research chat**, and when the owner asks what to sync (answer with repo paths, one per line)
+- `docs/CLAUDE_WEB.md` — **read when the owner raises Claude web research**, or asks what to sync (answer with repo paths, one per line)
 - `docs/COPIER.md` — **read before pulling template changes** (`copier update`) or starting a project from the template
 - `session-summary/` — session handoffs
 - `docs/SPEC_landscape.md` — purpose, core questions, harvest pitfalls, milestones, open questions
