@@ -178,3 +178,22 @@ def test_inventory_outside_the_repo_still_writes_the_summary(tmp_path):
     assert sim.main([str(snap), "--inventory", str(inv), "--out", str(tmp_path / "out")]) == 0
     summary = json.loads((tmp_path / "out/2026-01-01/summary.json").read_text())
     assert summary["inventory"] == str(inv.resolve())
+
+
+def test_a_rerun_drops_embeddings_built_on_the_earlier_units(tmp_path):
+    """The map and the match list read embed_sim.npy by units.csv row; one left from an
+    earlier run would pair rows with the wrong units and only the count is checked."""
+    raw, inventory = fixture()
+    snap, out = tmp_path / "2026-01-01", tmp_path / "out/2026-01-01"
+    snap.mkdir()
+    out.mkdir(parents=True)
+    with gzip.open(snap / "catalog.json.gz", "wt", encoding="utf-8") as f:
+        json.dump(raw, f)
+    inv = tmp_path / "inv.csv"
+    with open(inv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(inventory[0]))
+        w.writeheader()
+        w.writerows(inventory)
+    (out / "embed_sim.npy").write_bytes(b"old")
+    assert sim.main([str(snap), "--inventory", str(inv), "--out", str(tmp_path / "out")]) == 0
+    assert (out / "text_sim.npy").exists() and not list(out.glob("embed_*"))
