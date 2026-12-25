@@ -77,7 +77,7 @@ together tend to be similar, and that far apart means nothing. Whether "tend to 
   them to score lower than the labelled ones.
 - **Report beside the score:** while labelling, the owner asked what some datasets are, and `open-data-scape-labels` described the
   contents of `nmn5-5yzc`, `avu6-pknu`, `2976-zu3f`, `qqvh-dp5m`, `yjcb-se7a` and `wh44-4bkz` from the portal, and `54kn-d7z9` from
-  general knowledge. Those answers rest on more than the titles. No answer was suggested, and nothing was said about how
+  general knowledge. Later also `5m95-3zyf`, `rx5y-e7fh` and `csnk-gpg7`, from the portal. Those answers rest on more than the titles. No answer was suggested, and nothing was said about how
   pairs were chosen (reported by that session, 2026-12-25).
 
 ## If the candidate wins
