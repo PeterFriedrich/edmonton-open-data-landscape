@@ -22,7 +22,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - `data/DATA.md` — data source details, column names, known quirks. **Read before touching any data files. Update if you discover anything new.**
 - `docs/REMOTE_VM.md` — **read FIRST in a Claude Code web/remote VM session**: network-policy constraints, environment setup.
 - `docs/WEB_CACHE_BUSTING.md` — **read when the project first ships a web page**, or before touching the build step that stamps asset URLs.
-- `docs/CLAUDE_WEB.md` — **read before a Claude web research chat**, and when the owner asks what to sync (answer with repo paths, one per line). A PR that changes a synced file (`docs/BRIEF.md`, `docs/SPEC_*.md`, `docs/ARCHITECTURE.md`, `data/DATA.md`) opens its description with "After merge: press Sync in the claude.ai Project." and those paths.
+- `docs/CLAUDE_WEB.md` — **read when the owner raises Claude web research**, or asks what to sync (answer with repo paths, one per line). Otherwise never remind them to press Sync: not in a PR, a handoff or `TODO.md`.
 - `docs/COPIER.md` — **read before pulling template changes** (`copier update`) or starting a project from the template.
 - `session-summary/` — session handoffs. Run `git fetch` first and pull if `master` is behind, then read only the newest one for your role. Don't bulk-read `session-summary/archive/`.
 - `docs/SPEC_landscape.md` — purpose, core questions, harvest pitfalls, milestones, open questions. **Read before starting any milestone or scoping new analysis.**

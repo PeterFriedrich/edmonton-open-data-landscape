@@ -100,9 +100,8 @@ own copy; `copier update` keeps that edit.
 1. **Branch fresh from `origin/master` for every PR.** The owner merges within
    minutes, and a branch whose PR merged is dead (`.githooks/pre-push` blocks
    pushing to it).
-2. **The description opens with these lines**, after the Sync note if 2.3
-   applies. They put what the session saw in front of the owner at merge
-   time, without the transcript.
+2. **The description opens with these lines.** They put what the session saw
+   in front of the owner at merge time, without the transcript.
    - `Risk:` the tier, set by the paths the diff touches, not by judgment:
      the highest tier any path reaches, and that path ("high
      (`.github/workflows/tests.yml`)"). *Per project*: each repo lists its
@@ -131,22 +130,17 @@ own copy; `copier update` keeps that edit.
      number in the not-covered part is the cue to read the diff.
    - `Undo:` "revert", or "revert, then …" when a revert alone leaves
      something behind: served data to rebuild and redeploy, commits or a
-     deploy a workflow already made, a claude.ai Project to re-sync, files
-     built downstream in a changed shape.
+     deploy a workflow already made, files built downstream in a changed shape.
    - `Cause:` a bug fix only: the cause in one line, apart from the symptom,
      then the step that should have caught it: "missed by: step 1.5", or
      "missed by: none (found by <audit>)" when no step was meant to.
      Step 1.8 spots repeats by cause and by the step that missed them, not by
      symptom. Don't guess a step: in `edmonton-tax-viz`, 10 of 19 recent
      fixes were found by an audit that no step stands in for.
-3. **A PR that changes a claude.ai-synced file** (`docs/BRIEF.md`,
-   `docs/SPEC_*.md`, `docs/ARCHITECTURE.md`, `data/DATA.md`) opens with
-   "After merge: press Sync in the claude.ai Project." and the paths, one per
-   line (`docs/CLAUDE_WEB.md`).
-4. **CI must be green**: `.github/workflows/tests.yml` runs pytest and the
+3. **CI must be green**: `.github/workflows/tests.yml` runs pytest and the
    guards, and `master` requires the `test` check. Don't merge around a red
    check; fix it.
-5. **Push proactively; don't watch the PR on a timer.** No `/loop`,
+4. **Push proactively; don't watch the PR on a timer.** No `/loop`,
    `ScheduleWakeup` or trigger to re-check it. Check it at your next real turn
    (`.claude/skills/steward/SKILL.md`).
 
@@ -154,12 +148,13 @@ own copy; `copier update` keeps that edit.
 
 1. **Who merges.** A session may merge its own PR when every changed file is
    markdown outside the project's published paths, no claude.ai-synced file
-   changed, and CI is green: the self-merge line in the user-level core
-   (`~/.claude/CLAUDE.md`, §"Git and PRs"; DECISIONS 2026-11-12). Every other
-   PR waits for the owner. A project narrows this or turns it off with a line
-   in its own `CLAUDE.md` that starts `overrides core: self-merge`, naming the
-   paths it adds (a site's content folders, say). Without that line, the core
-   rule applies as written. For a PR the owner merges, the `Risk:` tier asks:
+   (`docs/CLAUDE_WEB.md` §"The synced set") changed, and CI is green: the
+   self-merge line in the user-level core (`~/.claude/CLAUDE.md`, §"Git and
+   PRs"; DECISIONS 2026-11-12). Every other PR waits for the owner. A project
+   narrows this or turns it off with a line in its own `CLAUDE.md` that starts
+   `overrides core: self-merge`, naming the paths it adds (a site's content
+   folders, say). Without that line, the core rule applies as written. For a
+   PR the owner merges, the `Risk:` tier asks:
    - **low:** merge on green.
    - **medium:** as usual.
    - **high:** `/code-review` (and `/security-review` where 1.7's paths say)
@@ -275,7 +270,6 @@ the point: it shows the owner a gap, such as `master` with no required check.
 | | A bug-fix PR names its cause | not evaluated |
 | | The description carries `Tested:` and `Undo:` | not evaluated |
 | | `Risk:` tier set by this repo's path list (list them) | not evaluated |
-| | Sync note for claude.ai-synced files | not evaluated |
 | | CI green, and `master` requires the `test` check | adopted: branch protection on `master` since 2026-10-21 requires `test`; `enforce_admins: false` so the weekly cron push lands (first check: cron run 2026-10-23) |
 | | No timed PR check-ins | not evaluated |
 | Merging | Docs-only self-merge per the core, or `overrides core: self-merge` (name the paths) | adopted: no override line in `CLAUDE.md`, so the core rule applies as written (2026-11-20) |

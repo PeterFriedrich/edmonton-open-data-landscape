@@ -106,7 +106,9 @@ evaluated, not applied blindly:**
    either side whole loses data silently: all your answers, or the new rows.
    Start from the template's side, copy each earlier answer back by its Step
    name, then answer the rows still `not evaluated`. Check that no row from
-   either side went missing, then remove the markers.
+   either side went missing, then remove the markers. A row the template
+   dropped goes too: "Sync note for claude.ai-synced files" (2026-12-24). If
+   that is the only change, keep your side whole and delete that row.
    `scripts/check_fit_table.py` (in CI) fails on a leftover marker, a missing
    or repeated step, an empty answer, or, on a PR, an answer the base branch
    had that is now `not evaluated`. Run it locally before committing with
@@ -169,7 +171,7 @@ warns about a missing doc.
 | Piece | Delete | Also edit |
 |---|---|---|
 | Audits | `.claude/skills/project-audit/`, `docs/AUDIT_LEDGER.md` | `CLAUDE.md` |
-| Claude web brief | `docs/CLAUDE_WEB.md`, `scripts/make_brief.py`, `tests/test_brief.py` | `CLAUDE.md`, the `handoff` skill |
+| Claude web brief | `docs/CLAUDE_WEB.md`, `scripts/make_brief.py`, `tests/test_brief.py` | `CLAUDE.md` |
 | One doc: cache busting, data issues, remote VM | `docs/WEB_CACHE_BUSTING.md`, `docs/DATA_ISSUES.md`, `docs/REMOTE_VM.md` | `CLAUDE.md` |
 | Assumptions index | `docs/ASSUMPTIONS.md`, `scripts/check_assumptions.py`, `tests/test_check_assumptions.py` | `CLAUDE.md`, the `project-audit` skill, its step in `tests.yml`, `bootstrap.sh`. The doc comes back on every update; delete it again |
 
