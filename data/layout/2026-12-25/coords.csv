@@ -1,0 +1,917 @@
+unit,x,y,epoch,is_new
+23rc-59zb,-17.0525,35.6238,1,0
+249p-stgs,20.7793,59.7536,1,0
+24uj-dj8v,-6.8784,-24.8043,1,0
+25sf-z8zd,-4.3005,-36.537,1,0
+25yk-jmjh,4.8511,62.5583,1,0
+27pm-x74q,-13.3317,-10.4907,1,0
+28n7-tzy4,-17.5867,-22.3657,1,0
+28ss-gu9g,28.1999,52.7626,1,0
+2976-zu3f,-5.7434,-22.8118,1,0
+29ef-snt4,18.2546,46.797,1,0
+2ccn-pwtu,-7.4061,-25.0315,1,0
+2crc-aced,23.2464,15.8272,1,0
+2fsx-zifk,5.2398,5.3284,1,0
+2g3q-ffpc,11.1933,23.1703,1,0
+2g4b-ti2n,-8.2455,-54.9198,1,0
+2gag-j8mk,-23.8037,9.0259,1,0
+2h73-35uw,17.0971,5.9783,1,0
+2hh9-qyaq,32.2047,65.5252,1,0
+2idv-6umj,20.9845,-17.8724,1,0
+2kcs-jtcq,20.8311,55.7388,1,0
+2mim-xdmj,-0.2468,10.4597,1,0
+2mxf-2xyw,-16.2051,-10.1174,1,0
+2r38-7gdf,13.129,68.6616,1,0
+2rsw-2uit,13.9422,24.5981,1,0
+2sam-dhc2,-0.0388,58.5802,1,0
+2ugp-vn4z,-3.7732,32.3878,1,0
+2vrv-4krq,3.6791,-37.0551,1,0
+2waj-kcfd,27.3355,-12.96,1,0
+2wg2-7scc,-35.7498,-19.7604,1,0
+2wiz-k5z2,-2.0439,54.4145,1,0
+2xsv-ny7e,5.9888,11.7637,1,0
+32te-6grv,-27.6291,-37.9373,1,0
+33fm-nqgr,-10.8958,-18.5572,1,0
+33ub-zkqv,-12.6952,32.7763,1,0
+37r8-u5qr,-19.1873,-5.579,1,0
+39my-9n5c,-2.5419,4.5616,1,0
+3b6m-fezs,-8.9992,-39.4699,1,0
+3cyd-j69j,3.9322,6.9896,1,0
+3did-mjnj,-12.2991,-39.0829,1,0
+3dkh-9hnu,4.0677,-9.3978,1,0
+3fvf-vxtw,8.2156,-6.7437,1,0
+3j8x-xkfh,-6.3752,-14.3723,1,0
+3qmw-4qrp,27.143,53.0814,1,0
+3t6v-ay56,-2.552,-13.7553,1,0
+3tne-sxfm,-11.1803,-18.4992,1,0
+3vdt-mvdi,18.0919,60.7679,1,0
+3xir-jjpa,2.2848,-24.9849,1,0
+3xyr-xjy4,-16.3063,-11.0987,1,0
+3ziu-fsu8,-6.444,-63.9624,1,0
+44dx-d5qn,9.4084,7.4007,1,0
+45e5-eyq7,10.7618,-36.088,1,0
+45hm-rte9,-9.9457,-10.1334,1,0
+45rg-6bmr,13.2107,-7.8365,1,0
+49fy-4pc4,1.5059,56.5926,1,0
+4axz-y5rk,0.1594,11.1148,1,0
+4e5k-hg84,7.1319,-6.1967,1,0
+4evk-qt2w,-20.4206,-14.7417,1,0
+4fc3-4cxh,14.5485,10.62,1,0
+4feb-tv8p,-15.7058,-20.8377,1,0
+4fkf-qvva,-15.1689,-5.5347,1,0
+4fvt-p2se,23.8403,-11.0301,1,0
+4hht-iw97,-2.83,50.1512,1,0
+4hpq-cruz,-19.3884,35.6711,1,0
+4n2j-anrc,23.6497,-14.4936,1,0
+4q3q-sxai,0.512,11.9789,1,0
+4rhs-9b3f,-14.6878,35.7578,1,0
+4rq3-b65s,23.3277,-4.6857,1,0
+4rqr-ej2k,-22.6993,-25.2627,1,0
+4s6s-4442,-4.7131,-29.3654,1,0
+4t2w-dyg7,-16.1181,-4.4958,1,0
+4vfx-e2qj,18.5853,4.4476,1,0
+4vt2-8zrq,26.1947,-12.312,1,0
+4xiv-jrdx,-9.5498,4.0109,1,0
+4yxs-3vis,17.2262,60.5731,1,0
+53kx-vrtj,13.07,34.5067,1,0
+54fw-n79k,-3.6218,-49.8201,1,0
+54kn-d7z9,-0.1189,-37.2068,1,0
+552h-hjwj,17.1199,-33.2005,1,0
+5557-j2mr,8.5191,-11.9754,1,0
+58pb-fwp6,-12.7354,31.152,1,0
+597p-bmf4,-2.3218,54.0936,1,0
+598d-577k,-1.062,64.4574,1,0
+59d8-s3sy,10.0121,55.6359,1,0
+59j9-dv23,0.9388,-10.1457,1,0
+59sa-iw7i,-3.1142,-3.0662,1,0
+5aj5-cnvw,10.2976,32.9576,1,0
+5bk4-5txu,-10.8641,-39.6708,1,0
+5bvs-ybrp,8.8445,-28.5357,1,0
+5ex6-4nvf,-9.2084,-16.6939,1,0
+5i9e-rgab,21.3287,64.4186,1,0
+5iem-c5a5,5.9926,-5.1861,1,0
+5krg-x4nb,-11.3448,-12.9968,1,0
+5m95-3zyf,1.9773,-15.4937,1,0
+5mh4-z7dk,-9.8084,-23.6092,1,0
+5n6j-rw53,20.025,4.9339,1,0
+5n7q-vvzu,-33.7093,-7.2471,1,0
+5p44-if3k,-31.1796,-0.2587,1,0
+5qee-kms7,-24.9644,7.084,1,0
+5r6p-bw4i,-15.3628,-1.9752,1,0
+5rrk-8guy,15.2381,45.2345,1,0
+5s9v-r74p,-4.238,33.2428,1,0
+5si4-xd9p,22.3842,64.0848,1,0
+5squ-mg4w,5.8096,-31.0469,1,0
+5ups-7xwm,-8.6738,-2.4711,1,0
+5xxs-hqn7,-25.9066,-28.2437,1,0
+5yi9-srzx,-10.3646,30.0316,1,0
+5yvt-mcye,26.3324,-8.9123,1,0
+5z66-adeh,26.5115,61.5888,1,0
+64u3-c7bh,-12.5434,-3.6137,1,0
+64xu-qc7j,-10.9112,32.9453,1,0
+6555-5uuh,-9.5011,35.811,1,0
+65fr-66s6,-12.8533,-38.2106,1,0
+65xu-w8px,19.4162,-25.2224,1,0
+664h-ktxs,-1.3644,30.1697,1,0
+66ax-3ztq,21.6285,-4.3403,1,0
+679g-5858,-29.5477,-33.6358,1,0
+67p2-r285,-2.3654,-16.0917,1,0
+69m8-8khn,-29.3757,-37.9578,1,0
+6a3z-pyp8,4.2518,-4.0009,1,0
+6bid-e3ht,18.5285,70.899,1,0
+6d7m-rasa,-9.8715,-27.8619,1,0
+6g4m-3ynw,14.1797,6.2499,1,0
+6k27-tnmh,18.3361,-23.5485,1,0
+6m6z-ybit,25.0543,61.2975,1,0
+6m7y-ctvj,-15.545,33.5533,1,0
+6n9r-ddf8,-14.3023,-25.2097,1,0
+6qc2-syqq,8.4659,46.2731,1,0
+6qu6-h2ec,2.6876,-39.5434,1,0
+6uj6-nh4b,11.9313,35.6992,1,0
+6vjs-shqe,-19.8013,-30.2086,1,0
+6w3s-58pv,-7.4259,-34.5614,1,0
+6waz-yxqq,-25.9001,-27.3449,1,0
+6wn2-bja6,-6.6986,53.2393,1,0
+6x5f-8hj7,-1.9393,-51.4264,1,0
+6yts-9msi,18.1905,43.0782,1,0
+6znb-seas,-3.0473,-15.941,1,0
+72aw-fq6m,22.7272,14.928,1,0
+72ee-mmkx,-23.5321,-27.3616,1,0
+72ps-hf86,8.4089,59.34,1,0
+73rt-tykm,9.8669,52.4846,1,0
+73t2-bpdf,25.4944,67.0942,1,0
+73zp-zcvj,22.854,-9.3189,1,0
+74ya-sziq,-13.1853,30.7,1,0
+774r-kpz5,-12.1408,-23.7316,1,0
+77dh-qrp7,18.4819,-18.5973,1,0
+77sf-j5rj,-32.2118,-0.5183,1,0
+786g-hnjp,21.894,55.5475,1,0
+78hg-w763,-12.6472,-23.3595,1,0
+78z2-9em9,4.8221,-40.0038,1,0
+79xw-wvss,26.3161,52.9778,1,0
+7a6m-7deb,21.3202,0.6911,1,0
+7adr-xhnb,26.602,52.1141,1,0
+7afh-aawr,-21.47,-2.8404,1,0
+7cw3-3qkf,11.4072,37.0965,1,0
+7ds8-hpvz,-7.8449,-56.0754,1,0
+7f8n-igfx,25.0327,-9.9624,1,0
+7fnd-72gr,-2.9675,6.7525,1,0
+7fus-qa4r,11.856,-4.1869,1,0
+7gkt-aapc,16.0262,45.5847,1,0
+7hsn-idqi,-10.7895,-1.8612,1,0
+7hxc-brkp,-17.6178,37.0512,1,0
+7hy9-wuyj,5.7435,-30.6155,1,0
+7igu-afjd,10.4387,0.8039,1,0
+7kbz-6yjb,-6.2621,28.2923,1,0
+7kfn-e73s,11.1828,34.217,1,0
+7kmt-35ac,-5.2695,-11.4116,1,0
+7kub-7ex9,10.1539,33.2989,1,0
+7mku-wcix,-2.7634,49.6662,1,0
+7pbf-8kc8,-13.5735,32.636,1,0
+7ph4-x5hn,9.6766,52.5644,1,0
+7pud-yipg,13.5495,62.5084,1,0
+7r3v-fetr,0.0717,-55.6895,1,0
+7rbe-gjza,17.6991,60.7482,1,0
+7uug-gfgx,-10.3349,32.1278,1,0
+7wiq-4rgy,-2.7892,-24.1221,1,0
+7y7e-qpey,8.4424,60.6659,1,0
+7yt8-7467,-16.3788,-9.573,1,0
+7z34-mv3d,6.0813,-47.8147,1,0
+7zht-i9ve,-24.2955,8.0955,1,0
+83c8-y9mz,0.3354,10.7521,1,0
+863d-s5ie,21.0871,60.5505,1,0
+87ez-behn,17.9361,65.286,1,0
+87u8-3yfv,23.5097,15.8201,1,0
+88nh-4th9,11.8767,-24.1793,1,0
+89gr-fhqe,13.9861,62.3502,1,0
+89iu-2ewr,-20.3137,-16.3919,1,0
+8aai-4yk5,12.858,43.6125,1,0
+8ag7-vcb5,18.1623,55.3666,1,0
+8bcu-vx9n,-6.0463,-21.3971,1,0
+8bgu-n3fh,31.7341,67.4312,1,0
+8e7n-6xm5,-13.9941,-16.2336,1,0
+8im9-aev7,29.1772,59.0098,1,0
+8j4x-ant3,-1.2587,44.0185,1,0
+8pdx-hfxi,-10.4423,9.5833,1,0
+8qxf-dkny,4.0682,-38.7737,1,0
+8r47-e8yy,-4.2948,60.0081,1,0
+8r95-rjy4,26.6781,-18.7573,1,0
+8svr-ivxz,-19.469,-14.9717,1,0
+8t7s-6vwq,-4.374,-36.5318,1,0
+8uk9-uk6d,-5.1359,29.0609,1,0
+8w7c-i8cm,3.8137,7.1889,1,0
+8zxj-vxqb,-12.8862,-20.8902,1,0
+92if-fvj8,16.5199,64.8241,1,0
+9325-erna,2.9296,-42.3408,1,0
+9352-imp8,-6.6767,43.6415,1,0
+93u3-ve3p,-10.4678,30.2145,1,0
+996c-239n,-13.8749,-32.9319,1,0
+9amg-7r7p,-6.2874,-29.0904,1,0
+9aqv-tm5z,16.9583,42.1425,1,0
+9bgf-w2by,14.3862,47.9698,1,0
+9fpc-msyy,22.1809,63.6617,1,0
+9gsd-hs4p,11.9989,33.5095,1,0
+9j6k-uzig,26.0222,-13.3344,1,0
+9j8t-zm52,-3.1423,-21.3293,1,0
+9jbh-cd9c,2.817,-21.3178,1,0
+9n8w-iwxg,0.6679,47.1792,1,0
+9nqb-w48x,-17.0888,-18.8734,1,0
+9q8e-brde,6.0328,-6.5346,1,0
+9r7c-qftq,13.4473,46.8493,1,0
+9rqj-xqy4,0.6979,58.6559,1,0
+9tyx-zfd4,-12.5698,-23.8114,1,0
+9u4w-mrqv,6.2429,53.617,1,0
+9unw-vz23,21.736,56.4811,1,0
+9wtw-cyd3,12.2061,-9.2285,1,0
+9ydy-za4q,9.5353,35.6072,1,0
+9zcs-g9vh,-11.1516,-28.5337,1,0
+9zfy-62bn,-4.3853,56.5731,1,0
+9zjr-97nw,-31.6004,-0.699,1,0
+Census|# census - dwelling unit by city resource access (citywide),-8.3479,-60.4963,1,0
+Census|# census - dwelling unit by city resource access (ward),-8.3138,-60.2774,1,0
+Census|# census - dwelling unit by language (citywide),-7.6719,-59.2999,1,0
+Census|# census - dwelling unit by language (ward),-7.7102,-59.0651,1,0
+Census|# census - dwelling unit by ownership (citywide),-6.5088,-60.6717,1,0
+Census|# census - dwelling unit by ownership (neighbourhood),-4.4223,-51.8671,1,0
+Census|# census - dwelling unit by ownership (ward),-6.6836,-60.6293,1,0
+Census|# census - dwelling unit by structure type (citywide),-6.0922,-59.3845,1,0
+Census|# census - dwelling unit by structure type (neighbourhood),-8.0941,-49.6409,1,0
+Census|# census - dwelling unit by structure type (ward),-6.633,-58.6886,1,0
+Census|# census - dwelling unit by structure type and occupancy (citywide),-10.218,-57.303,1,0
+Census|# census - dwelling unit by structure type and occupancy (neighbourhood),-9.9053,-50.6739,1,0
+Census|# census - dwelling unit by structure type and occupancy (ward),-9.8208,-57.4733,1,0
+Census|# census - dwelling unit by structure type and ownership (citywide),-5.4105,-54.1154,1,0
+Census|# census - dwelling unit by structure type and ownership (neighbourhood),-3.9468,-51.7691,1,0
+Census|# census - dwelling unit by structure type and ownership (ward),-5.4486,-53.631,1,0
+Census|# census - dwelling unit status (citywide),-10.168,-60.8132,1,0
+Census|# census - dwelling unit status (neighbourhood),-10.1022,-50.934,1,0
+Census|# census - dwelling unit status (neighbourhood/ward),-10.8238,-58.757,1,0
+Census|# census - dwelling unit status (ward),-10.595,-60.0885,1,0
+Census|# census - population by age range (neighbourhood/ward),-8.5394,-64.6478,1,0
+Census|# census - population by citizenship (citywide),-4.257,-61.0312,1,0
+Census|# census - population by citizenship (neighbourhood),-10.3749,-51.9478,1,0
+Census|# census - population by citizenship (ward),-4.2042,-60.9931,1,0
+Census|# census - population by employment status (citywide),-2.9707,-62.0457,1,0
+Census|# census - population by employment status (neighbourhood),-11.6496,-54.311,1,0
+Census|# census - population by employment status (ward),-2.9871,-61.9663,1,0
+Census|# census - population by length of residence (citywide),-2.7208,-59.5394,1,0
+Census|# census - population by length of residence (neighbourhood),-6.1176,-51.3779,1,0
+Census|# census - population by length of residence (ward),-2.7889,-60.0694,1,0
+Census|# census - population by marital status (citywide),-2.1047,-63.4039,1,0
+Census|# census - population by marital status (neighbourhood),-8.2934,-51.6194,1,0
+Census|# census - population by marital status (ward),-2.148,-63.2868,1,0
+Census|# census - population by mode of transportation (citywide),-1.0029,-61.0716,1,0
+Census|# census - population by mode of transportation (neighbourhood),-10.1289,-53.3332,1,0
+Census|# census - population by mode of transportation (ward),-1.0788,-61.0196,1,0
+Census|# census - population by ownership and length of residence (citywide),-2.4899,-54.9198,1,0
+Census|# census - population by ownership and length of residence (neighbourhood),-3.2009,-52.8678,1,0
+Census|# census - population by ownership and length of residence (ward),-2.9635,-54.5174,1,0
+Census|# census - population by school residency (citywide),-5.1798,-62.4302,1,0
+Census|# census - population by school residency (neighbourhood),-9.3466,-52.3355,1,0
+Census|# census - population by school residency (ward),-5.1022,-62.3224,1,0
+Census|# census - population by single year of age and gender (citywide),0.5865,-56.0942,1,0
+Census|# census - population by single year of age and gender (neighbourhood),0.1271,-54.3404,1,0
+Census|# census - population by single year of age and gender (ward),0.3023,-56.1856,1,0
+Census|# census - population by structure type (citywide),-4.3957,-58.8856,1,0
+Census|# census - population by structure type (neighbourhood),-8.5996,-49.3784,1,0
+Census|# census - population by structure type (ward),-4.3587,-58.744,1,0
+Census|# census - population by structure type and length of residence (citywide),-2.7968,-55.9348,1,0
+Census|# census - population by structure type and length of residence (ward),-3.4254,-56.1536,1,0
+Census|# census - previous residence if less than one year (citywide),-4.1219,-63.8823,1,0
+Census|# census - previous residence if less than one year (neighbourhood),-12.1362,-52.3816,1,0
+Census|# census - previous residence if less than one year (ward),-4.0793,-63.7104,1,0
+Census|# federal census: age and gender,2.5035,-38.5836,1,0
+Census|# federal census: average and median age,3.4052,-40.0741,1,0
+Census|# federal census: citizenship,2.0023,-40.2621,1,0
+Census|# federal census: edmonton boundaries,-11.8247,-40.0598,1,0
+Census|# federal census: population,5.2811,-38.5896,1,0
+Census|# federal census: visible minorities,2.9015,-40.7853,1,0
+City Administration|# - # council and committee meetings - agenda items and attachments,-24.9205,8.8273,1,0
+City Administration|# edmonton election - election day voting stations,-22.5183,-39.9866,1,0
+City Administration|# edmonton election - official results,-27.8426,-39.5746,1,0
+City Administration|# edmonton election - voting subdivision boundaries,-22.7504,-38.9588,1,0
+City Administration|# monthly km's driven by asset class and department,21.6073,-19.8975,1,0
+City Administration|# official election results (by voting station),-26.6434,-38.2329,1,0
+City Administration|# requests (#),16.0131,-27.1302,1,0
+City Administration|#-# council and committee meetings - agenda items,-23.8215,7.3356,1,0
+City Administration|#-# council and committee meetings - attachments & documents,-22.5404,6.9482,1,0
+City Administration|#-# council and committee meetings - attendance,-23.2376,6.9191,1,0
+City Administration|#-# council and committee meetings - meeting details,-23.6136,6.548,1,0
+City Administration|#-# council and committee meetings - motions,-23.2516,7.9351,1,0
+City Administration|#-# council and committee meetings - voting record,-22.6861,7.7541,1,0
+City Administration|#-# council and committee meetings - voting record with motion details,-22.5321,8.7376,1,0
+Community Services|community drop-in program - summer #,-11.674,-6.7177,1,0
+Community Services|community drop-in program - winter #/#,-11.6564,-6.6863,1,0
+Elected Officials|# edmonton election: results,-28.8443,-37.97,1,0
+Elected Officials|# edmonton general election | register of candidates,-26.9398,-34.0863,1,0
+Elected Officials|council member gift registry for #-# council term,17.3575,-9.6136,1,0
+Elected Officials|councillors' common budget meeting expenses for #-# council term,6.3325,-4.3749,1,0
+Elected Officials|councillors' common travel and conference expenses for #-# council term,4.5732,-3.7488,1,0
+Elected Officials|councillors' ward expenses for #-# council term,4.6599,-6.1995,1,0
+Environmental Services|# graffiti audit,12.0646,-31.6607,1,0
+Environmental Services|#-# graffiti audit,12.0599,-31.643,1,0
+Environmental Services|front yards in bloom nominations (# - #),-0.2063,-31.9141,1,0
+Externally Sourced Datasets|average monthly residential water consumption by city block area #,-29.3418,-15.8113,1,0
+Externally Sourced Datasets|average monthly residential water consumption by neighbourhood #,-29.5914,-16.2948,1,0
+Externally Sourced Datasets|corporate boundary,-28.1816,-10.0309,1,0
+Externally Sourced Datasets|green,-26.6375,-9.7322,1,0
+Externally Sourced Datasets|orange,-26.7227,-10.0846,1,0
+Externally Sourced Datasets|red,-26.8671,-9.462,1,0
+Pesticide|mosquito application by backpack (#),9.8904,1.5095,1,0
+Pesticide|mosquito application by helicopter (#),11.0345,1.7717,1,0
+Pesticide|mosquito application by motor vehicle (#),11.2187,2.1588,1,0
+Surveys|# call centre satisfaction survey - #,19.8932,-25.4471,1,0
+Surveys|# climate perception survey,12.9367,24.5914,1,0
+Surveys|# climate perception survey codebook,14.0834,24.6161,1,0
+Surveys|digital engagement - edmonton insight community,4.1034,58.295,1,0
+Surveys|digital signs - edmonton insight community,-13.1882,38.8654,1,0
+Surveys|downtown pedways - edmonton insight community,-3.5581,33.1896,1,0
+Surveys|edmonton service centre - edmonton insight community,-2.5783,54.41,1,0
+Surveys|food council # - edmonton insight community,1.0529,50.5056,1,0
+Surveys|herbicide use - edmonton insight community,-8.1886,57.4961,1,0
+Surveys|open data - edmonton insight community,-13.0695,38.3404,1,0
+Surveys|parking - edmonton insight community,10.0344,49.8797,1,0
+Surveys|red bull crashed ice - edmonton insight community,-5.1746,28.608,1,0
+Surveys|reuse centre - edmonton insight community,-16.3958,30.7556,1,0
+Surveys|secondary suites - edmonton insight community,-4.6239,60.2095,1,0
+Surveys|transit strategy - edmonton insight community,6.466,51.4394,1,0
+Surveys|transportation safety - edmonton insight community,3.6032,51.5767,1,0
+Surveys|vehicle for hire - edmonton insight community,-8.7284,36.4678,1,0
+Thematic Features|orthophoto repository #,-16.0375,7.8006,1,0
+Vehicle Speed|speed check sign - dfs#,-3.251,1.2069,1,0
+Vehicle Speed|speed survey data - #,-3.8812,1.2816,1,0
+a242-xmyu,11.5633,34.439,1,0
+a2gk-w66t,3.9672,55.6155,1,0
+a5q9-ifpg,-4.6653,1.3877,1,0
+a62q-eaea,-17.6302,-25.6998,1,0
+a8mc-zc8f,13.5361,34.3451,1,0
+acaa-ax39,-17.2828,-23.9383,1,0
+adac-jn3y,4.3319,-4.7505,1,0
+aeh5-7w5b,-17.6514,-13.1984,1,0
+ajbf-vqse,21.437,63.9198,1,0
+ajfm-zff7,-0.6782,29.8291,1,0
+akuj-yrqt,-10.5659,-63.5032,1,0
+ankm-bghn,-0.3484,46.9287,1,0
+aq5q-em8z,-0.7082,11.296,1,0
+avbh-ga6n,-21.003,-19.9155,1,0
+avu6-pknu,-9.5163,-9.2854,1,0
+b2mc-juk3,-2.1875,-20.7437,1,0
+b3nk-u69w,3.4968,62.0436,1,0
+b4er-5rp2,-16.716,-37.2539,1,0
+b4y7-zhnz,-13.7793,-12.1592,1,0
+b55n-y2um,-10.9782,32.9463,1,0
+b58q-nxjr,1.3797,-0.6002,1,0
+b5bi-3jxp,-13.6733,-22.8055,1,0
+b6nt-tzxb,16.4423,43.3397,1,0
+b75n-4qt9,-2.561,-19.673,1,0
+b9fy-cbqs,25.2707,56.5,1,0
+bc4e-qgzb,-18.4333,-14.6837,1,0
+bda9-qc3b,25.5474,61.5478,1,0
+bh8y-pn5j,-25.1111,-27.5378,1,0
+bhgv-hhwg,19.2146,-20.1981,1,0
+bnfb-vu2t,0.3621,-31.3708,1,0
+bpbm-4qw3,4.0658,-11.755,1,0
+bqmh-j34s,5.9273,-32.3076,1,0
+bqy8-r3up,-0.9364,63.6207,1,0
+brx6-rwhf,-31.8966,0.2269,1,0
+bsfu-a7sm,-15.566,-1.6956,1,0
+bubm-z6xm,-1.9834,26.6385,1,0
+buc9-mag8,-18.7194,-4.417,1,0
+bue5-wq6i,17.9409,44.0421,1,0
+bvyx-xb2e,8.5047,-11.9758,1,0
+bxdz-b9rh,16.796,41.2403,1,0
+bytm-zrnd,0.0417,-5.4592,1,0
+c2px-vbti,1.6453,-14.8824,1,0
+c2wd-nyfn,-8.4215,-36.8103,1,0
+c56a-89d5,16.2521,65.85,1,0
+c7n3-kp3s,-1.2316,-24.3112,1,0
+c9za-jsv8,-12.2946,34.9433,1,0
+caj2-ncd3,21.69,23.2489,1,0
+cbwx-icpx,18.6359,47.0886,1,0
+ccp5-inyd,-9.858,-63.8018,1,0
+cden-wfsu,-20.2491,-17.3469,1,0
+cdsz-i2q3,3.4985,-38.4096,1,0
+ceg3-ihxx,-1.4505,29.32,1,0
+cfkr-dw9y,20.3785,41.057,1,0
+cfy9-8st7,12.2606,32.7841,1,0
+cgmp-2r9j,6.4608,56.3971,1,0
+cjcn-85t7,31.4106,65.893,1,0
+cjdb-i8t4,19.825,-19.0369,1,0
+cjvj-bxmi,-14.2683,36.1217,1,0
+ckbu-rpey,9.1817,60.0096,1,0
+ckn3-e593,12.9057,43.6199,1,0
+cnsu-iagr,-9.5207,4.0094,1,0
+csnk-gpg7,0.922,-26.074,1,0
+ct88-r8tk,-15.234,-22.656,1,0
+ctwr-tvrd,24.5794,-10.3226,1,0
+cz83-vamx,-6.3858,53.1263,1,0
+czvu-e6gx,-26.1207,-43.4012,1,0
+d2m8-w3wp,12.0133,25.4096,1,0
+d2xp-ctch,-6.4082,-54.082,1,0
+d43f-8ikp,20.7309,1.129,1,0
+d577-xky7,25.7763,-10.13,1,0
+d7pj-rist,-14.2603,-37.0609,1,0
+d7qe-wy5s,-11.9153,-28.7075,1,0
+da9s-v9j8,9.3283,-15.7317,1,0
+daep-2azp,7.8336,47.6874,1,0
+dcab-3vmr,32.8227,66.2918,1,0
+de49-7vvw,-30.1387,-15.8543,1,0
+dep6-aymg,1.5551,-31.3129,1,0
+dg7f-ubac,13.664,-2.4073,1,0
+dhek-mfcx,-15.0345,-37.4434,1,0
+dj78-t8ab,-25.106,-24.6584,1,0
+dkk9-cj3x,-18.9864,-31.0911,1,0
+dkuv-2zh9,-13.4027,-13.8182,1,0
+dm3i-bp8w,-12.2513,-23.1706,1,0
+dmtq-6b5q,-7.5542,-64.1076,1,0
+dnbn-a9ny,5.9634,46.2094,1,0
+dnii-845h,4.3415,61.7614,1,0
+dptt-n7dz,21.8005,52.262,1,0
+dtuf-twc2,-20.2435,-22.7792,1,0
+dw7e-u9iy,-5.3555,29.664,1,0
+dyun-qy9p,-3.2543,31.9371,1,0
+dyv5-emg9,-8.8908,35.2034,1,0
+e55r-fvrq,7.4664,48.3508,1,0
+e6mn-r36x,18.4046,58.2419,1,0
+e7aq-scxv,-13.6026,-12.0339,1,0
+e8hk-t7j2,1.3059,55.7129,1,0
+e8q6-8tts,-5.8773,-2.1587,1,0
+e9pa-2a2d,6.4936,52.6907,1,0
+e9qt-cc3j,-1.2243,-9.8522,1,0
+eazf-zhey,11.4296,-14.7752,1,0
+ebg5-nbub,6.9854,47.1176,1,0
+ec45-6idm,20.2152,6.0588,1,0
+eecg-fc54,-5.9979,-29.0774,1,0
+ehbr-emhe,2.1046,-20.5158,1,0
+eijd-vr5v,21.3273,70.0989,1,0
+ek45-xtjs,4.0852,-27.6068,1,0
+em4r-g6b2,-21.8188,-9.8788,1,0
+enhq-4d6m,22.5501,52.0346,1,0
+enuy-rdsh,2.8162,-37.5309,1,0
+epn5-syv6,-9.5511,32.7452,1,0
+epqc-y5cq,-3.2432,5.9635,1,0
+er62-kay4,12.9852,-11.1843,1,0
+et28-tz8p,0.6306,12.1141,1,0
+etyh-hnr8,-11.6949,-50.277,1,0
+eu32-pfnf,-18.7094,36.9856,1,0
+eupd-243p,-22.4228,-40.3334,1,0
+exgw-i3qt,8.3119,59.403,1,0
+f2ri-59cx,21.569,22.4107,1,0
+f2sy-bth7,25.4712,-11.1006,1,0
+f6w2-hzex,2.4121,-21.6282,1,0
+f7ax-babe,5.0793,52.6497,1,0
+f7kx-redx,17.8203,5.9208,1,0
+f7ms-98xd,-6.0823,-56.4239,1,0
+f9kp-b6mh,7.7855,60.2022,1,0
+fcbe-wvcw,17.4402,54.1218,1,0
+fcnj-zhhx,-9.1855,-22.2163,1,0
+fcvm-p6fa,-7.81,-52.0394,1,0
+fff9-4364,20.7832,56.345,1,0
+fgt7-gcsa,14.9654,58.4753,1,0
+fguc-rs4p,20.2806,23.0696,1,0
+fhc9-kbwp,-32.2235,-25.6238,1,1
+fhxi-cnhe,-11.6413,-11.1905,1,0
+fixa-tstc,-3.0456,-15.775,1,0
+fjxn-dkpg,-24.9315,-19.8526,1,0
+fkk9-8ysd,-2.7052,32.588,1,0
+fm4j-2cvh,12.2105,-9.1806,1,0
+fqtw-q669,18.3855,58.2448,1,0
+fvac-m6qj,-17.4936,34.9344,1,0
+fw8s-c5qn,-13.1273,-8.9324,1,0
+g8qh-evsn,16.945,44.5998,1,0
+gajw-anue,-16.5304,-14.3657,1,0
+gc4g-ct3z,-13.8514,-32.9094,1,0
+gdd9-eqv9,-17.5047,-22.0276,1,0
+gdrb-rdf9,21.6106,51.6312,1,0
+gds5-6aiq,23.2346,15.2324,1,0
+gdxz-73eq,17.2198,-20.2559,1,0
+gfxq-u8uu,3.1388,-21.5243,1,0
+gg6p-rhvt,-28.3062,-39.7228,1,0
+ggxn-h62d,-14.4748,-4.5716,1,0
+gi6b-bgqa,4.5301,-37.3849,1,0
+gjh9-s9js,10.9089,37.1961,1,0
+gjyw-i9ed,-0.4747,63.5376,1,0
+gkc9-wx88,-13.4886,0.9986,1,0
+gm9t-5epd,-15.3414,-29.4622,1,0
+gnse-cass,7.0925,-24.0792,1,0
+gnzw-67i5,-7.3003,-36.6748,1,0
+gpxt-s37s,-24.5048,-27.5943,1,0
+greh-g7ac,24.4761,-11.5325,1,0
+gt7b-e2gr,-12.2574,34.5874,1,0
+gtwt-h5dq,-28.8875,-16.5408,1,0
+gxqm-z6fa,21.8657,4.1574,1,0
+gywn-ipg9,13.2143,53.4168,1,0
+gz6i-p7fd,2.881,51.2624,1,0
+h26g-8g9s,-30.3583,-33.8934,1,0
+h2v4-zkmj,-2.815,1.3462,1,0
+h57v-7k29,-10.1922,35.2176,1,0
+h5ce-uubp,-15.6345,-14.3371,1,0
+h7iv-tgcw,-9.5515,-54.3454,1,0
+h8fx-xnfi,-2.4417,-52.8098,1,0
+h9pg-n8ch,15.4601,57.6989,1,0
+h9v5-2eis,-26.366,-38.7351,1,0
+ha9k-suun,4.0076,58.8582,1,0
+hava-trgp,18.8569,70.6715,1,0
+hc9x-fhuk,-3.6044,-54.7317,1,0
+hda9-ip2g,-12.5421,-52.6764,1,0
+hgi9-vc8z,-14.2945,35.4574,1,0
+hh2b-bzbs,6.0254,-7.4687,1,0
+hk4t-ptjq,-6.6264,-15.0909,1,0
+hmjd-c6j9,11.0424,35.7741,1,0
+hn3q-7dbn,-20.5004,-9.4692,1,0
+hnhf-yaps,26.329,-11.7341,1,0
+hp5q-huhx,-3.5049,49.6006,1,0
+hrtk-3bd3,20.6298,63.0179,1,0
+ht5d-5ffh,-10.1662,36.5373,1,0
+htu3-4pz3,-1.7213,-51.4384,1,0
+hubv-5ych,-0.2982,52.8489,1,0
+hwzg-tegs,6.7921,-47.9147,1,0
+hx79-22u9,-1.6399,25.3554,1,0
+hygp-5fnr,-17.8595,-8.0618,1,0
+i2x2-wadk,20.8712,23.4974,1,0
+i4kt-z6xs,8.9612,-19.4031,1,0
+i4z4-cnw9,-11.6221,-29.5092,1,0
+i88k-yen7,-11.6043,-54.9488,1,0
+i8hp-by3t,-0.9287,63.6117,1,0
+i9ug-azra,10.3352,-37.051,1,0
+ib2b-3mi4,13.3918,-40.5023,1,0
+ibcg-evfy,-16.0483,7.7859,1,0
+ic4e-u36j,10.9368,34.4117,1,0
+iede-xavk,13.7657,11.7182,1,0
+ifn7-uij5,3.9684,55.5514,1,0
+iipf-jvj6,18.2588,-23.5051,1,0
+in6f-znz2,-13.1632,33.3358,1,0
+iqit-dahn,16.8777,44.2102,1,0
+iqvm-crjz,10.1651,55.4575,1,0
+iqyj-6aur,-3.4404,50.4962,1,0
+ismg-q7xn,-14.7532,-11.4367,1,0
+isug-45sj,24.6316,-12.3589,1,0
+it89-ssnf,2.732,51.0393,1,0
+itn2-r78n,7.3749,52.6794,1,0
+ix8f-s9xp,19.3229,2.3701,1,0
+ixuc-gf7k,-31.9578,-17.5329,1,0
+j26d-4ffc,21.2329,44.7812,1,0
+javh-pjj2,5.1642,0.9876,1,0
+jc9a-whph,-16.3933,-16.0088,1,0
+jce4-4arb,15.493,-3.0487,1,0
+jdmr-bidz,-7.6119,-33.9115,1,0
+jduq-w5pj,-31.5814,0.2123,1,0
+jg5g-f25e,-29.6782,-33.3814,1,0
+jgsn-dhai,-24.4938,-31.4381,1,0
+jgt2-9u2f,-17.78,36.1452,1,0
+jgyk-6bg9,-13.09,38.002,1,0
+ji9j-u5ne,-7.3953,-48.8995,1,0
+jir4-uuhx,-11.2324,-29.8308,1,0
+jkjx-2hix,-6.8334,-55.3703,1,0
+jmcu-tz8y,18.7622,6.2494,1,0
+jn25-zspi,5.2505,-16.8059,1,0
+jpf5-5wik,5.1859,-17.0397,1,0
+jpxi-a9a5,-14.3454,-25.1993,1,0
+jqkz-za8y,-3.7265,-49.5215,1,0
+jrer-a4m4,-10.897,-30.2505,1,0
+js4g-y89z,31.3675,66.5764,1,0
+jsc3-gmwb,-12.0799,-50.0871,1,0
+jtke-vk43,-11.4614,-18.6894,1,0
+jufi-ds3w,-25.4416,-28.5351,1,0
+jv6d-khwd,-22.2055,5.1158,1,0
+jvbc-qa3n,-14.247,-4.335,1,0
+jvdw-3ymk,-2.9341,-28.2844,1,0
+jwz2-cge4,9.9749,-2.6272,1,0
+jyra-si4k,-17.2931,-19.088,1,0
+jyxa-7cgx,12.9863,-11.1866,1,0
+k4mi-dkvi,-7.8104,-6.5115,1,0
+k4tx-5k8p,-7.0948,-6.4754,1,0
+k5jv-v3dj,-3.7324,-55.5249,1,0
+k5sh-vdtn,0.8359,-30.8402,1,0
+k6pm-5rg4,17.0383,64.4125,1,0
+k7sc-fiez,-22.3812,-19.9261,1,0
+k8bn-rfq9,-5.7244,-16.2073,1,0
+k8gt-z8tr,4.3503,63.4372,1,0
+ka9t-4ux3,5.3665,-6.9831,1,0
+kag4-4vma,5.4248,-13.1038,1,0
+kaps-rk7z,-12.7603,-12.6522,1,0
+kas3-d2n8,6.9478,56.5636,1,0
+kcp7-yhes,-4.287,59.9866,1,0
+kfnf-vqbh,5.9284,53.0702,1,0
+kgbm-4fw4,18.9787,-19.7169,1,0
+khh3-pjuz,-4.5644,32.247,1,0
+kiu8-nsmp,-22.3137,-25.4115,1,0
+kj3c-98mx,-10.617,35.7244,1,0
+kja3-g7g9,-7.8167,-64.0497,1,0
+kjnb-pcme,-10.5137,-63.6036,1,0
+kksa-ixnp,2.7843,53.9061,1,0
+kme6-3pd6,-15.3124,-29.4684,1,0
+ksf2-dty2,17.2227,50.5728,1,0
+ku4w-5qhi,18.6412,70.6643,1,0
+ku6y-75cf,-13.3354,-19.1683,1,0
+kyni-rzw4,-24.6317,5.2038,1,0
+kz6v-4ubf,-16.3073,-27.2642,1,0
+m3a8-a358,15.4964,57.7286,1,0
+m48w-nzuq,22.8236,-4.5662,1,0
+m5ij-rg6i,3.5539,-37.7718,1,0
+m7zj-qu8k,-18.5256,34.8069,1,0
+m84q-ghmu,9.3323,-15.7391,1,0
+m84r-pqjs,0.3954,46.5647,1,0
+m9uq-2tf9,6.3872,13.2825,1,0
+ma6r-64y5,17.2085,43.3567,1,0
+ma8q-mjck,26.259,53.0243,1,0
+mbyc-ffgt,-3.6456,5.0203,1,0
+mc7k-wh24,-26.1058,-43.3955,1,0
+mdkr-4c27,-20.2586,-3.465,1,0
+mf6n-s5ts,-3.1434,-2.8505,1,0
+mfh8-wp42,25.1759,60.8021,1,0
+mj6j-trwv,-3.9045,31.6596,1,0
+mjva-jfq5,25.6422,56.5355,1,0
+mmqu-q3wx,25.4314,66.6457,1,0
+mmza-a4ee,-6.4275,-6.4703,1,0
+mnm5-vv72,-1.2151,55.8448,1,0
+mp5c-yhng,2.6053,53.8513,1,0
+mpy8-8ywr,0.7741,58.7159,1,0
+mrws-aqaf,-22.3073,-40.5105,1,0
+ms8m-g4v9,14.1434,11.1357,1,0
+msh9-wq9y,6.4864,-6.0784,1,0
+mssj-gszw,5.2593,6.5478,1,0
+mt3b-mcig,13.3671,52.9546,1,0
+mtj3-59sb,0.7747,59.7523,1,0
+mw34-jeq5,-14.7159,-15.3335,1,0
+mwzh-uyys,13.4501,41.8172,1,0
+my5s-s4eh,-16.8714,-14.0326,1,0
+n3qd-yamd,-7.3423,-10.6128,1,0
+n3yp-22sq,21.5347,69.9086,1,0
+n4h6-5czr,15.1976,47.6409,1,0
+n4yc-bxbe,14.0856,63.0519,1,0
+n6cj-24tp,6.3364,13.2815,1,0
+n6v5-df88,23.1888,-15.9745,1,0
+n7qw-rn76,4.8366,-40.9424,1,0
+nava-9e3k,21.3085,45.421,1,0
+ndtw-vdfy,-22.123,-27.6227,1,0
+neqg-sgq6,12.0445,-21.4817,1,1
+neti-4pt8,6.2828,-47.8465,1,0
+nh7k-vw78,-17.0144,36.4094,1,0
+nhbh-yj57,22.4198,51.4134,1,0
+ni6e-cvyq,4.2527,-11.5398,1,0
+nk6t-8jsz,1.5486,-19.563,1,0
+nkiy-28tz,-27.4674,-9.9525,1,0
+nmn5-5yzc,17.6136,-33.5052,1,0
+nr35-h9xv,-19.5124,-3.591,1,0
+ntna-rkd8,17.6353,55.0467,1,0
+nw96-tdgd,11.3373,-24.4439,1,0
+nxnb-4un8,-28.5998,-34.1747,1,0
+nybk-nesz,10.0642,7.7386,1,0
+nydb-6rce,-16.6001,-37.233,1,0
+nyfn-ekkx,-6.8811,43.0452,1,0
+nz3t-vyg3,-16.1868,-8.3558,1,0
+nzgq-murb,-18.4985,36.0574,1,0
+nzvx-6q5z,-6.0594,-49.2437,1,0
+p2tt-8mv9,15.1414,-21.6733,1,0
+p5gj-tysf,10.335,-37.0511,1,0
+p6bh-j9gn,21.9768,70.4141,1,0
+p6uk-hk2w,3.7045,7.4142,1,0
+p6vh-uycj,13.0829,63.2195,1,0
+p9hs-nq9q,6.7902,-7.0503,1,0
+pdmi-3qjb,11.8379,-16.9723,1,0
+pftn-eqhn,4.5852,-18.5782,1,0
+phzp-tmba,13.1229,68.6625,1,0
+pmj3-tdmq,-3.6188,5.5662,1,0
+pnj7-y392,-12.5471,30.5069,1,0
+psqu-m8ki,-20.0057,-19.534,1,0
+pwej-zwwc,-2.4772,50.3845,1,0
+pwis-wc4c,24.6655,16.2464,1,0
+pwzf-sjj2,-14.4845,-37.6604,1,0
+px79-vegt,-7.4904,-10.7489,1,0
+pxin-eggp,4.4384,58.4493,1,0
+py7x-4d39,-7.2352,-2.1362,1,0
+pzmr-h7ha,5.661,-33.8112,1,0
+pzqj-7c3v,9.9965,55.876,1,0
+q2nx-cz3n,9.1588,7.2708,1,0
+q2sn-xztr,-1.7494,-47.1331,1,0
+q33t-23hf,-1.7841,28.7607,1,0
+q5ec-hjqk,-9.7192,34.8199,1,0
+q683-6mqe,-4.7823,-11.3409,1,0
+q6c9-i6nd,-28.538,-16.0825,1,0
+q6ci-4zv3,15.1906,57.2052,1,0
+q7d6-ambg,-18.7592,-31.2847,1,0
+q7ua-agfg,15.9383,-27.1244,1,0
+q8e4-6g4e,13.4055,-40.4675,1,0
+q97k-nxva,20.9542,21.9599,1,0
+qdgm-hex6,5.015,-17.8146,1,0
+qgep-x5hx,16.6959,50.0661,1,0
+qgwa-crci,0.6292,-13.942,1,0
+qhi4-bdpu,-2.6404,-28.4558,1,0
+qi6a-xuwt,-18.3925,-31.1672,1,0
+qjsj-x2mi,-0.7545,28.9051,1,0
+qmrk-42wy,-22.8396,-19.8853,1,0
+qnfr-227f,14.3535,57.2023,1,0
+qprk-qd35,5.1267,-5.6031,1,0
+qpsa-ivnn,-24.4283,-28.2362,1,0
+qq8s-xvpf,-16.6488,31.554,1,0
+qqvh-dp5m,-17.5628,-25.1676,1,0
+quxe-p3f6,12.3439,36.0197,1,0
+qvzm-pw89,-26.0131,-38.495,1,0
+qwy2-h3ny,27.4188,52.0697,1,0
+qycq-4ckj,11.4044,-14.7684,1,0
+qytp-zt97,0.337,5.4095,1,0
+r53s-3xgt,0.0946,5.3841,1,0
+r6wa-aza4,25.4196,56.601,1,0
+r7d6-pwrz,0.1664,53.2745,1,0
+r7s9-vh96,25.2244,61.9187,1,0
+r86v-sg5u,-24.1304,-38.3491,1,0
+r8it-8s85,-10.8461,25.0846,1,0
+r993-376i,11.8771,-17.0291,1,0
+r9z6-7mh8,8.666,44.901,1,0
+rccx-sn8f,19.7241,-19.6069,1,0
+re9b-h8hz,-12.7666,33.1723,1,0
+reid-48b5,7.9789,47.7276,1,0
+rh82-ntt9,15.6455,-3.1114,1,0
+riyh-3unx,-4.4723,29.3661,1,0
+rpjw-4jft,26.6755,-18.7546,1,0
+rqpa-wubm,13.2118,-5.8459,1,0
+rrjc-ssaw,19.4805,2.6722,1,0
+rt93-hk37,0.074,47.5431,1,0
+rter-xgyu,-4.8554,-6.9824,1,0
+rutt-y5cv,-5.9567,-53.4581,1,0
+rvms-aczu,21.842,60.2685,1,0
+rw8s-vqrs,2.9357,-42.3295,1,0
+rx5y-e7fh,0.9563,-25.8074,1,0
+rxke-mcvd,-20.0174,-22.644,1,0
+rxtp-f9ii,13.2851,53.2238,1,0
+rzdi-zv3f,9.9965,49.9241,1,0
+rzhs-dea8,-18.707,-5.5804,1,0
+rznn-f3xp,-6.8084,52.6661,1,0
+s2gr-ynai,-6.9984,14.1982,1,0
+s334-y3ah,12.0658,3.0886,1,0
+s3zk-hnec,-13.0488,29.7322,1,0
+s4ws-tdws,13.5603,-40.2212,1,0
+s5px-58fj,-22.4862,4.7076,1,0
+s682-uxi2,-8.9966,-13.2826,1,0
+sb6r-ef8u,14.0985,61.9689,1,0
+sezz-dkmz,20.9543,22.7421,1,0
+sfbg-2zbw,17.3627,-9.6287,1,0
+sfwk-p9kr,18.477,-18.7405,1,0
+shmq-hc3f,-19.2544,-19.3239,1,0
+siae-h3wc,-4.3499,-55.4189,1,0
+sigy-njge,22.1779,44.533,1,0
+sjbw-xvdm,20.8719,59.8147,1,0
+sjc8-n6ki,16.184,48.7424,1,0
+sjme-7sai,17.5609,64.642,1,0
+snws-u3zx,5.1748,0.9953,1,0
+sqn3-6cp5,-8.2668,-53.5295,1,0
+squ4-6i2m,-26.7847,-15.7832,1,0
+stt5-pzaa,-5.7328,-18.0019,1,0
+svsw-2ub7,-5.7533,-17.6491,1,0
+t2dn-x2z2,15.9675,-19.431,1,0
+t3h9-hcx4,4.8364,58.8083,1,0
+t4ft-guz9,-18.8187,-5.6078,1,0
+t5jm-9scn,8.5419,-28.7869,1,0
+t6t7-p39g,28.9679,58.9022,1,0
+t6uf-8aus,17.8856,55.0279,1,0
+tarx-cg5m,6.1361,13.2532,1,0
+tbsn-ir7p,18.1785,1.6708,1,0
+tbsz-v2rj,-7.2193,53.2204,1,0
+td5d-74xf,29.4138,59.0513,1,0
+tdhd-tsk6,-7.2294,-26.0055,1,0
+te2a-bfia,-20.0097,-9.1877,1,0
+tezb-wttq,-10.846,25.0807,1,0
+tgnj-cw2t,10.0564,35.4623,1,0
+tgzq-jumt,20.7384,1.1383,1,0
+timd-rmce,-6.6395,43.2474,1,0
+tj3h-cjsf,10.4485,0.82,1,0
+tnqb-twnn,-28.9649,-22.2881,1,0
+tprj-sx3v,17.272,66.2792,1,0
+tq23-qn4m,-6.8791,-2.0387,1,0
+trz2-qkzs,4.6967,-29.0892,1,0
+ts29-w46g,32.002,66.1857,1,0
+tsq5-xp73,-11.3021,-16.4181,1,0
+ttbh-p2an,-27.9255,-22.8997,1,0
+tx7d-ikij,-15.6739,31.3284,1,0
+tzjh-fr29,-31.9327,-17.5062,1,0
+u2mw-7vq5,2.7445,-22.1072,1,0
+u2wt-gn9w,8.9581,-19.438,1,0
+u4ay-p6i8,25.943,62.4678,1,0
+u5kr-rbif,-3.2922,0.1613,1,0
+u7r4-acwa,-13.4901,1.0088,1,0
+ueci-2fjj,11.2751,23.315,1,0
+uezh-cisn,13.6903,-2.4154,1,0
+ugkd-s92m,17.6992,61.5772,1,0
+uhk5-49bk,20.2292,22.3149,1,0
+ukww-xkmj,16.6567,-27.9282,1,0
+um86-qcr7,16.4646,40.1091,1,0
+unb8-wy5n,4.2551,61.9578,1,0
+unhb-snm6,6.8987,-4.6168,1,0
+uqbc-s85r,-0.0945,-32.9698,1,0
+urc9-wdzc,-18.0199,35.4783,1,0
+us3k-6swx,-20.3213,-16.4384,1,0
+usy9-ncbp,21.1799,70.5785,1,0
+ut27-nrpn,-10.7272,-23.7421,1,0
+uvif-icw9,-12.1813,-27.2708,1,0
+uw5m-m6ti,5.8625,-39.7468,1,0
+uwts-yj6k,16.9179,3.0443,1,0
+uwuq-3zq3,-7.0032,14.1996,1,0
+uxci-4u6s,13.3191,-5.4959,1,0
+uxze-xgs2,4.8943,6.2185,1,0
+uz9h-ceya,-5.8962,-25.952,1,0
+v3sd-nzjz,-16.5049,-17.2298,1,0
+v45s-3cff,-22.5446,-38.0967,1,0
+v59u-75mc,-17.2433,-26.8846,1,0
+v5dc-4fkw,0.2149,53.3183,1,0
+v5td-9d7k,16.3617,46.611,1,0
+v6jh-u6jv,-2.3721,-20.7508,1,0
+vah2-4xwy,5.7152,-40.5773,1,0
+vb8z-jruj,-8.1901,57.4986,1,0
+vbxz-36ag,-14.5789,-8.2408,1,0
+vcef-9phr,21.5394,59.2476,1,0
+vd42-umu2,-6.4679,-36.374,1,0
+vd4b-a4iv,-5.4816,-6.7519,1,0
+vdes-kthy,0.7155,47.4576,1,0
+vfki-xv3i,-2.3844,4.632,1,0
+vfpx-jrew,-5.0428,-14.827,1,0
+vidw-9hv8,4.3887,-38.1014,1,0
+vj6q-4s3n,1.281,-16.454,1,0
+vjh2-z4yi,0.5031,-10.1316,1,0
+vk3s-q842,-21.28,-25.3563,1,0
+vq44-ni9f,16.3212,-13.4082,1,0
+vqmk-c3wc,16.6442,49.8866,1,0
+vqrq-wbxj,25.4478,66.9216,1,0
+vs5w-kusp,21.6802,65.0414,1,0
+vt6f-7n2g,-24.9993,-19.8558,1,0
+vu9d-aerh,-9.7466,-56.771,1,0
+vze2-9vk3,0.6464,0.4754,1,0
+w2gh-mefg,-10.5858,9.7551,1,0
+w7yp-px4i,15.094,3.5476,1,0
+w8d9-693d,1.6931,39.4401,1,0
+w98g-d3nf,17.49,4.7655,1,0
+wbka-w96p,32.2761,66.7492,1,0
+wbmx-6ab8,0.923,-14.2737,1,0
+wdug-yqbs,23.2874,-4.5024,1,0
+weq8-vpsc,11.8343,-21.3883,1,1
+wh44-4bkz,-4.1417,-43.7978,1,0
+wh9u-ef4x,19.3787,-17.5246,1,0
+whar-nsyh,-27.9811,-22.7781,1,0
+wj6v-epas,20.4323,-18.5399,1,0
+wjfd-w3jq,9.0873,52.5801,1,0
+wmbq-rupp,21.246,45.0887,1,0
+wrug-xwn7,5.9615,52.2261,1,0
+wvjq-skch,11.775,-24.2301,1,0
+wx5p-e8cd,7.6661,-29.6713,1,0
+wzk2-tzrk,18.4509,54.3002,1,0
+x2gc-xf9e,22.1733,15.9847,1,0
+x2x8-m84m,-6.3743,-21.0891,1,0
+x4n2-2ke2,-23.3603,-15.3305,1,0
+x4rm-mppc,9.9701,-2.5472,1,0
+x5vj-du6p,17.1309,4.5028,1,0
+x6it-tefe,-1.2083,4.9139,1,0
+x7ih-yy6m,-3.6053,29.9251,1,0
+x84x-uttq,-17.4684,-20.5547,1,0
+x9sw-zhhj,-6.0743,42.9877,1,0
+xb55-cjqu,-4.3489,56.569,1,0
+xb8m-zs67,1.4894,5.0166,1,0
+xgkv-ii9t,1.9797,-39.2909,1,0
+xgwu-c37w,11.7868,-28.1509,1,0
+xk55-7imf,3.6582,62.7471,1,0
+xkue-nf6k,17.0907,65.0696,1,0
+xkwm-exqu,13.1994,-7.8554,1,0
+xp33-efzk,-9.4074,-16.887,1,0
+xpif-aqy7,6.7181,56.4434,1,0
+xqy9-2ef3,20.977,56.196,1,0
+xu6q-xcmj,-9.3625,-39.5403,1,0
+xuet-75up,19.07,46.6814,1,0
+xw7u-7mr6,17.6172,-33.5101,1,0
+xwaa-ucvd,21.8626,4.1979,1,0
+xxgm-nnaq,-7.286,-49.1029,1,0
+xydx-f66g,-7.1771,-30.1838,1,0
+xzbw-4krt,18.4091,6.8071,1,0
+xzhy-xe8z,-8.5317,-19.7048,1,0
+y5qu-dj6t,-14.8489,-36.8575,1,0
+y795-rveq,-10.5197,10.4063,1,0
+y7pw-4xyu,-21.453,-2.8505,1,0
+y875-8ukm,-0.0001,59.2945,1,0
+y889-i2de,22.2399,52.5068,1,0
+y8e7-hrzj,0.0129,-5.4663,1,0
+y8tt-u7fx,-15.7716,31.6815,1,0
+y9rm-5xha,7.3451,-23.6502,1,0
+yd6s-vgxb,-33.7098,-7.2386,1,0
+ydv5-y4pu,7.1725,-23.968,1,0
+yepf-actv,2.9801,50.2542,1,0
+yhez-gf32,-24.9886,-26.6528,1,0
+yhgk-m88w,14.9644,47.6138,1,0
+yhsp-xsk4,20.3865,41.1254,1,0
+yiem-dcbw,24.3168,-5.166,1,0
+yjcb-se7a,-11.3357,-25.0907,1,0
+yjv9-qmni,-0.3853,-31.9749,1,0
+ykrg-bwt7,-20.4214,-14.0922,1,0
+ymck-diri,19.3841,-16.6287,1,0
+ypc6-7cu6,19.552,5.199,1,0
+ypje-j649,11.8287,-28.1581,1,0
+ypvr-5igh,-15.1914,33.4836,1,0
+yqff-55ja,-1.6431,-9.7237,1,0
+ys8j-fq59,0.5689,0.5996,1,0
+ysha-9z7a,-26.1272,-37.8472,1,0
+ytdy-rkdf,16.3146,-13.4723,1,0
+yunb-tdph,-0.5625,-24.7649,1,0
+yvag-fjzv,14.0314,58.2021,1,0
+yvst-7q4k,-1.9523,29.5709,1,0
+zmac-3mxq,-14.3691,-12.727,1,0
+zxf6-rv9a,-1.3653,-24.4017,1,0
+|# requests (#),15.7757,-26.6643,1,0
+|business improvement areas,-13.3443,-19.219,1,0
+|edmonton catholic school district ward boundaries,-24.9195,-30.7101,1,0
