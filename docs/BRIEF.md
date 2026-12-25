@@ -81,6 +81,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-24** — **The portal's category tree is saved with each Socrata snapshot (`categories.json`), and the inventory gets `category_parent` beside `category`.** … Rejected: replacing `category` with the parent; filling older snapshots from today's tree.
 - **2026-12-24** — **Expected-neighbour probe: two boxes per card, *same topic* (other data about the same thing) and *related* (different data you'd open next), each with its own headline.**
 - **2026-12-25** — **Rule for hand-checking the map (written before any map pair is labelled or any existing label is matched to a map).**
+- **2026-12-25** — **Probe outcome under the rule locked on 2026-11-27 and 2026-12-24: embeddings stay the text signal for both the same-topic and the related line.**
 
 ## Open work
 
