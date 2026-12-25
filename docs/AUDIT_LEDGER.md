@@ -17,6 +17,7 @@ top-down, fundamental decisions first.
 | Date | Target / scope | Instrument | Output | Verdict (one line) | Outstanding |
 |------|----------------|------------|--------|--------------------|-------------|
 | 2026-11-13 | Neighbour spot-check: the 2026-10-02 sample (210 pairs, 20 units) and the 65 labels, read-only. Decision audit, L0–L5. **Model: `claude-fable-5-2`, effort high** (brief suggested Fable 5.1; built on Opus 5.5) | `docs/AUDIT_spotcheck.md` | `docs/FINDINGS_spotcheck_2026-11-13.md` | L0, L1, L3 CONDITIONAL; **L2 UNSOUND for programme units** (pairs are raw top-5, drawn before sibling removal was approved); **L4 UNSOUND** (no pass mark, no margin); L5 SOUND | `TODO.md` "Spot-check audit follow-ups": unsure policy, decision rule, blind page, programme-unit redraw, sibling-removal question, expected-neighbour probe, `score` and label export |
+| 2026-12-25 | How the map places its dots: signal, t-SNE settings, seed, regions, the page's sentence (2026-12-18 snapshot). Decision audit, L0–L6. Model `claude-opus-5-6` | `project-audit` skill, no brief | `docs/FINDINGS_map_method_2026-12-25.md` | **L1 UNSOUND** (signal never decided; below embeddings on the labels); **L6 UNSOUND as worded** ("distance means similarity"); L3 SOUND; L0, L2, L4, L5 CONDITIONAL | `TODO.md` T-40: label 55 pairs, score, then switch or keep |
 
 ## Queued — briefed, not yet run
 

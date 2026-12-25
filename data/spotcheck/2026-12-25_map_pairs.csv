@@ -1,0 +1,56 @@
+pair_id,unit,unit_name,unit_id,unit_category,neighbour,neighbour_name,neighbour_id,neighbour_category
+m001,9nqb-w48x,Playgrounds,9nqb-w48x,Outdoor Recreation,shmq-hc3f,Parks Seating Structures,shmq-hc3f,Facilities and Structures
+m002,wh44-4bkz,Edmonton Business Census - Neighbourhood Aggregation,wh44-4bkz,Urban Planning & Economy,54kn-d7z9,Statistics Canada Dissemination Areas,54kn-d7z9,Geospatial Boundaries
+m003,nmn5-5yzc,Capital Projects Line Geometry,nmn5-5yzc,Transportation Infrastructure,Environmental Services|#-# graffiti audit,2012-2014 Graffiti Audit,2q9r-ang2,Environmental Services
+m004,avbh-ga6n,City Plan_Planning Districts,avbh-ga6n,Geospatial Boundaries,shmq-hc3f,Parks Seating Structures,shmq-hc3f,Facilities and Structures
+m005,9zcs-g9vh,Roadway Maintenance Areas Boundaries - Deprecated,9zcs-g9vh,,jrer-a4m4,Roadway Maintenance Area,jrer-a4m4,
+m006,nmn5-5yzc,Capital Projects Line Geometry,nmn5-5yzc,Transportation Infrastructure,k8bn-rfq9,Growth Monitoring Reports,k8bn-rfq9,Urban Planning & Economy
+m007,pmj3-tdmq,Scheduled Photo Enforcement Zone Centre Points - History,pmj3-tdmq,Transportation,6vjs-shqe,Speed Zones,6vjs-shqe,Transportation Infrastructure
+m008,gkc9-wx88,Facility/Service Notifications,gkc9-wx88,Facilities and Structures,k4mi-dkvi,River Valley - Trail Cautions and Closures,k4mi-dkvi,Community Services
+m009,33fm-nqgr,V_EPARK_MACHINES,33fm-nqgr,,5r6p-bw4i,Indoor Arenas - Ice Surfaces,5r6p-bw4i,Indoor Recreation
+m010,n3qd-yamd,Green Technology Directory,n3qd-yamd,Environmental Services,avu6-pknu,City Proclamations List,avu6-pknu,City Administration
+m011,City Administration|#-# council and committee meetings - agenda items,2025-2029 Council And Committee Meetings - Agenda Items,6gb8-cs9c,City Administration,7zht-i9ve,"Council and Committee Meetings_Meeting Details, Agenda Items, and Motions (Multiple Terms)",7zht-i9ve,City Administration
+m012,avbh-ga6n,City Plan_Planning Districts,avbh-ga6n,Geospatial Boundaries,csnk-gpg7,Developer Arterial Roads,csnk-gpg7,
+m013,nmn5-5yzc,Capital Projects Line Geometry,nmn5-5yzc,Transportation Infrastructure,Environmental Services|# graffiti audit,2010 Graffiti Audit,x7r5-d4hj,Environmental Services
+m014,w7yp-px4i,COVID-19 in Alberta: Vaccination Sites,w7yp-px4i,Externally Sourced Datasets,7a6m-7deb,Historical: COVID-19 in Alberta: Vaccine Progress,7a6m-7deb,Externally Sourced Datasets
+m015,n3qd-yamd,Green Technology Directory,n3qd-yamd,Environmental Services,2976-zu3f,Temporary Sign Locations,2976-zu3f,Urban Planning & Economy
+m016,wh44-4bkz,Edmonton Business Census - Neighbourhood Aggregation,wh44-4bkz,Urban Planning & Economy,2vrv-4krq,2016 Federal Census: Education and Income,2vrv-4krq,Census
+m017,unhb-snm6,Councillors' Common Budget Meeting Expenses for Calendar Year 2025,unhb-snm6,Elected Officials,qprk-qd35,Councillors' Ward Expenses,qprk-qd35,Elected Officials
+m018,9nqb-w48x,Playgrounds,9nqb-w48x,Outdoor Recreation,v3sd-nzjz,Dataset Quality,v3sd-nzjz,Indicators
+m019,wh44-4bkz,Edmonton Business Census - Neighbourhood Aggregation,wh44-4bkz,Urban Planning & Economy,jqkz-za8y,2016 Census - Dwelling Unit by City Resource Access (Neighbourhood/Ward),jqkz-za8y,Census
+m020,qqvh-dp5m,City of Edmonton - Corporate Boundary (current),qqvh-dp5m,Administrative,65fr-66s6,City of Edmonton - Neighbourhoods,65fr-66s6,City Administration
+m021,avbh-ga6n,City Plan_Planning Districts,avbh-ga6n,Geospatial Boundaries,yjcb-se7a,Parcel Boundaries (St. Albert),yjcb-se7a,
+m022,n3qd-yamd,Green Technology Directory,n3qd-yamd,Environmental Services,q683-6mqe,City of Edmonton - Salary Ranges by Job Title,q683-6mqe,City Administration
+m023,City Administration|#-# council and committee meetings - agenda items,2025-2029 Council And Committee Meetings - Agenda Items,6gb8-cs9c,City Administration,5qee-kms7,Council and Committee Meetings_Meeting Videos (Multiple Terms),5qee-kms7,
+m024,wh44-4bkz,Edmonton Business Census - Neighbourhood Aggregation,wh44-4bkz,Urban Planning & Economy,uw5m-m6ti,2016 Federal Census: Private Dwellings - Number of Rooms and Bedrooms,uw5m-m6ti,Census
+m025,9nqb-w48x,Playgrounds,9nqb-w48x,Outdoor Recreation,hn3q-7dbn,Major Attractions - Map View (Polygon),hn3q-7dbn,
+m026,w7yp-px4i,COVID-19 in Alberta: Vaccination Sites,w7yp-px4i,Externally Sourced Datasets,d43f-8ikp,COVID-19 in Alberta: Vaccination Progress by Zone,d43f-8ikp,Externally Sourced Datasets
+m027,gkc9-wx88,Facility/Service Notifications,gkc9-wx88,Facilities and Structures,k4tx-5k8p,Traffic Disruptions,k4tx-5k8p,Transportation
+m028,i4kt-z6xs,Requests for Data,i4kt-z6xs,City Administration,r993-376i,Open Data Budget - Capital Details (2015),r993-376i,Financial
+m029,n3qd-yamd,Green Technology Directory,n3qd-yamd,Environmental Services,xzhy-xe8z,Public Charging Stations for Electric Vehicles,xzhy-xe8z,Environmental Services
+m030,w7yp-px4i,COVID-19 in Alberta: Vaccination Sites,w7yp-px4i,Externally Sourced Datasets,s334-y3ah,Community Based Naloxone Walk-in Clinics,s334-y3ah,Externally Sourced Datasets
+m031,i4kt-z6xs,Requests for Data,i4kt-z6xs,City Administration,r9z6-7mh8,Media Releases,r9z6-7mh8,City Administration
+m032,i4kt-z6xs,Requests for Data,i4kt-z6xs,City Administration,nw96-tdgd,Edmonton Waste Management Centre and Eco Station Wait Times - Historical,nw96-tdgd,City Administration
+m033,gkc9-wx88,Facility/Service Notifications,gkc9-wx88,Facilities and Structures,64u3-c7bh,Public Events Calendar Listings,64u3-c7bh,Events
+m034,gkc9-wx88,Facility/Service Notifications,gkc9-wx88,Facilities and Structures,5r6p-bw4i,Indoor Arenas - Ice Surfaces,5r6p-bw4i,Indoor Recreation
+m035,9nqb-w48x,Playgrounds,9nqb-w48x,Outdoor Recreation,4feb-tv8p,Curb And Sidewalk LL-WGS84,4feb-tv8p,
+m036,avbh-ga6n,City Plan_Planning Districts,avbh-ga6n,Geospatial Boundaries,cden-wfsu,Sports Field Fixtures,cden-wfsu,Outdoor Recreation
+m037,City Administration|# - # council and committee meetings - agenda items and attachments,2017 - 2021 Council and Committee Meetings - Agenda Items and Attachments,9bje-8njq,City Administration,s5px-58fj,Items Due to Edmonton City Council and Committees,s5px-58fj,City Administration
+m038,wh44-4bkz,Edmonton Business Census - Neighbourhood Aggregation,wh44-4bkz,Urban Planning & Economy,nzvx-6q5z,2012 Census - Dwelling Units By Structure Type And Length Of Residence (Neighbourhood),nzvx-6q5z,Census
+m039,9nqb-w48x,Playgrounds,9nqb-w48x,Outdoor Recreation,te2a-bfia,Recreation Centres,te2a-bfia,
+m040,wh44-4bkz,Edmonton Business Census - Neighbourhood Aggregation,wh44-4bkz,Urban Planning & Economy,25sf-z8zd,Residential Building Permits 2009-2014,25sf-z8zd,Indicators
+m041,i4kt-z6xs,Requests for Data,i4kt-z6xs,City Administration,5m95-3zyf,Site Analytics: Public Asset Access (last 6 months),5m95-3zyf,Monitoring and Data Collection
+m042,avbh-ga6n,City Plan_Planning Districts,avbh-ga6n,Geospatial Boundaries,rx5y-e7fh,Developer Arterial Projects - Deprecated,rx5y-e7fh,Transportation
+m043,i4kt-z6xs,Requests for Data,i4kt-z6xs,City Administration,m84q-ghmu,Approved Operating Budget - Revenues,m84q-ghmu,Financial
+m044,i4kt-z6xs,Requests for Data,i4kt-z6xs,City Administration,pdmi-3qjb,Open Data Budget - Capital (2015),pdmi-3qjb,Financial
+m045,n3qd-yamd,Green Technology Directory,n3qd-yamd,Environmental Services,x84x-uttq,Parks Operations Districts,x84x-uttq,Administrative
+m046,jmcu-tz8y,Historical: COVID-19 in Alberta: Cases by Zone,jmcu-tz8y,Community Services,ix8f-s9xp,Historical: COVID-19 in Alberta: Current cases by local geographic area,ix8f-s9xp,Community Services
+m047,nmn5-5yzc,Capital Projects Line Geometry,nmn5-5yzc,Transportation Infrastructure,ukww-xkmj,311 Explorer,ukww-xkmj,Indicators
+m048,wh44-4bkz,Edmonton Business Census - Neighbourhood Aggregation,wh44-4bkz,Urban Planning & Economy,54fw-n79k,2014 Census - Dwelling Unit By City Resource Access (Neighbourhood),54fw-n79k,Census
+m049,gkc9-wx88,Facility/Service Notifications,gkc9-wx88,Facilities and Structures,bsfu-a7sm,Arenas,bsfu-a7sm,Facilities and Structures
+m050,jmcu-tz8y,Historical: COVID-19 in Alberta: Cases by Zone,jmcu-tz8y,Community Services,ypc6-7cu6,Historical: COVID-19 in Alberta: People tested for COVID-19 in Alberta by age group and gender,ypc6-7cu6,Community Services
+m051,w7yp-px4i,COVID-19 in Alberta: Vaccination Sites,w7yp-px4i,Externally Sourced Datasets,w98g-d3nf,"Historical: COVID-19 in Alberta: Rate of COVID-19 cases (per 100,000 population) in Alberta and by zone",w98g-d3nf,Community Services
+m052,qqvh-dp5m,City of Edmonton - Corporate Boundary (current),qqvh-dp5m,Administrative,kz6v-4ubf,Tree Canopy,kz6v-4ubf,
+m053,City Administration|# - # council and committee meetings - agenda items and attachments,2017 - 2021 Council and Committee Meetings - Agenda Items and Attachments,9bje-8njq,City Administration,City Administration|#-# council and committee meetings - motions,2025-2029 Council And Committee Meetings - Motions,usf6-2n86,City Administration
+m054,gkc9-wx88,Facility/Service Notifications,gkc9-wx88,Facilities and Structures,7hsn-idqi,Fire Response_Current and Historical,7hsn-idqi,Emergency Services
+m055,wh44-4bkz,Edmonton Business Census - Neighbourhood Aggregation,wh44-4bkz,Urban Planning & Economy,q2sn-xztr,Cart Counts,q2sn-xztr,City Services
