@@ -373,3 +373,8 @@ def test_probe_command_refuses_programmes_from_another_snapshot(tmp_path):
     f.write_text(f.read_text().replace("u3,\n", "newer,\n"))
     with pytest.raises(ValueError, match="same snapshot"):
         sc.main(argv)
+
+
+def test_two_labels_for_one_pair_are_an_error():
+    with pytest.raises(ValueError, match="more than one label.*p001"):
+        sc.score([pair("p001", "a", text=1)], lab(("p001", "yes"), ("p001", "no")), {"a": ""})

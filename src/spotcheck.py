@@ -175,6 +175,9 @@ def score(pairs, labels, programmes):
     2026-11-20 gate on units outside programmes. `programmes` maps unit -> programme_key
     ("" when the unit is in none). Programme units' gate waits for their pairs to be
     redrawn after sibling removal (DECISIONS 2026-11-20)."""
+    repeated = sorted(k for k, n in collections.Counter(r["pair_id"] for r in labels).items() if n > 1)
+    if repeated:
+        raise ValueError(f"more than one label for pairs {repeated[:5]}: keep the newest `version` of each")
     verdict = {}
     for r in labels:
         if r["verdict"] not in VERDICTS:
