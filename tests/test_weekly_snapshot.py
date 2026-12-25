@@ -36,7 +36,7 @@ esac
 """
 
 
-def _run(tmp_path, fail="", review="0", hang="", no_tree=""):
+def _run(tmp_path, fail="", review="0", hang="", no_tree="", stale_clone=False):
     env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -68,6 +68,11 @@ def _run(tmp_path, fail="", review="0", hang="", no_tree=""):
     # A fresh worktree has no data/raw; the real one has it from tracked files.
     git("worktree", "add", "-q", "--detach", str(repo / ".cron-worktree"), "origin/master", cwd=repo)
     (repo / ".cron-worktree/data/raw").mkdir(parents=True)
+
+    if stale_clone:  # the main clone is behind: its copies differ from origin/master's
+        weekly = repo / "scripts/weekly_snapshot.sh"
+        weekly.write_text(weekly.read_text().replace("build_map() {", "build_map() {\n  echo STALE weekly"))
+        exe(repo / "scripts/land_snapshot_pr.sh", "#!/usr/bin/env bash\necho STALE land\ngit push -q origin HEAD:master\n")
 
     exe(repo / ".venv/bin/python", PY)
     exe(tmp_path / "bin/gh", '#!/usr/bin/env bash\necho "gh $*" >> "$CALLS"\n')
@@ -129,3 +134,10 @@ def test_a_region_flagged_for_review_files_an_issue(tmp_path):
     r, landed, calls = _run(tmp_path, review="1")
     assert r.returncode == 0, r.stdout + r.stderr
     assert "issue create -t Map regions need a name review" in calls and "1 region(s)" in calls
+
+
+def test_the_run_uses_masters_scripts_not_the_main_clones(tmp_path):
+    r, landed, calls = _run(tmp_path, stale_clone=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "STALE" not in r.stdout
+    assert landed == {"snapshots", "layout", "regions"}

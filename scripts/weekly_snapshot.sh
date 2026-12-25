@@ -9,25 +9,32 @@
 # straight to master until then).
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="${EODL_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 WT="$REPO/.cron-worktree"
 PRIVATE="$REPO/data/raw/private-snapshots"
 PY="$REPO/.venv/bin/python"
 
-exec 9>"${EODL_LOCK:-/tmp/eodl-snapshot.lock}"
-flock -n 9 || { echo "$(date -u +%FT%TZ) another run holds the lock; skipping"; exit 0; }
+# First pass, from whatever the main clone has checked out: take the lock, update the
+# worktree, then hand over to origin/master's copy of this script (T-43). `exec` keeps the
+# lock (fd 9) and the exit code.
+if [ -z "${EODL_REPO:-}" ]; then
+  exec 9>"${EODL_LOCK:-/tmp/eodl-snapshot.lock}"
+  flock -n 9 || { echo "$(date -u +%FT%TZ) another run holds the lock; skipping"; exit 0; }
 
-cd "$REPO"
-if [ -f .env ]; then set -a; . ./.env; set +a; fi
-echo "$(date -u +%FT%TZ) weekly snapshot start"
+  cd "$REPO"
+  if [ -f .env ]; then set -a; . ./.env; set +a; fi
+  echo "$(date -u +%FT%TZ) weekly snapshot start"
 
-git fetch -q origin master
-if [ -d "$WT" ]; then
-  git -C "$WT" checkout -q --detach origin/master
-  git -C "$WT" reset -q --hard origin/master
-else
-  git worktree add -q --detach "$WT" origin/master
+  git fetch -q origin master
+  if [ -d "$WT" ]; then
+    git -C "$WT" checkout -q --detach origin/master
+    git -C "$WT" reset -q --hard origin/master
+  else
+    git worktree add -q --detach "$WT" origin/master
+  fi
+  EODL_REPO="$REPO" exec bash "$WT/scripts/weekly_snapshot.sh"
 fi
+echo "$(date -u +%FT%TZ) running $(git -C "$WT" rev-parse --short HEAD)"
 
 git -C "$PRIVATE" pull -q --ff-only
 # The warm step below runs master's src/search.py here; point it at the main clone's
@@ -87,7 +94,7 @@ git -C "$WT" commit -q -m "Weekly reduced snapshot $DATE"
 # script merges itself (owner decision 2026-11-30). A failure is held until the warm
 # below has run, then still fails the run so the cron opens an issue.
 land=0
-"$REPO/scripts/land_snapshot_pr.sh" "bot/snapshot-$DATE" "Weekly reduced snapshot $DATE" \
+"$WT/scripts/land_snapshot_pr.sh" "bot/snapshot-$DATE" "Weekly reduced snapshot $DATE" \
   "Reduced catalogue snapshot, with the map's coordinates and regions when they built, from the weekly cron (\`scripts/weekly_snapshot.sh\`). The script merges this PR itself once the required checks pass." \
   || land=$?
 
