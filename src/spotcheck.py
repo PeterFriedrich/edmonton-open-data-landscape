@@ -382,8 +382,11 @@ def main(argv=None):
         sim = Path(args.similarity_dir)
         cards = json.loads(Path(args.cards_json).read_text(encoding="utf-8"))
         units = [r["unit"] for r in read(sim / "units.csv")]
-        rankings = {m: full_rankings(units, np.load(sim / f"{m}_sim.npy"), cards) for m in PROBE_METHODS}
         programmes = {r["unit"]: r["programme_key"] for r in read(args.programmes)}
+        if set(units) != set(programmes):
+            raise ValueError(f"{len(set(units) ^ set(programmes))} units are in only one of {sim / 'units.csv'} "
+                             f"and {args.programmes}: use the same snapshot, or siblings stay in the ranking")
+        rankings = {m: full_rankings(units, np.load(sim / f"{m}_sim.npy"), cards) for m in PROBE_METHODS}
         print(json.dumps(probe_score(cards, rankings, programmes, read(args.reviewed)), indent=2))
     else:
         programmes = {r["unit"]: r["programme_key"] for r in read(args.programmes)}

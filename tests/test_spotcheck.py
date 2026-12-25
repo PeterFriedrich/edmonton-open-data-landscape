@@ -365,3 +365,11 @@ def test_full_ranking_leaves_the_unit_out_even_when_another_ties_with_it():
     # A near-copy can score 1.0 too, so the unit isn't always first in its own row.
     S = np.array([[.5, .2, .9], [1, 1, 0], [0, 0, 1]])
     assert sc.full_rankings(["a", "b", "c"], S, {"a", "b"}) == {"a": ["c", "b"], "b": ["a", "c"]}
+
+
+def test_probe_command_refuses_programmes_from_another_snapshot(tmp_path):
+    argv = _probe_files(tmp_path, text=[1, .1, .2, .3, .4, .5, .9], embed=[1, .9, .8, .7, .6, .5, .1])
+    f = tmp_path / "assignments.csv"
+    f.write_text(f.read_text().replace("u3,\n", "newer,\n"))
+    with pytest.raises(ValueError, match="same snapshot"):
+        sc.main(argv)
