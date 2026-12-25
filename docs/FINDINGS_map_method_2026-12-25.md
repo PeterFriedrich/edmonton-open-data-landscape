@@ -103,7 +103,13 @@ All 55 pairs are labelled (33 yes, 12 no, 10 unsure). Scored by the rule, 17 dat
 - **Not covered:** datasets in programmes (3 sampled, not scored), and one labeller, each pair judged once.
 
 ## Making the switch
-- `scripts/weekly_snapshot.sh` builds no embeddings before the map. It needs that step (about 1m45s for 913 datasets).
+Built 2026-12-25, takes effect at the first weekly run after it merges (due 2027-01-01).
+- The weekly job builds embeddings before the map (1m41s for 916 datasets). `src/layout.py` reads them and redraws the map from
+  scratch when last week's map used another signal.
+- On the 2026-12-18 data the new code gives the scored candidate's coordinates exactly.
+- **Simulated on the 2026-12-25 data:** the 2027-01-01 run re-anchors (dots move 15.7% of the map's width at the median, 35% at p95,
+  so readers will see a new map). The week after, on the same data, moves 1.1% and 1.9%, inside the 2.5% / 5% gate.
+- The simulated 2027-01-01 map scores 81% to 95% on the owner's labels (12 of 85 dots unlabelled), so it passes the 70% rule at worst.
 - The 91-day re-anchor falls on 2027-01-01, so switching then costs readers one reshuffle, not two.
 
 ## What this run got wrong

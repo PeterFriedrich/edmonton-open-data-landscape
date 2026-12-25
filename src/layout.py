@@ -1,6 +1,7 @@
 """M4: 2D map coordinates for the similarity units, kept still from week to week.
 
-t-SNE on 1 - mean(text, schema) similarity. A fresh t-SNE each week would
+t-SNE on 1 - embedding similarity, the signal the match list uses (DECISIONS
+2026-12-25; run src.embeddings first). A fresh t-SNE each week would
 reshuffle the whole map (median move 5.5-9.2% of map extent, p95 24-37%; measured
 2026-10-14, `TODO.md` M4), so a normal week starts from last week's coordinates
 instead: new units begin at the median of their nearest kept units, and the run
@@ -12,9 +13,9 @@ Three kinds of week:
 - `new_topic`: some new unit's top-10 neighbours are mostly other new units. A short
                warm run separates a whole new cluster poorly, so this week runs
                NEW_TOPIC_ITER iterations, moves more, and is flagged for the change log.
-- `anchor`:    first week, `--reanchor`, or due (cumulative drift since the last
-               anchor > REANCHOR_DRIFT, or the anchor is REANCHOR_DAYS old). A fresh
-               run, aligned onto last week, with the epoch bumped.
+- `anchor`:    first week, `--reanchor`, or due (last week's map used another signal,
+               cumulative drift since the last anchor > REANCHOR_DRIFT, or the anchor
+               is REANCHOR_DAYS old). A fresh run, aligned onto last week, with the epoch bumped.
 
 Writes `data/layout/<date>/` (committed: the next week starts from it, and it holds
 only unit ids and numbers, never description text):
@@ -41,6 +42,7 @@ from src.clustering import distances
 log = logging.getLogger("layout")
 
 ROOT = Path(__file__).resolve().parents[1]
+SIGNAL = "embed"
 PERPLEXITY = 30
 WARM_ITER = 250
 NEW_TOPIC_ITER = 1000
@@ -113,6 +115,8 @@ def run(units, D, prev=None, anchor=None, date=None, seed=0, reanchor=False):
         due.append("first week")
     if reanchor:
         due.append("requested")
+    if prev is not None and prev_summary.get("signal") != SIGNAL:
+        due.append(f"signal {prev_summary.get('signal', 'text+schema')} -> {SIGNAL}")
     if prev_summary.get("drift_median", 0) > REANCHOR_DRIFT:
         due.append(f"drift {prev_summary['drift_median']}% > {REANCHOR_DRIFT}%")
     if anchor_date and date and (dt.date.fromisoformat(date) - dt.date.fromisoformat(anchor_date)).days >= REANCHOR_DAYS:
@@ -148,7 +152,7 @@ def run(units, D, prev=None, anchor=None, date=None, seed=0, reanchor=False):
             drift = movement(ref, align(ref, xy[common]))
 
     summary = {
-        "date": date, "mode": mode, "epoch": epoch, "anchor_date": anchor_date, "seed": seed,
+        "date": date, "mode": mode, "signal": SIGNAL, "epoch": epoch, "anchor_date": anchor_date, "seed": seed,
         "anchor_reasons": due, "n_units": n, "n_kept": int(len(kept)),
         "new": [units[i] for i in np.flatnonzero(is_new)] if prev is not None else [],
         "removed": removed,
@@ -190,8 +194,7 @@ def main(argv=None):
     date = sim_dir.name
     with open(sim_dir / "units.csv", newline="", encoding="utf-8") as f:
         units = [r["unit"] for r in csv.DictReader(f)]
-    S = (np.load(sim_dir / "text_sim.npy").astype(np.float64) + np.load(sim_dir / "schema_sim.npy")) / 2
-    D = distances(S)
+    D = distances(np.load(sim_dir / f"{SIGNAL}_sim.npy"))
     if D.shape != (len(units), len(units)):
         raise RuntimeError(f"matrix {D.shape} does not match {len(units)} units")
 

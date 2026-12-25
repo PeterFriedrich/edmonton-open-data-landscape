@@ -28,7 +28,8 @@ case "$STEP" in
     [ "$NO_TREE" = calgary ] || echo tree > "$6/calgary/$D/categories.json" ;;
   src.harvest_ckan) mkdir -p "$4/alberta/$D"; echo raw > "$4/alberta/$D/catalog" ;;
   src.reduce_snapshot) mkdir -p "$5/$D"; echo reduced > "$5/$D/catalog" ;;
-  src.layout) mkdir -p "data/layout/$D"; echo xy > "data/layout/$D/coords.csv" ;;
+  src.embeddings) touch embedded ;;
+  src.layout) [ -e embedded ] || exit 1; mkdir -p "data/layout/$D"; echo xy > "data/layout/$D/coords.csv" ;;
   src.regions) mkdir -p "data/regions/$D"
     printf 'region,needs_review\r\nr1,0\r\nr2,%s\r\n' "$REVIEW" > "data/regions/$D/candidates.csv" ;;
 esac
@@ -116,7 +117,7 @@ def test_a_missing_category_tree_keeps_every_snapshot_then_fails_the_run(tmp_pat
     assert "src.search:alberta" in calls
 
 
-@pytest.mark.parametrize("step", ["src.inventory", "src.similarity", "src.layout", "src.regions"])
+@pytest.mark.parametrize("step", ["src.inventory", "src.similarity", "src.embeddings", "src.layout", "src.regions"])
 def test_a_failed_map_step_still_lands_the_snapshot_then_fails_the_run(tmp_path, step):
     r, landed, calls = _run(tmp_path, fail=step)
     assert r.returncode != 0
