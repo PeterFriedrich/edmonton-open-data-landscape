@@ -94,6 +94,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-28** — **The site keeps the preview's pale blue and cream; each part of the side panel is its own block, and only the button to the City's page uses the City's dark blue (`#005087`).** … Rejected: neutral grey, prairie gold, river-valley green, a dark side panel.
 - **2026-12-28** — **One "Copy links" action, for a single dataset and for the saved list: title, page link and data link (`/resource/{id}.json?$limit=5`).** … Rejected: page links alone.
 - **2026-12-28** — **The site's "Show only" filters are two drop-down menus: refreshed (past week, month, year, 3 years, or over 3 years ago) and downloads (25, 50, 100 or 250 or more).** … Rejected: rows of buttons, bars, a clickable map key, the tick boxes.
+- **2026-12-28** — **The site has no accent colour: marks on the map (the open dataset, saved datasets) are black, white in dark mode, and links are underlined in the text colour.** … Rejected: pink, purple, blue links.
 
 ## Open work
 
