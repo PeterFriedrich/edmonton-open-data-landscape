@@ -1,6 +1,6 @@
 # Plan: finding datasets with and without our search (T-37)
 
-**Status 2026-12-28: plan, nothing run.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
+**Status 2026-12-28: questions and answers locked (owner approved), nothing run.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
 plan. `open-data-scape-labels` does all of it with the owner: questions, answers, runs, judging and score (owner, 2026-12-28; the first version had
 `open-data-scape-main` run it).
 
@@ -55,6 +55,9 @@ reach our files and server, so testing that needs a separate sandbox.
 ## Steps
 
 1. **Lock** questions, answers and the rules below (owner approves). Commit the hash.
+   **Done for questions and answers, 2026-12-28:** `agent_comparison_answers_LOCKED_2026-12-28.md` in the private folder, SHA-256
+   `5bd2f4781902b01b40b2d6298f5551f00f53330abdc59a88e00066b1e9d9255e`. A correction
+   after the 2027-01-01 re-check goes in a new dated file with its own hash.
 2. **Search-only check.** No agents and no Claude usage: a short search phrase per question, written at step 1, goes to the portal's own
    search (the catalogue API's `q`) and to ours, Edmonton only, top 5 each. It separates "better search" from "better agent".
 3. **Pilot:** 3 questions × 2 agents = 6 runs. Check isolation, that answers can be scored, and the usage each run takes. The owner then
