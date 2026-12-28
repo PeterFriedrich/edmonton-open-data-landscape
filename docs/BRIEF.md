@@ -91,6 +91,8 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-28** — **The public site is hosted on GitHub Pages, and its built data files are committed to this repo.**
 - **2026-12-28** — **The repo keeps the name `edmonton-open-data-landscape` for launch.**
 - **2026-12-28** — **"Circle an area" is not in the site plan.** … Rejected: keeping it until a use turns up; it is a future exercise instead.
+- **2026-12-28** — **The site keeps the preview's pale blue and cream; each part of the side panel is its own block, and only the button to the City's page uses the City's dark blue (`#005087`).** … Rejected: neutral grey, prairie gold, river-valley green, a dark side panel.
+- **2026-12-28** — **One "Copy links" action, for a single dataset and for the saved list: title, page link and data link (`/resource/{id}.json?$limit=5`).** … Rejected: page links alone.
 
 ## Open work
 
