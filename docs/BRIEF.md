@@ -90,6 +90,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-28** — **The code is under the MIT License; catalogue data is not.** … Rejected: no licence.
 - **2026-12-28** — **The public site is hosted on GitHub Pages, and its built data files are committed to this repo.**
 - **2026-12-28** — **The repo keeps the name `edmonton-open-data-landscape` for launch.**
+- **2026-12-28** — **"Circle an area" is not in the site plan.** … Rejected: keeping it until a use turns up; it is a future exercise instead.
 
 ## Open work
 
@@ -128,6 +129,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **T-14. GitHub name-conflict search** for `edmonton-open-data-landscape`.
 - **T-15. Cross-portal matches layer** (owner, 2026-11-26; spec, Outputs, Cross-portal matches; `docs/DECISIONS.md`). Per dataset, its nearest datasets in each other portal, from embeddings only, shown apart from its own neighbours. Build as its own module from the search vector …
 - **T-16. Pick the reference for "what's missing"** (core question 3). **Proposed 2026-12-06, owner decides:** a layered reference. (1) **Checklist:** the US City Open Data Census's 20 datasets (last revised 2018; the list and its ODC-PDDL licence were checked on …
+- **T-44. Future exercise: a use for "Circle an area"** (owner, 2026-12-28; not in the site plan, `docs/DECISIONS.md`). The preview let a visitor draw a loop on the map and get the number of dots inside, the words their titles share, a filter to those datasets, and one button to …
 - **T-17. Fill the rest of the CLAUDE.md template placeholders** (domain invariants) once the harvest shows what they are.
 
 ## Known upstream data defects
