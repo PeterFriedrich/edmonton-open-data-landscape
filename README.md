@@ -69,3 +69,10 @@ Then, in order:
 - A plugin/marketplace packaging of `.claude/`. Cloud sessions don't install
   plugins a repo declares, so copier carries everything instead
   (`docs/FINDINGS_harvest.md` §"C (sync direction): recommendation").
+
+## License
+
+The code is under the MIT License (`LICENSE`). It does not cover data taken
+from the open-data catalogues, which stays under each publisher's own terms.
+Contains information licensed under the
+[Open Government Licence – City of Edmonton](https://data.edmonton.ca/stories/s/City-of-Edmonton-Open-Data-Terms-of-Use/msh8-if28/).
