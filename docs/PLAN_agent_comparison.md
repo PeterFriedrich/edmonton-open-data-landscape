@@ -1,7 +1,8 @@
 # Plan: finding datasets with and without our search (T-37)
 
 **Status 2026-12-28: plan, nothing run.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
-plan. `open-data-scape-labels` prepares the questions, answers and judging with the owner; `open-data-scape-main` runs and scores.
+plan. `open-data-scape-labels` does all of it with the owner: questions, answers, runs, judging and score (owner, 2026-12-28; the first version had
+`open-data-scape-main` run it).
 
 ## What it answers
 
@@ -60,11 +61,25 @@ reach our files and server, so testing that needs a separate sandbox.
    picks the model and says go.
 4. **Main runs:** 14 × 2 agents × 2 repeats = 56, one at a time, in shuffled order, 10-minute limit each. A run that hits the limit counts as
    no answer. A run that dies from a usage limit or outage is repeated and logged.
-   Finish within one week, between two Friday 08:00 UTC snapshots, so the catalogue doesn't change. Record the snapshot dates and the
-   server's commit.
+   Finish within one week, between two Friday 08:00 UTC snapshots, so the catalogue doesn't change: the first window opens after the
+   2027-01-01 run. Run in batches, because the runs share the owner's Claude usage with the other sessions. Ask
+   `open-data-scape-main` to hold search deploys before the first run, and tell it when the last one ends.
 5. **Judge.** A named dataset that isn't on the answer list goes to the owner on a page that hides which agent named it: fine or wrong. Fixed
    answers don't move.
 6. **Score, write up,** and send the text to `portfolio`.
+
+## What gets recorded
+
+Everything, for every run, including pilot, failed, timed-out and repeated ones. Nothing is deleted or overwritten.
+
+- **Per run:** the full raw output (every search, page fetched, tool reply and the final answer), the error output, and a small record: question id,
+  agent, repeat, order, start and end time, exit status, exact command and prompt, Claude Code version, model ids, the tools and servers the
+  session listed, tokens per model, tool calls.
+- **Per batch:** snapshot date of each source, the search server's commit, machine load.
+- **Judging:** every verdict with its time, and the hidden agent for each, joined only after judging ends.
+- **Where:** raw files in the private `/home/opc/research/edmonton-open-data-landscape/agent-comparison/`, because they hold catalogue
+  descriptions. At the pilot, check that they are really committed there and how big they are. The derived table (ids, titles, counts) is
+  committed here after the runs.
 
 ## Measures
 
@@ -93,7 +108,7 @@ One page: the question asked, one table (found, wrong, made-up, work), wins/ties
 each agent's route, where our search lost, the limits, and how to repeat it.
 
 Public: questions, answers, ids, titles, counts. Private: raw transcripts, which hold catalogue descriptions (`docs/DECISIONS.md`
-2026-10-02); keep them in git-ignored `output/agent-comparison/`.
+2026-10-02); see "What gets recorded".
 
 ## Afterwards
 
