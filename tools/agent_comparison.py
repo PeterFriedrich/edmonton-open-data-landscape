@@ -45,7 +45,7 @@ KEY = "agent_comparison_key.json"
 RUNS = "agent-comparison"
 SERVER_CLONE = Path.home() / "edmonton-open-data-landscape-mcp"
 
-PROMPT = ("{question}\n\nName the open datasets that answer this, best first, at most 5, each with its id or link. "
+PROMPT = ("A question about Edmonton, Alberta: {question}\n\nName the open datasets that answer this, best first, at most 5, each with its id or link. "
           "If none is published, say so. End with one line that starts with \"Datasets:\" and holds only those ids or links, "
           "or \"Datasets: none\".")
 SERVER, SERVER_URL = "open-data-search", "http://127.0.0.1:8765/mcp"

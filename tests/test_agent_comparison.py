@@ -171,6 +171,11 @@ def test_web_agent_is_never_given_our_server():
     assert "search" not in ac.PROMPT.lower() and "edmonton.ca" not in ac.PROMPT
 
 
+def test_both_agents_are_told_which_city():
+    # The questions say "the City". Untold, the web agent asked which one, while our search's description named it.
+    assert "Edmonton, Alberta" in ac.PROMPT
+
+
 def test_run_goes_through_a_fake_claude(tmp_path, monkeypatch):
     fake = tmp_path / "claude"
     fake.write_text("#!/usr/bin/env python3\nimport sys, os, json\n"
@@ -184,7 +189,7 @@ def test_run_goes_through_a_fake_claude(tmp_path, monkeypatch):
     folder = ac.run_folder(tmp_path, run)
     assert ac.one_run(run, {"1": ONE}, folder / "attempt1")["status"] == "ok"
     prompt, leaked, files = ac.read_run(ac.events(folder / "attempt1/stdout.jsonl")[0])["answer"].split("|")
-    assert prompt.startswith("Q?") and leaked == "" and files == "[]"
+    assert "Q?" in prompt and leaked == "" and files == "[]"
     assert ac.finished(folder)[1]["status"] == "ok"
     with pytest.raises(FileExistsError):  # an attempt is never overwritten
         ac.one_run(run, {"1": ONE}, folder / "attempt1")
