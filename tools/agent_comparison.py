@@ -46,12 +46,14 @@ RUNS = "agent-comparison"
 SERVER_CLONE = Path.home() / "edmonton-open-data-landscape-mcp"
 
 PROMPT = ("{question}\n\nName the open datasets that answer this, best first, at most 5, each with its id or link. "
-          "If none is published, say so.")
+          "If none is published, say so. End with one line that starts with \"Datasets:\" and holds only those ids or links, "
+          "or \"Datasets: none\".")
 SERVER, SERVER_URL = "open-data-search", "http://127.0.0.1:8765/mcp"
 SEARCH_TOOL = f"mcp__{SERVER}__search_datasets"
 AGENTS = {"web": {"tools": ["WebFetch", "WebSearch"], "servers": []},
           "search": {"tools": ["WebFetch", "WebSearch", SEARCH_TOOL], "servers": [SERVER]}}
 TIME_LIMIT = 600
+MAX_NAMED = 5
 OUR_PAGES = ("edmonton-open-data-landscape", "alberta-open-data-landscape", "peterfriedrich.github.io")
 CATALOGUE_API = ("api.us.socrata.com", "data.edmonton.ca/api/")
 PORTAL_HOSTS = ("data.edmonton.ca", "api.us.socrata.com")
@@ -245,8 +247,15 @@ def is_portal(url):
     return host in PORTAL_HOSTS
 
 
+def final_list(answer):
+    """The last "Datasets:" line, or None when there isn't one. Only this is scored: the prose also names datasets
+    the agent ruled out. A list broken over lines ends at a blank line or at "Sources:", which web search asks for."""
+    found = list(re.finditer(r"^[\s*_#>-]*Datasets[*_]*:", answer, re.M | re.I))
+    return re.split(r"\n\s*\n|\n\W*Sources\b", answer[found[-1].end():].lstrip(" *_\n"))[0] if found else None
+
+
 def named_items(answer, known):
-    """What an answer names, in order: known dataset ids, ids the catalogue snapshot doesn't have, links elsewhere.
+    """What a text names, in order: known dataset ids, ids the catalogue snapshot doesn't have, links elsewhere.
     Plain words of the same shape ("open-data", "2011-2022") are not ids, so an unknown one counts
     only in a portal link, or when it mixes digits and letters."""
     items, elsewhere = [], set()
@@ -305,7 +314,9 @@ def judging_id(question, item, answer=None):
 def score_answer(n, k, answer, known, verdicts, gone):
     """found (0 to 1, or None until judged), wrong, made_up and what the owner still has to judge.
     `gone` holds unknown ids the live portal says don't exist; other unknown ids go to the owner."""
-    items = named_items(answer, known)
+    listed = final_list(answer)
+    items = named_items(answer if listed is None else listed, known)[:MAX_NAMED]
+    says_none_itself = listed is not None and not items and re.match(r"\W*none\b", listed, re.I)
     ids, links = {v for t, v in items if t == "id"}, [v for t, v in items if t == "link"]
     wrong, made_up, pending, judged_needed = [], [], [], False
     for kind, v in items:
@@ -329,7 +340,7 @@ def score_answer(n, k, answer, known, verdicts, gone):
                 raise ValueError(f"verdict {verdict!r} for {j} isn't allowed here")
     if k["nothing"]:
         j = judging_id(n, "says-none", answer)
-        says_none = verdicts.get(j) if answer.strip() else "no"
+        says_none = "yes" if says_none_itself else verdicts.get(j) if answer.strip() else "no"
         if says_none is None:
             pending.append(j)
         elif says_none not in ("yes", "no"):
@@ -340,7 +351,7 @@ def score_answer(n, k, answer, known, verdicts, gone):
         found = sum(met) / len(met)
         if k.get("needed_by_link") and found < 1 and pending:
             found = None
-    return {"found": found, "wrong": wrong, "made_up": made_up, "pending": pending, "n_named": len(items),
+    return {"found": found, "wrong": wrong, "made_up": made_up, "pending": pending, "no_list": listed is None,
             "named": [v for _, v in items]}
 
 
@@ -397,7 +408,7 @@ def cmd_score(base, key):
             missing += 1
             continue
         got = read_run(events(done[0] / "stdout.jsonl")[0])
-        gone = {v for t, v in named_items(got["answer"], known) if t == "unknown" and exists_live(v) is False}
+        gone = {v for t, v in named_items(final_list(got["answer"]) or got["answer"], known) if t == "unknown" and exists_live(v) is False}
         rows.append({**run, "status": done[1]["status"], **got,
                      **score_answer(run["question"], key[run["question"]], got["answer"], known, verdicts, gone),
                      "excluded": run["agent"] == "web" and bool(got["opened_ours"])})
@@ -409,7 +420,8 @@ def cmd_score(base, key):
         [{"id": j, "question": key[j.split("|")[0]]["question"], "item": j.split("|")[1], "answer": answers[j]}
          for j in pending], indent=1))
     print(f"{len(rows)} of {len(schedule)} runs scored, {missing} not run, {sum(r['excluded'] for r in rows)} left out "
-          f"(opened our pages), {sum(r['status'] == 'timeout' for r in rows)} timed out, {len(pending)} items to judge")
+          f"(opened our pages), {sum(r['status'] == 'timeout' for r in rows)} timed out, "
+          f"{sum(r['no_list'] and r['status'] == 'ok' for r in rows)} without a final list, {len(pending)} items to judge")
     if pending or missing:
         print("PROVISIONAL: not every run is in or judged")
     for model, c in compare(rows, key).items():

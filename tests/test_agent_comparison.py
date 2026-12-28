@@ -81,6 +81,31 @@ def test_nothing_published():
     assert score(NONE, b, v)["found"] == 0
 
 
+def test_only_the_final_list_is_scored():
+    a = "I ruled out cccc-3333 and eeee-5555.\n\n**Datasets:** aaaa-1111, https://data.edmonton.ca/d/bbbb-2222"
+    s = score(ONE, a)
+    assert (s["found"], s["wrong"], s["pending"], s["no_list"]) == (1, [], [], False)
+    assert score(ONE, "aaaa-1111 doesn't fit.\nDatasets: bbbb-2222")["found"] == 0
+    assert score(ONE, "Datasets: cccc-3333\nOn reflection:\nDatasets:\n- aaaa-1111")["wrong"] == []
+    assert score(ONE, "aaaa-1111")["no_list"]
+    for tail in ("\nSources:\n- cccc-3333", "\n\nI also saw cccc-3333."):
+        assert score(ONE, "Datasets: aaaa-1111" + tail)["wrong"] == []
+        assert score(ONE, "Datasets:\n\n- aaaa-1111" + tail)["found"] == 1
+
+
+def test_datasets_past_the_fifth_dont_count():
+    five = "\n".join(f"https://x{i}.example.org/" for i in range(5))
+    assert score(ONE, f"Datasets: {five} aaaa-1111")["found"] == 0
+    assert score(ONE, f"Datasets: aaaa-1111 {five}")["found"] == 1
+
+
+def test_datasets_none_needs_no_judging():
+    a = "The City doesn't publish this; the closest is eeee-5555.\nDatasets: none"
+    assert (score(NONE, a)["found"], score(NONE, a)["pending"]) == (1, [])
+    assert (score(ONE, a)["found"], score(ONE, a)["pending"]) == (0, [])
+    assert score(NONE, "Datasets: nonesuch")["pending"]  # not the word "none"
+
+
 # ---- reading ids ----
 
 def test_ordinary_words_and_years_are_not_ids():

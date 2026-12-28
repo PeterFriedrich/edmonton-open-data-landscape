@@ -23,7 +23,9 @@ Same model within a pair (full id pinned), same effort, same prompt, fresh sessi
 | Shell, files | no | no |
 
 **Prompt:** the question, then: "Name the open datasets that answer this, best first, at most 5, each with its id or link. If none is
-published, say so." It doesn't name the portal.
+published, say so. End with one line that starts with "Datasets:" and holds only those ids or links, or "Datasets: none"." It doesn't name
+the portal. The last sentence was added 2026-12-28, before any run: a trial answer also named datasets it had ruled out, and only the final list
+is scored.
 
 **Isolation, checked 2026-12-28** with Claude Code 2.1.358 and Haiku 5.5:
 
