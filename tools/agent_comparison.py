@@ -59,6 +59,9 @@ CATALOGUE_API = ("api.us.socrata.com", "data.edmonton.ca/api/")
 PORTAL_HOSTS = ("data.edmonton.ca", "api.us.socrata.com")
 
 ID = re.compile(r"(?<![\w-])[a-z0-9]{4}-[a-z0-9]{4}(?![\w-])")
+# Where a dataset id sits in a portal link; elsewhere a word like "open-data" has the same shape.
+ID_PLACE = re.compile(r"/(?:d|resource|api/views|api/v3/views|stories/s/[^/]+|(?!stories/)[^/]+/[^/]+)/([a-z0-9]{4}-[a-z0-9]{4})(?![\w-])")
+TOKENS = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")
 URL = re.compile(r"https?://[^\s<>\"'`|\])}]+")
 
 
@@ -93,6 +96,8 @@ def key_problems(text, key):
                 out.append(f"question {n}: {name} differs: locked {a}, key {b}")
         if bool(k["needed"]) == k["nothing"]:
             out.append(f"question {n}: needs either datasets or nothing=true")
+        if k.get("needed_by_link") and len(k["needed"]) != 1:
+            out.append(f"question {n}: needed_by_link works with one group only")
     return out
 
 
@@ -273,8 +278,12 @@ def named_items(answer, known):
             elif re.search(r"\d", text) and re.search(r"[a-z]", text) and text not in elsewhere:
                 add("unknown", text)
         elif is_portal(text):
-            for i in ID.findall(text):
+            place = ID_PLACE.match(urllib.parse.urlsplit(text).path)
+            ids = [i for i in ID.findall(text) if i in known or place and i == place[1]]
+            for i in ids:
                 add("id" if i in known else "unknown", i)
+            if not ids:
+                add("link", text)
         else:
             elsewhere.update(ID.findall(text))
             add("link", text)
@@ -294,7 +303,7 @@ def read_run(evs):
             "reached_api": any(a in u for u in fetched for a in CATALOGUE_API),
             "opened_ours": sorted({u for u in fetched if any(p in u.lower() for p in OUR_PAGES)}),
             "mentions_ours": [p for p in OUR_PAGES if p in raw],
-            "tokens": {m: sum(v for k, v in u.items() if k.endswith("Tokens")) for m, u in usage.items()},
+            "tokens": {m: sum(u.get(k, 0) for k in TOKENS) for m, u in usage.items()},
             "output_tokens": sum(u.get("outputTokens", 0) for u in usage.values()),
             "list_price_usd": result.get("total_cost_usd"), "minutes": round(result.get("duration_ms", 0) / 60000, 2)}
 
@@ -397,8 +406,16 @@ def exists_live(i):
         return None
 
 
+def run_snapshot(base):
+    """The Edmonton snapshot the runs used. Scoring against a later one would call a withdrawn dataset made up."""
+    names = {json.loads(line)["snapshots"]["edmonton"] for line in (base / "batches.jsonl").read_text().splitlines()}
+    if len(names) != 1:
+        raise SystemExit(f"the batches used different Edmonton snapshots: {sorted(names)}")
+    return next(d for d in snapshot_dirs("edmonton") if d.name in names)
+
+
 def cmd_score(base, key):
-    known = {a["resource"]["id"] for a in load_raw(snapshot_dirs("edmonton")[-1])}
+    known = {a["resource"]["id"] for a in load_raw(run_snapshot(base))}
     f = base / "verdicts.json"
     verdicts = json.loads(f.read_text()) if f.exists() else {}
     schedule, rows, missing = json.loads((base / "schedule.json").read_text()), [], 0
@@ -409,6 +426,8 @@ def cmd_score(base, key):
             continue
         got = read_run(events(done[0] / "stdout.jsonl")[0])
         gone = {v for t, v in named_items(final_list(got["answer"]) or got["answer"], known) if t == "unknown" and exists_live(v) is False}
+        if done[1]["status"] == "timeout":  # killed before it reported its work, so 0 would read as fast and cheap
+            got |= {"minutes": TIME_LIMIT / 60, "tokens": None, "list_price_usd": None}
         rows.append({**run, "status": done[1]["status"], **got,
                      **score_answer(run["question"], key[run["question"]], got["answer"], known, verdicts, gone),
                      "excluded": run["agent"] == "web" and bool(got["opened_ours"])})
@@ -433,10 +452,15 @@ def cmd_score(base, key):
             rs = [r for r in rows if r["model"] == model and r["agent"] == agent and not r["excluded"]]
             if not rs:
                 continue
-            mean = lambda f: sum(f(r) for r in rs) / len(rs)  # noqa: E731
+            timed = sum(r["tokens"] is None for r in rs)
+
+            def mean(f):
+                vals = [f(r) for r in rs if r["tokens"] is not None]
+                return sum(vals) / len(vals) if vals else float("nan")
             print(f"  {agent}: {len(rs)} runs, {sum(len(r['wrong']) for r in rs)} wrong, "
-                  f"{sum(len(r['made_up']) for r in rs)} made up; per run {mean(lambda r: r['n_calls']):.1f} tool calls, "
-                  f"{mean(lambda r: sum(r['tokens'].values())):,.0f} tokens, {mean(lambda r: r['minutes']):.1f} min, "
+                  f"{sum(len(r['made_up']) for r in rs)} made up; {sum(r['minutes'] for r in rs) / len(rs):.1f} min per run; "
+                  f"per finished run ({timed} timed out) {mean(lambda r: r['n_calls']):.1f} tool calls, "
+                  f"{mean(lambda r: sum(r['tokens'].values())):,.0f} tokens, "
                   f"${mean(lambda r: r['list_price_usd'] or 0):.2f} at API list price; "
                   f"used our search in {sum(r['used_our_search'] for r in rs)}, reached the API in {sum(r['reached_api'] for r in rs)}")
 

@@ -123,6 +123,13 @@ def test_ids_in_every_portal_link_form_and_markdown():
     assert ac.named_items(text, KNOWN) == [("id", i) for i in ("aaaa-1111", "bbbb-2222", "cccc-3333", "dddd-4444")]
 
 
+def test_portal_page_that_is_not_a_dataset_is_a_link():
+    for url in ("https://data.edmonton.ca/stories/s/open-data", "https://data.edmonton.ca/browse?q=real-time"):
+        assert ac.named_items(url, KNOWN) == [("link", url)]
+    for url in ("d/zz9z-zz9z", "resource/zz9z-zz9z.json", "Some-Cat/Long-Name/zz9z-zz9z/about_data"):
+        assert ac.named_items("https://data.edmonton.ca/" + url, KNOWN) == [("unknown", "zz9z-zz9z")]
+
+
 # ---- isolation and status ----
 
 def init(agent, **over):
@@ -208,7 +215,7 @@ def test_route_and_leaks_are_read():
         return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": i}]}}
     r = ac.read_run([use("WebFetch", url="https://api.us.socrata.com/api/catalog/v1?q=x"),
                      use("WebFetch", url="https://github.com/PeterFriedrich/Edmonton-Open-Data-Landscape"),
-                     {**DONE, "modelUsage": {"m": {"inputTokens": 5, "outputTokens": 2, "costUSD": 9}}}])
+                     {**DONE, "modelUsage": {"m": {"inputTokens": 5, "outputTokens": 2, "maxOutputTokens": 64000, "costUSD": 9}}}])
     assert r["reached_api"] and not r["used_our_search"] and len(r["opened_ours"]) == 1
     assert (r["n_calls"], r["tokens"]) == (2, {"m": 7})
 
@@ -234,6 +241,47 @@ def test_key_must_match_the_locked_list():
     for change in ({"needed": [[["eeee-5555"]]]}, {"wrong": []}, {"question": "Other?"}, {"phrases": ["x"]}, {"nothing": True}):
         assert ac.key_problems(LOCKED, {"1": {**ONE, **change}}), change
     assert ac.key_problems(LOCKED, {})
+    two = LOCKED.replace("`aaaa-1111` A", "`aaaa-1111` `eeee-5555`")
+    k = {**ONE, "needed": [[["aaaa-1111"]], [["eeee-5555"]]]}
+    assert ac.key_problems(two, {"1": k}) == [] and ac.key_problems(two, {"1": {**k, "needed_by_link": True}})
+
+
+def fake_phase(tmp_path, monkeypatch, status="ok", snapshots=("s1",)):
+    """One web run on disk that named aaaa-1111; the newer snapshot s2 no longer has that dataset."""
+    for name in ("s1", "s2"):
+        (tmp_path / name).mkdir()
+    monkeypatch.setattr(ac, "snapshot_dirs", lambda source: [tmp_path / "s1", tmp_path / "s2"])
+    monkeypatch.setattr(ac, "load_raw", lambda d: [{"resource": {"id": "aaaa-1111"}}] if d.name == "s1" else [])
+    monkeypatch.setattr(ac, "exists_live", lambda i: False)
+    base = tmp_path / "pilot"
+    run = {"order": 1, "question": "1", "agent": "web", "model": "m", "repeat": 1}
+    folder = ac.run_folder(base, run) / "attempt1"
+    folder.mkdir(parents=True)
+    (folder / "record.json").write_text(json.dumps({"status": status}))
+    done = {**DONE, "result": "Datasets: https://data.edmonton.ca/d/aaaa-1111", "duration_ms": 60000}
+    (folder / "stdout.jsonl").write_text(json.dumps(init("web")) + "\n" + (json.dumps(done) if status == "ok" else ""))
+    (base / "schedule.json").write_text(json.dumps([run]))
+    (base / "batches.jsonl").write_text("".join(json.dumps({"snapshots": {"edmonton": s}}) + "\n" for s in snapshots))
+    return base
+
+
+def test_scored_against_the_snapshot_the_runs_used(tmp_path, monkeypatch):
+    base = fake_phase(tmp_path, monkeypatch)
+    ac.cmd_score(base, {"1": ONE})
+    row, = json.loads((base / "scores.json").read_text())
+    assert (row["found"], row["made_up"]) == (1, [])
+
+
+def test_mixed_snapshots_are_refused(tmp_path, monkeypatch):
+    with pytest.raises(SystemExit, match="different Edmonton snapshots"):
+        ac.cmd_score(fake_phase(tmp_path, monkeypatch, snapshots=("s1", "s2")), {"1": ONE})
+
+
+def test_timeout_is_not_fast_and_cheap(tmp_path, monkeypatch):
+    base = fake_phase(tmp_path, monkeypatch, status="timeout")
+    ac.cmd_score(base, {"1": ONE})
+    row, = json.loads((base / "scores.json").read_text())
+    assert (row["found"], row["minutes"], row["tokens"], row["list_price_usd"]) == (0, 10, None, None)
 
 
 def test_changed_locked_file_is_refused(tmp_path):
