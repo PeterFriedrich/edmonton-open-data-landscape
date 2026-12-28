@@ -1,6 +1,6 @@
 # Plan: finding datasets with and without our search (T-37)
 
-**Status 2026-12-28: plan, nothing run.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
+**Status 2026-12-28: questions and answers locked (owner approved), nothing run.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
 plan. `open-data-scape-labels` does all of it with the owner: questions, answers, runs, judging and score (owner, 2026-12-28; the first version had
 `open-data-scape-main` run it).
 
@@ -14,7 +14,7 @@ The result is published whichever way it goes, including where our search loses 
 
 ## The two agents
 
-Same model (full id pinned), same effort, same prompt, fresh session per run, started in an empty folder outside `/home/opc`.
+Same model within a pair (full id pinned), same effort, same prompt, fresh session per run, started in an empty folder outside `/home/opc`.
 
 | | Web only | Web + our search |
 |---|---|---|
@@ -55,11 +55,15 @@ reach our files and server, so testing that needs a separate sandbox.
 ## Steps
 
 1. **Lock** questions, answers and the rules below (owner approves). Commit the hash.
+   **Done for questions and answers, 2026-12-28:** `agent_comparison_answers_LOCKED_2026-12-28.md` in the private folder, SHA-256
+   `5bd2f4781902b01b40b2d6298f5551f00f53330abdc59a88e00066b1e9d9255e`. A correction
+   after the 2027-01-01 re-check goes in a new dated file with its own hash.
 2. **Search-only check.** No agents and no Claude usage: a short search phrase per question, written at step 1, goes to the portal's own
    search (the catalogue API's `q`) and to ours, Edmonton only, top 5 each. It separates "better search" from "better agent".
-3. **Pilot:** 3 questions × 2 agents = 6 runs. Check isolation, that answers can be scored, and the usage each run takes. The owner then
-   picks the model and says go.
-4. **Main runs:** 14 × 2 agents × 2 repeats = 56, one at a time, in shuffled order, 10-minute limit each. A run that hits the limit counts as
+3. **Pilot:** 3 questions × 2 agents × 3 models (Haiku, Sonnet, Opus) = 18 runs (owner, 2026-12-28; was one model, 6 runs). Check isolation, that
+   answers can be scored, and the usage each run takes per model. The owner then picks the models for the main runs, names one of them the headline,
+   and says go.
+4. **Main runs:** 14 × 2 agents × 2 repeats = 56 per model, one at a time, in shuffled order, 10-minute limit each. A run that hits the limit counts as
    no answer. A run that dies from a usage limit or outage is repeated and logged.
    Finish within one week, between two Friday 08:00 UTC snapshots, so the catalogue doesn't change: the first window opens after the
    2027-01-01 run. Run in batches, because the runs share the owner's Claude usage with the other sessions. Ask
@@ -97,10 +101,11 @@ Per run, then averaged over the two repeats:
 
 The question is the unit, not the run: 14 pairs, not 56 results.
 
+- The test below is for the headline model only, named before the main runs. Other models are reported as counts, with no significance claim.
 - "Finds more" (or less) only if a two-sided sign test on the questions that differ gives p < 0.05: for example 6 to 0, 8 to 1 or 10 to 2.
 - Otherwise "no clear difference in what it found", followed by the counts. Then the work measures, described without a significance claim.
 - Always give wins, ties and losses by question type. Never a percentage without its count.
-- Every write-up says: one model, one city, 14 questions chosen by the people who built the tool.
+- Every write-up says: which models and which was the headline, one city, 14 questions chosen by the people who built the tool.
 
 ## The write-up
 
@@ -124,4 +129,5 @@ tests must fail when a wrong or made-up id is counted as found.
 
 ## Owner decides
 
-1. The questions and answer list. 2. The model, after the pilot. 3. Whether the pilot's usage is acceptable for 56 runs.
+1. The questions and answer list. 2. The models and the headline one, after the pilot. 3. Whether the pilot's usage is
+acceptable for 56 runs per model.
