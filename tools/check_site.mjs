@@ -28,6 +28,10 @@ const { units, date } = await data("map.json"),
   removed = Object.entries(await data("removed.json")),
   columns = await data("columns.json");
 
+// A stamped site (src/stamp_site.py) must not ask for a script, style or font without its version.
+const stamped = (await readFile(path.join(root, "index.html"), "utf-8")).includes("?v=");
+console.log(`${root}: ${stamped ? "stamped" : "not stamped, versions not checked"}`);
+
 let failed = 0;
 const check = (what, ok, saw = "") => {
   if (!ok) failed++;
@@ -39,12 +43,14 @@ const run = async ([name, width, height, colorScheme]) => {
     context = await browser.newContext({ viewport: { width, height }, colorScheme, hasTouch: phone }),
     page = await context.newPage(),
     errors = [],
-    outside = [];
+    outside = [],
+    plain = [];
   let slow = false; // hold the column names back, to test what happens while they load
   await page.route("**/columns.json", async (r) => { if (slow) await new Promise((done) => setTimeout(done, 1000)); await r.continue(); });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && !m.text().includes("favicon") && !m.location().url.includes("favicon") && errors.push(m.text()));
   page.on("request", (q) => q.url().startsWith(home) || outside.push(q.url()));
+  page.on("request", (q) => /\.(js|css|woff2)$/.test(q.url()) && plain.push(q.url()));
   const open = async (url) => {
     await page.goto("about:blank");
     await page.goto(home + url);
@@ -217,6 +223,7 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: Overpass loaded from the site`, await page.evaluate(() => [...document.fonts].some((f) => f.status === "loaded")));
   check(`${name}: no script errors`, !errors.length, errors);
   check(`${name}: nothing requested from another site`, !outside.length, outside);
+  if (stamped) check(`${name}: every script, style and font was asked for by version`, !plain.length, plain);
   await context.close();
 };
 await Promise.all([["1280 light", 1280, 800, "light"], ["1280 dark", 1280, 800, "dark"], ["390 light", 390, 844, "light"]].map(run));

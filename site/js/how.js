@@ -8,7 +8,7 @@ const $ = (i) => document.getElementById(i),
   esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 $("pick").innerHTML = EX.map((e, i) => `<button data-i="${i}" aria-pressed="${!i}">${esc(e.name)}</button>`).join("");
 const getJSON = async (path) => {
-  const r = await fetch(path);
+  const r = await fetch(path, { cache: "no-cache" });
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
 };

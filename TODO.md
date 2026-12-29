@@ -53,9 +53,8 @@ the lines that pass.
   - **Accessibility**: a sortable HTML table for every WebGL/SVG view; honour `prefers-reduced-motion`.
   - **Site name**: avoid "atlas". Checked 2026-10-14: `opendataedmonton.ca` ("Open Data Edmonton") is live and uses the heading "Edmonton Open Data Atlas". It has 18 datasets in 6 themes, with per-dataset summaries, and is not a catalogue map. Also avoid "Open Data Edmonton".
 - [ ] **T-10. M5 — Publish** with attribution and unofficial-status note. **Settled 2026-12-28** (`docs/DECISIONS.md`): GitHub Pages with the built data committed; MIT for the code; `README.md` replaced. Licence wording confirmed 2026-12-12 (T-11). Checklist (research report, spec Review log): attribution + licence link on every page, the README and notebooks; third-party assets get their own attribution line; non-endorsement disclaimer; no City crest, logo or official-sounding name; no unfiltered top/min/max; short titles plus links to `data.edmonton.ca/d/{id}` rather than full descriptions; mark removed datasets "removed from portal as of [date]".
-- [ ] **T-49. Build `site/` from the preview** (2026-12-29; the main step to launch). The settled design exists only in `output/site-preview-2026-12-28/`, which is git-ignored, and in a private artifact (link: `session-summary/archive/2026-12-29_0039.md` §2); `site/index.html` is still the 2026-12 v0. **Plan written 2026-12-29: `docs/PLAN_site_build.md`**; the owner's five choices are settled there. PR 1 (data) merged and PR 2 (pages) written 2026-12-29; next PR 3 (launch) after the 2027-01-01 run. **At that build:** the log must not warn that "about four in ten" in `site/how.html` is wrong (it is 66% on the old map's coordinates), and `node tools/check_site.mjs` must pass.
+- [ ] **T-49. Build `site/` from the preview** (2026-12-29; the main step to launch). The settled design exists only in `output/site-preview-2026-12-28/`, which is git-ignored, and in a private artifact (link: `session-summary/archive/2026-12-29_0039.md` §2); `site/index.html` is still the 2026-12 v0. **Plan written 2026-12-29: `docs/PLAN_site_build.md`**; the owner's five choices are settled there. PR 1 (data) and PR 2 (pages) merged 2026-12-29. PR 3 (launch) is split: the stamping step, `src/stamp_site.py`, is written ahead of the data; the Pages workflow, the committed data and the site's link in `README.md` §Status wait for the 2027-01-01 run. **At that build:** the log must not warn that "about four in ten" in `site/how.html` is wrong (it is 66% on the old map's coordinates), and `node tools/check_site.mjs` must pass.
 - [ ] **T-50. Decide how the live site stays current** (2026-12-29). The built data will be committed (T-10), but no script or workflow runs `src/site_build.py`: the weekly job stops at the snapshot, the layout and the search cache. Without this the public map goes stale after launch. Decide weekly or by hand, what blocks a bad build, and what tells us when it fails. Plan first.
-- [ ] **T-14. GitHub name-conflict search** for `edmonton-open-data-landscape`.
 
 ### The map after the 2027-01-01 run
 
@@ -156,6 +155,8 @@ the lines that pass.
 ## Done
 
 Closed items moved out of `## Open work` live in **`docs/TODO_archive.md`** — one line each below, reasoning there.
+
+- [x] **T-14. GitHub name-conflict search** — DONE 2026-12-29 · `docs/TODO_archive.md`
 
 - [x] **T-42. Colour the map by embedding clusters, or keep the current ones** — DONE 2026-12-29 · `docs/TODO_archive.md`
 
