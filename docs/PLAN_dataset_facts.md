@@ -1,6 +1,6 @@
 # Plan: size, location and the City's own maps in a dataset's details (T-52)
 
-**Status 2026-12-29: approved by the owner, with the three choices as proposed. Nothing is built.** Numbers are from the 2026-12-25 snapshot.
+**Status 2026-12-29: approved by the owner, with the three choices as proposed. PR A is built; B and C are left.** Numbers are from the 2026-12-25 snapshot.
 
 ## In short
 
@@ -9,13 +9,13 @@ A dataset's details get three new facts, for people choosing a dataset for a pro
 | Fact | Example | Datasets | New requests to the portal? |
 |---|---|---|---|
 | The City's own maps and charts of it | "The City has 2 maps and 1 chart of this", with links | 238 of the 916 dots | No |
-| Whether it has locations | "Has locations: points" | 282 of the 916 dots | No |
+| Whether it has locations | "Has locations: points" | 290 of the 916 dots | No |
 | Size | "439,778 rows, 17 columns" | nearly all | Yes, one small one per dataset |
 
 ## PR A: maps, charts and locations
 
 - **From the snapshot we already save.** All 280 maps and 179 charts trace back to a dataset through `parent_ids`, some through another map or a filter.
-- `src/site_build.py`: a `geo` field per dot (points, lines or areas, from the column types) and a `views` list in the panel files (id, title, map or chart).
+- `src/site_build.py`: a `geo` field per dot (points, lines or areas, from the column types; since the code review also 8 dots with plain Latitude and Longitude columns) and a `views` list in the panel files (id, title, map or chart).
   Both go on the allow-lists.
 - **A series** lists the maps of every member. It has locations if any member does (279 of the 282 have them in every member).
 - **Long lists fold.** 6 dots have more than 5 maps and charts; one survey has 67. Show 5, the rest behind "+N more", as the tags do.

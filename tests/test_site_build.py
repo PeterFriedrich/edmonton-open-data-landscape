@@ -268,18 +268,48 @@ def test_activity_reaches_the_map_rows():
 def details_fixture():
     units = [{"unit": "series", "member_ids": "aaaa-0001;aaaa-0002", "representative_id": "aaaa-0002"},
              {"unit": "bbbb-0001", "member_ids": "bbbb-0001", "representative_id": "bbbb-0001"}]
-    snap = {"aaaa-0001": {"domain_tags": ["ward", "census"], "columns_name": ["Ward", "Age", "Catholic School Boundaries"],
+    snap = {"aaaa-0001": {"columns_datatype": ["MultiPolygon", "Number", "Number"], "domain_tags": ["ward", "census"], "columns_name": ["Ward", "Age", "Catholic School Boundaries"],
                           "columns_field_name": ["ward", "age", ":@computed_region_abcd_1234"]},
-            "aaaa-0002": {"domain_tags": ["census", "age"], "columns_name": ["Ward", "Count"], "columns_field_name": ["ward", "count"]},
-            "bbbb-0001": {"domain_tags": [], "columns_name": ["Name"], "columns_field_name": ["name"]}}
+            "aaaa-0002": {"columns_datatype": ["Point", "Number"], "domain_tags": ["census", "age"], "columns_name": ["Ward", "Count"], "columns_field_name": ["ward", "count"]},
+            "bbbb-0001": {"columns_datatype": ["Text"], "domain_tags": [], "columns_name": ["Name"], "columns_field_name": ["name"]}}
     return units, snap
 
 
 def test_a_series_carries_every_members_id_tags_and_own_columns_once():
     units, snap = details_fixture()
     f = sb.facts(units, snap)
-    assert f["series"] == {"ids": ["aaaa-0001"], "source": None, "tags": ["ward", "census", "age"], "columns": ["Ward", "Age", "Count"]}
-    assert f["bbbb-0001"]["ids"] == []
+    assert f["series"] == {"ids": ["aaaa-0001"], "source": None, "geo": ["points", "areas"], "tags": ["ward", "census", "age"], "columns": ["Ward", "Age", "Count"]}
+    assert f["bbbb-0001"]["ids"] == [] and f["bbbb-0001"]["geo"] == []
+
+
+@pytest.mark.parametrize("names, expected", [(["Latitude", "Longitude"], ["points"]), (["Latitude", "Age"], []), (["ward_latitude", "ward_longitude"], [])])
+def test_a_plain_latitude_and_longitude_pair_counts_as_points(names, expected):
+    units, snap = details_fixture()
+    snap["bbbb-0001"] |= {"columns_name": names, "columns_field_name": names, "columns_datatype": ["Number", "Text"]}
+    assert sb.facts(units, snap)["bbbb-0001"]["geo"] == expected
+
+
+def test_a_map_reaches_its_dataset_through_other_maps_and_filters_and_a_lost_one_is_reported():
+    units, _ = details_fixture()
+    def asset(kind, name, *parents):
+        return {"type": kind, "name": name, "parent_fxf": list(parents) or None}
+    snap = {"aaaa-0001": asset("dataset", "D1"), "aaaa-0002": asset("dataset", "D2"), "bbbb-0001": asset("dataset", "D3"),
+            "ffff-0001": asset("filter", "F", "aaaa-0001"), "cccc-0001": asset("chart", "A chart", "ffff-0001"),
+            "mmmm-0001": asset("map", "Z map", "aaaa-0002"), "mmmm-0002": asset("map", "Map of a map", "mmmm-0001", "aaaa-0002"),
+            "lost-0001": asset("map", "Parent gone", "gone-0001"), "lost-0002": asset("chart", "No parent"),
+            "loop-0001": asset("map", "Loop", "loop-0002"), "loop-0002": asset("filter", "Loop", "loop-0001")}
+    views, lost = sb.city_views(units, snap)
+    assert lost == ["loop-0001", "lost-0001", "lost-0002"]
+    assert views == {"series": [{"id": "mmmm-0002", "title": "Map of a map", "kind": "map"}, {"id": "mmmm-0001", "title": "Z map", "kind": "map"},
+                                {"id": "cccc-0001", "title": "A chart", "kind": "chart"}]}
+
+
+def test_locations_and_the_citys_maps_reach_the_output():
+    units, coords, programmes, S = fixture()
+    view = {"id": "mmmm-0001", "title": "A map", "kind": "map"}
+    rows, panels, _ = sb.build(units, coords, programmes, S, info={"a": {"geo": ["points"]}}, views={"a": [view]})
+    assert [r.get("geo") for r in rows] == [["points"], None, None, None]
+    assert [panels[r["key"]]["views"] for r in rows] == [[view], [], [], []]
 
 
 OUTSIDE = {"General-Information_Internal-or-External": "Externally Sourced Data"}

@@ -31,9 +31,9 @@ MAX_LOSS = .05
 GRACE_DAYS = 6
 # `site/how.html` says "about four in ten".
 FOUR_IN_TEN = (.35, .45)
-# In the build's report: a dataset the map would be missing, against one shown with "unknown" or without its counterpart.
+# In the build's report: a dataset the map would be missing, against one shown with "unknown" or without its counterpart, map or chart.
 MISSING = ("no_coords", "coords_not_in_units", "dataset_without_dot")
-UNKNOWN = ("not_in_snapshot", "download_count_fell", "counterpart_unknown")
+UNKNOWN = ("not_in_snapshot", "download_count_fell", "counterpart_unknown", "view_without_dataset")
 
 
 def load(folder):
@@ -44,16 +44,17 @@ def load(folder):
     return {f: json.loads((folder / f"{f}.json").read_text(encoding="utf-8")) for f in ("map", "names", "removed", "summary")}
 
 
-def seen(x, what):
-    """The ids a build (or None) reports as `what`."""
-    return set(x["summary"]["dropped"][what]["units"]) if x else set()
+def fresh(new, old, what):
+    """The ids `new` reports as `what` and `old` (or None) didn't. `old` may be from before the build reported it."""
+    was = old["summary"]["dropped"].get(what, {"units": []}) if old else {"units": []}
+    return sorted(set(new["summary"]["dropped"][what]["units"]) - set(was["units"]))
 
 
 def problems(new, old):
     """Why `new` must not go out. `old` is what the site shows now, or None before the first publish.
     What `old` already lacks was accepted by a person, so it doesn't hold the next build again."""
     out = [f"{len(ids)} datasets: {what.replace('_', ' ')} ({', '.join(ids[:5])})"
-           for what in MISSING if (ids := sorted(seen(new, what) - seen(old, what)))]
+           for what in MISSING if (ids := fresh(new, old, what))]
     group = {name: Counter(u["programme"] for u in new["map"]["units"])[name] for name in PROGRAMME_NAMES.values()}
     was = Counter(u["programme"] for u in old["map"]["units"]) if old else None
     out += [f"no dataset is in the {name} group: did the City reword its Purpose text?"
@@ -74,7 +75,7 @@ def looks(new, old):
     def off(x):
         return not FOUR_IN_TEN[0] <= x["summary"]["near_dots_not_most_similar"] <= FOUR_IN_TEN[1]
     out = [f"{len(ids)} datasets: {what.replace('_', ' ')} ({', '.join(ids[:5])})"
-           for what in UNKNOWN if (ids := sorted(seen(new, what) - seen(old, what)))]
+           for what in UNKNOWN if (ids := fresh(new, old, what))]
     if off(new) and not (old and off(old)):
         out.append(f"\"about four in ten\" in site/how.html is now {100 * new['summary']['near_dots_not_most_similar']:.0f}%")
     return out

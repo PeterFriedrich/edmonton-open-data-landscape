@@ -1314,6 +1314,25 @@ body:not(.topics) .shown-names,
   border: 1.5px solid var(--muted);
   background: var(--map);
 }
+.views {
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.views li {
+  padding: 4px 0;
+}
+.views small {
+  color: var(--muted);
+}
+@media (pointer: coarse) {
+  .views li {
+    padding: 11px 0;
+  }
+  .views a {
+    padding-block: 11px;
+  }
+}
 .columns {
   font-size: 15px;
   line-height: 1.35;

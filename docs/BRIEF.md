@@ -145,7 +145,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **T-8. M6 — Multi-source search** (spec, Outputs and Milestones). Layout agreed 2026-11-17 (`docs/DECISIONS.md`; spec, Outputs). Four PRs: - Later: StatCan WDS; reduced public copies once a source's licence string is confirmed.
 
 **How datasets relate**
-- **T-52. Size, location and the City's own maps in a dataset's details** (owner, 2026-12-29). **Plan approved 2026-12-29: `docs/PLAN_dataset_facts.md`; PR A is next.** Three PRs: maps, charts and locations from the snapshot (238 and 282 of 916 dots); row counts by `count(*)`, …
+- **T-52. Size, location and the City's own maps in a dataset's details** (owner, 2026-12-29). **Plan approved 2026-12-29: `docs/PLAN_dataset_facts.md`; PR A is built, PR B (row counts) is next.** Three PRs: maps, charts and locations from the snapshot (238 and 290 of 916 dots); …
 - **T-51. Better text to match on: short summaries written by Haiku** (owner, 2026-12-29; after launch, and not before T-37's runs end). Some descriptions say little about the data, so the matches are poor. The same summaries could serve the agent search (T-22 strips copied text; …
 - **T-25. Family detection with owner review** (plan owner-approved 2026-12-06; build next). Families are what T-9's structure view, the probe fold and T-21 group. A wrong family costs little (a few entries folded, undone on the review page), so rules propose and the owner …
 - **T-26. Reference datasets** (owner, 2026-12-06). Standard tables people grab as join keys rather than for their subject: neighbourhood and ward boundaries, address points, parcels, the road network. A separate relation from neighbours: Neighbourhood Boundaries joins to hundreds …
@@ -177,6 +177,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 
 ## Known upstream data defects
 
+- 2026-12-29 · data.edmonton.ca `bcen-sjmi` "Continuing Care Accommodation Standards Compliance Reporting - Map View": The map's name, category and description are about continuing care, but the catalogue says it is made from `bqps-zc8y` "Mosquito Application by Helicopter (2019)". — status: NOT SENT
 - 2026-12-25 · data.edmonton.ca `wh44-4bkz` "Edmonton Business Census - Neighbourhood Aggregation": Nearly every row is repeated six times. The copies agree on the business count, but in 56 neighbourhood-years a copy has a blank employee count and in 20 the boundary shape differs. **Low priority** (owner). — status: NOT SENT
 - 2026-12-24 · data.edmonton.ca, whole catalogue: The portal's Department field isn't public, so nobody outside the City can list datasets by department. The fix is to publish the field. — status: NOT SENT
 - 2026-12-24 · data.edmonton.ca `7afh-aawr` "Recreation Facilities_Drop-in Swimming" and `y7pw-4xyu` "Recreation Facilities_Drop-in Swimming Detail": The titles don't say how the two differ. The first holds lane swimming only; the second holds every aquatic activity except lane swimming. "Detail" reads as a fuller version of the first. — status: NOT SENT

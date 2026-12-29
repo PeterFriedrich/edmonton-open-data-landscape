@@ -194,6 +194,15 @@ def test_a_long_list_says_how_many_it_leaves_out(run):
     assert "**Renamed: 15**" in report and report.count("→") == 10 and "- and 5 more" in report
 
 
+def test_a_report_line_the_published_build_did_not_have_yet_counts_as_new(run):
+    path = run.into / "summary.json"
+    old = json.loads(path.read_text())
+    del old["dropped"]["view_without_dataset"]
+    path.write_text(json.dumps(old))
+    result, report, _ = run("next", edit=drop("view_without_dataset"))
+    assert result == "published" and "view without dataset (abcd-1234)" in report
+
+
 def test_an_oddity_is_published_and_reported_once(run):
     def edit(units, summary):
         summary["near_dots_not_most_similar"] = .6
@@ -226,7 +235,7 @@ def fields(folder):
             "names.json": {k for n in read("names.json") for k in n}, "removed.json": {k for r in read("removed.json").values() for k in r},
             "panels": {k for p in panels for k in p}, "neighbours": keys("neighbours") | keys("siblings"),
             # No approved pair on the map means no names to check.
-            "counterparts": keys("counterparts") or set(sb.COUNTERPART_KEYS),
+            "counterparts": keys("counterparts") or set(sb.COUNTERPART_KEYS), "views": keys("views"),
             "summary.json": {"redraw", "member_titles"} & set(read("summary.json"))}
 
 
@@ -239,5 +248,5 @@ def test_the_committed_data_fits_the_pages_and_the_current_build(tmp_path, folde
     ps.assemble(ROOT / "site", data, tmp_path / "out")
     assert fields(data) == {"map.json": {"date", "downloads_from", "history_from", "units"}, "map.json units": set(sb.MAP_KEYS),
                             "names.json": set(sb.NAME_KEYS), "removed.json": set(sb.REMOVED_KEYS), "panels": set(sb.PANEL_KEYS),
-                            "neighbours": set(sb.NEIGHBOUR_KEYS), "counterparts": set(sb.COUNTERPART_KEYS),
+                            "neighbours": set(sb.NEIGHBOUR_KEYS), "counterparts": set(sb.COUNTERPART_KEYS), "views": set(sb.VIEW_KEYS),
                             "summary.json": {"redraw", "member_titles"}}

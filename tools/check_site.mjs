@@ -269,9 +269,10 @@ const run = async ([name, width, height, colorScheme]) => {
   await title();
   const last = wordy.tags.at(-1), tagText = () => page.locator("#panel dl").innerText();
   check(`${name}: long tag lists are cut`, !(await tagText()).endsWith(last) && /\+\d+ more/.test(await tagText()), await tagText());
-  await page.locator("#panel [data-tags]").click();
+  const moreTags = page.locator('#panel [aria-controls="moretags"]');
+  await moreTags.click();
   check(`${name}: and open in full`, (await tagText()).includes(wordy.tags.join(", ")), await tagText());
-  await page.locator("#panel [data-tags]").click();
+  await moreTags.click();
   check(`${name}: and close again`, /\+\d+ more/.test(await tagText()), await tagText());
   if (!phone) {
     const sizes = [(await box("#panel .go")).height, (await box("#panel .save >> nth=0")).height, await page.locator("#panel .title").evaluate((e) => parseFloat(getComputedStyle(e).fontSize))];
@@ -296,6 +297,32 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: tags and columns are listed`, (!twin.tags || detail.includes(twin.tags[0])) && /\d columns?/.test(detail), detail);
   await shot("details");
   check(`${name}: no sideways scroll with details open`, (await sideways()) <= 0, await sideways());
+
+  // The City's maps and charts, and locations: the dataset with the most views, one with maps and charts, and one with neither.
+  const count = (u, kind) => panels[u.key].views.filter((v) => v.kind === kind).length;
+  const most = units.reduce((a, u) => (panels[u.key].views.length > panels[a.key].views.length ? u : a)), n = panels[most.key].views.length;
+  await open("#" + most.id);
+  await title();
+  const shown = () => page.locator("#panel .views a").evaluateAll((l) => l.filter((a) => a.offsetParent).length);
+  check(`${name}: a long list of maps and charts is cut`, n > 6 && (await shown()) === 5, [n, await shown()]);
+  await shot("views");
+  await page.locator('#panel [aria-controls="moreviews"]').click();
+  check(`${name}: and opens in full`, (await shown()) === n, [n, await shown()]);
+  check(`${name}: and doesn't scroll sideways`, (await sideways()) <= 0, await sideways());
+  await page.locator('#panel [aria-controls="moreviews"]').click();
+  check(`${name}: and closes again`, (await shown()) === 5, await shown());
+  const both = units.find((u) => u.geo && count(u, "map") && count(u, "chart"));
+  await open("#" + both.id);
+  await title();
+  const said = await page.locator("#panel").innerText(), links = await page.locator("#panel .views a").evaluateAll((l) => l.map((a) => a.href));
+  check(`${name}: the City's maps and charts are counted`, said.includes(`The City has ${count(both, "map")} map`) && said.includes(`${count(both, "chart")} chart`), said);
+  check(`${name}: and link to the portal`, links.join() === panels[both.key].views.map((v) => `https://data.edmonton.ca/d/${v.id}`).join(), links);
+  check(`${name}: and the kind of location is named`, said.includes(`Has locations\n${both.geo[0]}`), said);
+  await shot("locations");
+  await open("#" + units.find((u) => !u.geo && !panels[u.key].views.length).id);
+  await title();
+  const bare = await page.locator("#panel").innerText();
+  check(`${name}: a dataset without them says nothing`, !bare.includes("The City has") && !bare.includes("Has locations"), bare);
 
   await open("how.html#exceptions");
   await page.waitForFunction(() => document.querySelectorAll("#near li").length === 5);
