@@ -75,7 +75,29 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: the footer gives the catalogue date`, (await text(".foot")).includes(`as of ${date}`));
   check(`${name}: no sideways scroll`, (await sideways()) <= 0, await sideways());
 
+  // "Show only" is a thin bar above the map on a computer and a block in the list on a phone. "Reset" doesn't change its size.
+  const box = (s) => page.locator(s).boundingBox();
+  const bar = await box("#ticks"), map = await box("#map");
+  if (phone) check(`${name}: "Show only" is in the list, under the map`, (await page.locator("#list > #ticks").count()) === 1 && bar.y > map.y + map.height, bar);
+  else {
+    check(`${name}: "Show only" is one row above the map`, bar.y + bar.height <= map.y + 1 && bar.height <= 40, bar);
+    check(`${name}: the blue bar is thin`, (await box(".top")).height <= 44, await box(".top"));
+  }
   await page.selectOption("#mode", "downloads");
+  check(`${name}: "Reset" shows and the bar keeps its size`, (await page.locator("#reset").isVisible()) && (await box("#ticks")).height === bar.height, await box("#ticks"));
+  if (!phone) {
+    await page.locator("#res [data-key], #bars [data-c]").first().waitFor();
+    await page.evaluate((id) => (location.hash = id), units[0].id);
+    await title();
+    await page.selectOption("#mode", "refreshed");
+    check(`${name}: colours change with a dataset open, and it stays open`, (await text("#keyname")) === "Last refreshed" && (await page.locator("#panel .title").isVisible()));
+    await page.evaluate(() => (document.querySelector("#left").scrollTop = 300));
+    await page.selectOption("#f-downloads", "1");
+    check(`${name}: a filter closes the dataset and shows the list from its top`, (await page.locator("#found").isVisible()) && (await page.evaluate(() => document.querySelector("#left").scrollTop)) === 0);
+    await page.click("#reset");
+    check(`${name}: "Reset" puts everything back`, (await page.locator("#reset").isHidden()) && (await page.inputValue("#mode")) === "kind" && (await page.inputValue("#f-downloads")) === "0");
+    await page.selectOption("#mode", "downloads");
+  }
   const unknown = units.some((u) => u.downloads == null);
   check(`${name}: "too new or unknown" is hollow in the key`, (await page.locator("#key .hollow").count()) === (unknown ? 1 : 0) || !unknown);
   await shot("downloads");

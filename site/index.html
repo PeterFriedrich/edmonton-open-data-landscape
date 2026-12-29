@@ -30,6 +30,24 @@
       <a class="how" href="how.html">How this works</a>
     </header>
     <main class="cols" id="cols">
+      <section class="feat" id="ticks">
+        <h2>Show only</h2>
+        <div class="menus">
+          <label for="f-refreshed">Refreshed</label
+          ><select id="f-refreshed"></select
+          ><label for="f-downloads">Downloads</label
+          ><select id="f-downloads"></select>
+        </div>
+        <label class="by"
+          >Colour by
+          <select id="mode">
+            <option value="kind">Type</option>
+            <option value="downloads">Downloads</option>
+            <option value="refreshed">Last refreshed</option>
+          </select></label
+        >
+        <button class="plain" id="reset" hidden>Reset</button>
+      </section>
       <section class="left" id="left">
         <p class="block" id="notice" role="status" hidden></p>
         <noscript><p class="block">The map needs JavaScript.</p></noscript>
@@ -40,27 +58,6 @@
             Each dot is a dataset. Dots that sit close together tend to be about similar things, but
             <a href="how.html#exceptions">flat maps like this have exceptions</a>.
           </p>
-          <section class="feat" id="ticks">
-            <div class="top2">
-              <h2>Show only</h2>
-              <button class="plain" id="reset" hidden>Reset</button>
-            </div>
-            <div class="menus">
-              <label for="f-refreshed">Refreshed</label
-              ><select id="f-refreshed"></select
-              ><label for="f-downloads">Downloads</label
-              ><select id="f-downloads"></select>
-            </div>
-            <p class="hint" id="usedwhy"></p>
-            <label class="by"
-              >Colour by
-              <select id="mode">
-                <option value="kind">Type</option>
-                <option value="downloads">Downloads</option>
-                <option value="refreshed">Last refreshed</option>
-              </select></label
-            >
-          </section>
           <section class="block" id="browse">
             <h2>Browse the datasets</h2>
             <div class="swap" id="swap" role="group" aria-label="What to list">
@@ -80,7 +77,10 @@
           </section>
         </div>
         <footer class="foot">
-          <p>Catalogue as of <span id="asof">…</span>. Download counts include automated downloads.</p>
+          <p>
+            Catalogue as of <span id="asof">…</span>. Downloads are counted from <span id="usedwhy">…</span> and include
+            automated ones.
+          </p>
           <p>
             Contains information licensed under the
             <a href="https://data.edmonton.ca/stories/s/City-of-Edmonton-Open-Data-Terms-of-Use/msh8-if28/"
