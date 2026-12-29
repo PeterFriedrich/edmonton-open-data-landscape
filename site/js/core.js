@@ -478,12 +478,23 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   const block = (html) => `<section class="block">${html}</section>`;
   const list = (rows) => `<ol class="rel">${rows.map((n) => link(n.key)).join("")}</ol>`;
   const fact = (name, value) => `<dt>${name}</dt><dd>${esc(value)}</dd>`;
+  const moreBtn = (id, n) => `<button class="more" data-more="${n}" aria-expanded="false" aria-controls="${id}">+${n} more</button>`;
   // About two lines of tags; the rest wait behind a button, unless only one would.
   const tagList = (tags) => {
     let n = 1;
     while (n < tags.length && tags.slice(0, n + 1).join(", ").length <= 60) n++;
     if (tags.length - n < 2) return fact("Tags", tags.join(", "));
-    return `<dt>Tags</dt><dd>${esc(tags.slice(0, n).join(", "))}<span id="moretags" hidden>, ${esc(tags.slice(n).join(", "))}</span> <button class="more" data-tags="${tags.length - n}" aria-expanded="false" aria-controls="moretags">+${tags.length - n} more</button></dd>`;
+    return `<dt>Tags</dt><dd>${esc(tags.slice(0, n).join(", "))}<span id="moretags" hidden>, ${esc(tags.slice(n).join(", "))}</span> ${moreBtn("moretags", tags.length - n)}</dd>`;
+  };
+  // The portal's own maps and charts of the data. Five show; the rest wait behind a button, unless only one would.
+  const views = (vs) => {
+    if (!vs.length) return "";
+    const maps = vs.filter((v) => v.kind === "map").length,
+      count = [[maps, "map"], [vs.length - maps, "chart"]].filter(([n]) => n).map(([n, kind]) => `${num(n)} ${kind}${n === 1 ? "" : "s"}`),
+      cut = vs.length > 6 ? 5 : vs.length,
+      rows = (part) => part.map((v) => `<li><a href="https://data.edmonton.ca/d/${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${esc(v.title)}</a>${count.length > 1 ? ` <small>${v.kind}</small>` : ""}</li>`).join("");
+    return block(`<h3>The City has ${count.join(" and ")} of this</h3>
+      <ul class="views">${rows(vs.slice(0, cut))}</ul>${cut < vs.length ? `<ul class="views" id="moreviews" hidden>${rows(vs.slice(cut))}</ul>${moreBtn("moreviews", vs.length - cut)}` : ""}`);
   };
   // Same subject, collected by someone else (data/families/counterparts.csv).
   const counterpart = (c) =>
@@ -495,7 +506,9 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       <dl>${fact("Category", u.category || "none")}${u.source ? fact("Source", u.source) : ""}${u.n_members > 1 ? fact("Series", `${num(u.n_members)} datasets shown as one${asked(u) === u.id ? "" : ". You followed a link to one of them, and the buttons above lead to it"}`) : ""}
       ${fact("Last refreshed", u.refreshed ?? "unknown")}
       ${fact("Downloads", num(u.downloads) + (u.downloads == null ? "" : ` since ${isNew(u) ? u.first_listed : meta.downloads_from}${u.n_members > 1 ? ` (highest of the ${num(u.n_members)})` : ""}`))}
+      ${u.geo ? fact("Has locations", u.geo.join(", ").replace(/, (?=\w+$)/, " and ")) : ""}
       ${u.tags ? tagList(u.tags) : ""}</dl>`) +
+    views(p.views) +
     p.counterparts.map(counterpart).join("") +
     block(`<h3>Most similar datasets</h3>
       <p class="hint">The lines on the map lead to these. Some are far away: <a href="how.html#exceptions">flat maps like this have exceptions</a>.</p>${list(p.neighbours)}`) +
@@ -532,11 +545,11 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-key]");
     if (b) select(byKey.get(b.dataset.key));
-    const t = ev.target.closest("[data-tags]");
+    const t = ev.target.closest("[data-more]");
     if (t) {
-      const shut = $("moretags").toggleAttribute("hidden");
+      const shut = $(t.getAttribute("aria-controls")).toggleAttribute("hidden");
       t.setAttribute("aria-expanded", !shut);
-      t.textContent = shut ? `+${t.dataset.tags} more` : "Show fewer";
+      t.textContent = shut ? `+${t.dataset.more} more` : "Show fewer";
     }
     const s = ev.target.closest("[data-zoom]");
     if (s) s.dataset.zoom === "0" ? ((z = 1), (ox = oy = 0), draw()) : zoom(+s.dataset.zoom);

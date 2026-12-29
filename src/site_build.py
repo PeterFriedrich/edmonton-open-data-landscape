@@ -19,12 +19,12 @@ pages).
 Writes `<out>/`:
 - the pages, styles, scripts and font, copied from `site/`
 - `map.json`          one row per unit: key, id, title, x, y, category, programme, downloads, refreshed,
-                      first_listed (see `activity`), ids, tags (see `facts`), source (see `source`)
+                      first_listed (see `activity`), ids, tags, geo (see `facts`), source (see `source`)
 - `names.json`        the names drawn on the map: City categories and our topics (`data/topics.csv`)
 - `columns.json`      unit key -> column names, for the search box; surveys are left out
 - `removed.json`      id -> title, last snapshot and current type, for former datasets (see `removed`)
                       and any current one that has no dot (type `dataset`)
-- `panels/<h>.json`   unit key -> neighbours, siblings, columns and counterparts
+- `panels/<h>.json`   unit key -> neighbours, siblings, columns, counterparts and the City's maps and charts (see `city_views`)
 - `summary.json`      counts, every unit dropped for a missing input, topics not drawn
 
     python -m src.site_build DATE [--out output/site] [--k 10] [--max-siblings 20]
@@ -51,12 +51,14 @@ log = logging.getLogger("site_build")
 
 PORTAL = "https://data.edmonton.ca/d/{}"
 MAP_KEYS = ("key", "id", "title", "x", "y", "category", "programme", "n_members",
-            "downloads", "refreshed", "first_listed", "ids", "tags", "source")
+            "downloads", "refreshed", "first_listed", "ids", "tags", "geo", "source")
 NAME_KEYS = ("name", "kind", "x", "y", "n")
 REMOVED_KEYS = ("title", "last_seen", "now")
-PANEL_KEYS = ("neighbours", "siblings", "n_siblings", "columns", "counterparts")
+PANEL_KEYS = ("neighbours", "siblings", "n_siblings", "columns", "counterparts", "views")
 COUNTERPART_KEYS = ("key", "source", "look_for")
 NEIGHBOUR_KEYS = ("key", "score")
+VIEW_KEYS = ("id", "title", "kind")
+GEO = {"points": ("Point", "MultiPoint", "Location"), "lines": ("Line", "MultiLine"), "areas": ("Polygon", "MultiPolygon")}
 DOWNLOAD_WEEKS = 12
 # The only programme names the site shows. The `label` in families.csv is the shared evidence
 # itself: for a `purpose:` family it is the City's Purpose text, which stays private.
@@ -155,23 +157,52 @@ def source(found):
 
 
 def facts(units, snap):
-    """Per unit, over all its members: the other members' ids, the source, and the tags and
-    column names in first-seen order. Members missing from `snap` are reported by `activity`.
+    """Per unit, over all its members: the other members' ids, the source, the kinds of location
+    any member's columns hold, and the tags and column names in first-seen order. Members missing from `snap` are reported by `activity`.
     Fields starting with ":" are Socrata's own (`:@computed_region_*`, `data/DATA.md`): their
     names, such as "Edmonton Catholic School District Ward Boundaries", say nothing about the data."""
     out = {}
     for u in units:
         members = u["member_ids"].split(";")
         found = [snap[m] for m in members if m in snap]
+        types = {t for a in found for t in a["columns_datatype"]}
         out[u["unit"]] = {
             "ids": [m for m in members if m != u["representative_id"]],
             "source": source(found),
+            "geo": [kind for kind, names in GEO.items() if types & set(names)],
             "tags": list(dict.fromkeys(t for a in found for t in a["domain_tags"])),
             "columns": list(dict.fromkeys(c for a in found
                                           for c, field in zip(a["columns_name"], a["columns_field_name"], strict=True)
                                           if not field.startswith(":"))),
         }
     return out
+
+
+def city_views(units, snap):
+    """unit -> the portal's own maps and charts of any member, maps first. A map can be made from a
+    filter or another map, so its parents are followed up to a dataset. Returns (lists, ids of the
+    maps and charts that lead to no unit)."""
+    unit_of = {m: u["unit"] for u in units for m in u["member_ids"].split(";")}
+
+    def reached(i, seen):
+        if i in unit_of:
+            return {unit_of[i]}
+        if i in seen or i not in snap:
+            return set()
+        return {u for p in snap[i]["parent_fxf"] or [] for u in reached(p, seen | {i})}
+
+    out, lost = {}, []
+    for i, a in snap.items():
+        if a["type"] not in ("map", "chart"):
+            continue
+        found = reached(i, frozenset())
+        if not found:
+            lost.append(i)
+        for u in found:
+            out.setdefault(u, []).append(only({"id": i, "title": a["name"], "kind": a["type"]}, VIEW_KEYS))
+    for v in out.values():
+        v.sort(key=lambda x: (x["kind"] != "map", x["title"].lower(), x["id"]))
+    return out, sorted(lost)
 
 
 def counterpart_lists(units, pairs):
@@ -255,7 +286,7 @@ def map_names(map_rows, topics):
 
 
 def build(units, coords, programmes, S,
-          k=10, max_siblings=20, act=None, info=None, counterparts=None):
+          k=10, max_siblings=20, act=None, info=None, counterparts=None, views=None):
     """units: units.csv rows in matrix order. Returns (map_rows, panels, dropped)."""
     idx = {u["unit"]: i for i, u in enumerate(units)}
     dropped = {
@@ -283,7 +314,7 @@ def build(units, coords, programmes, S,
             "programme": PROGRAMME_NAMES.get(prog, UNNAMED_PROGRAMME) if prog else None,
             "n_members": int(u["n_members"]),
             **(act or {}).get(u["unit"], {}),
-            **{key: f[key] for key in ("ids", "tags", "source") if f.get(key)},
+            **{key: f[key] for key in ("ids", "tags", "geo", "source") if f.get(key)},
         }, MAP_KEYS))
 
     panels = {}
@@ -306,7 +337,8 @@ def build(units, coords, programmes, S,
                 for c in (counterparts or {}).get(u["unit"], []) if c["unit"] in keys]
         panels[keys[u["unit"]]] = only(
             {"neighbours": neigh, "siblings": sib[:max_siblings], "n_siblings": len(sib),
-             "columns": (info or {}).get(u["unit"], {}).get("columns", []), "counterparts": same},
+             "columns": (info or {}).get(u["unit"], {}).get("columns", []), "counterparts": same,
+             "views": (views or {}).get(u["unit"], [])},
             PANEL_KEYS)
     return map_rows, panels, dropped
 
@@ -389,9 +421,10 @@ def main(argv=None):
     snaps = read_snapshots(ROOT / "data/snapshots", d)
     act, start, problems = activity(units, snaps, d)
     pairs, problems["counterpart_unknown"] = counterpart_lists(units, read_csv(ROOT / "data/families/counterparts.csv"))
+    views, problems["view_without_dataset"] = city_views(units, snaps[d])
     map_rows, panels, dropped = build(units, coords, programmes, S,
                                       k=args.k, max_siblings=args.max_siblings, act=act,
-                                      info=facts(units, snaps[d]), counterparts=pairs)
+                                      info=facts(units, snaps[d]), counterparts=pairs, views=views)
     dropped.update(problems, dataset_without_dot=without_dot(map_rows, snaps[d]))
     drawn, not_drawn = map_names(map_rows, read_csv(ROOT / "data/topics.csv"))
 
