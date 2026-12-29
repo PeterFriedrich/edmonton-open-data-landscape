@@ -11,7 +11,7 @@ The design is the preview's, unchanged. On top of it:
 - The footer says "Catalogue as of <date>". The preview shows that date nowhere, though "Past week" is counted from it.
 - Search also matches tags and column names, and the details list both (agreed by the owner 2026-12-28, not in the preview). Title matches come first.
   A row found by its column says which one.
-- A link to any dataset of a series opens its dot. A link to a dataset that has left the portal says so, with the date we last saw it.
+- A link to any dataset of a series opens its dot. A link to a dataset that has left the portal, or is now a filter or map there, says so, with the date we last saw it.
 - One line says download counts include automated downloads. The v0 page had it; the preview lost it.
 
 ## Three PRs
@@ -73,7 +73,7 @@ script errors, no sideways scroll, and dot-coloured pixels on the canvas.
    the page. Framing was never tested in a browser. Amends the 2026-12-12 T-27 decision.
 4. **"Too new or unknown" as a hollow dot?** Proposed: yes, as in v0. Two dots in the preview's data; today they look filtered out.
 5. **Leave survey columns out of the column search?** Proposed: yes. Their columns are the survey's questions, and the shared background ones would match nearly every survey ("age": 304 of 309). Without them the names add about 39 KB
-   (compressed), with them about 165 KB; the map data is 47 KB. "ward" finds 55 titles, and 215 more datasets by column. Loaded only when
+   (compressed), with them about 165 KB; the map data is 47 KB. "ward" finds 55 titles, and 89 more datasets by column (first written as 215, which counted boundary columns the portal adds itself; those are left out). Loaded only when
    someone starts a search. `how.html` says survey questions aren't searched.
 
 ## Not in this plan

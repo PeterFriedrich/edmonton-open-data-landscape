@@ -22,7 +22,7 @@ Writes `<out>/`:
                       downloads, refreshed, first_listed (see `activity`), ids, tags (see `facts`)
 - `names.json`        the names drawn on the map: City categories and our topics (`data/topics.csv`)
 - `columns.json`      unit key -> column names, for the search box; surveys are left out
-- `removed.json`      id -> title and last snapshot, for datasets that have left the portal
+- `removed.json`      id -> title, last snapshot and current type, for former datasets (see `removed`)
 - `clusters.json`     cluster id -> name words, size (labels are unreviewed)
 - `regions.json`      region id -> owner's name (or null), label point, size; only
                       named regions are drawn (`data/regions/labels.csv`)
@@ -51,7 +51,7 @@ PORTAL = "https://data.edmonton.ca/d/{}"
 MAP_KEYS = ("key", "id", "title", "x", "y", "cluster", "region", "category", "programme", "n_members",
             "downloads", "refreshed", "first_listed", "ids", "tags")
 NAME_KEYS = ("name", "kind", "x", "y", "n")
-REMOVED_KEYS = ("title", "last_seen")
+REMOVED_KEYS = ("title", "last_seen", "now")
 REGION_KEYS = ("name", "x", "y", "size")
 PANEL_KEYS = ("neighbours", "siblings", "n_siblings", "columns", "counterparts")
 COUNTERPART_KEYS = ("key", "source", "look_for")
@@ -141,7 +141,9 @@ def activity(units, snaps, date, weeks=DOWNLOAD_WEEKS):
 
 def facts(units, snap):
     """Per unit, over all its members: the other members' ids, and the tags and column
-    names in first-seen order. Members missing from `snap` are reported by `activity`."""
+    names in first-seen order. Members missing from `snap` are reported by `activity`.
+    Fields starting with ":" are Socrata's own (`:@computed_region_*`, `data/DATA.md`): their
+    names, such as "Edmonton Catholic School District Ward Boundaries", say nothing about the data."""
     out = {}
     for u in units:
         members = u["member_ids"].split(";")
@@ -149,14 +151,17 @@ def facts(units, snap):
         out[u["unit"]] = {
             "ids": [m for m in members if m != u["representative_id"]],
             "tags": list(dict.fromkeys(t for a in found for t in a["domain_tags"])),
-            "columns": list(dict.fromkeys(c for a in found for c in a["columns_name"])),
+            "columns": list(dict.fromkeys(c for a in found
+                                          for c, field in zip(a["columns_name"], a["columns_field_name"], strict=True)
+                                          if not field.startswith(":"))),
         }
     return out
 
 
 def counterpart_lists(units, pairs):
     """unit -> its counterparts, from both sides of each approved pair. A pair names a unit
-    by its key or by a member's id. Returns (lists, pairs that name an unknown unit)."""
+    by its key or by a member's id. `look_for` is the question to find in unit_b, so only the
+    entry pointing there carries it. Returns (lists, pairs that name an unknown unit)."""
     unit_of = {i: u["unit"] for u in units for i in [*u["member_ids"].split(";"), u["unit"]]}
     out, unknown = {}, []
     for p in pairs:
@@ -164,19 +169,23 @@ def counterpart_lists(units, pairs):
         if a is None or b is None:
             unknown.append(f"{p['unit_a']} / {p['unit_b']}")
             continue
-        for me, other, source in ((a, b, p["source_b"]), (b, a, p["source_a"])):
-            out.setdefault(me, []).append({"unit": other, "source": source, "look_for": p["look_for"] or None})
+        for me, other, source, hint in ((a, b, p["source_b"], p["look_for"]), (b, a, p["source_a"], None)):
+            out.setdefault(me, []).append({"unit": other, "source": source, "look_for": hint or None})
     return out, unknown
 
 
 def removed(snaps, date):
-    """Datasets in an earlier snapshot but not in this one: a link to one must say so."""
-    out = {}
+    """Ids that were a dataset in an earlier snapshot and aren't one now, so have no dot: a link
+    to one must say so. `now` is the asset's type if it is still on the portal as something
+    else (a filter, say), or None if it has left; `last_seen` counts any type."""
+    out, once = {}, set()
     for d in sorted(snaps):
         for i, a in snaps[d].items():
-            if a["type"] == "dataset" and i not in snaps[date]:
-                out[i] = only({"title": a["name"], "last_seen": d}, REMOVED_KEYS)
-    return out
+            if a["type"] == "dataset":
+                once.add(i)
+            if i in once:
+                out[i] = {"title": a["name"], "last_seen": d, "now": a["type"] if d == date else None}
+    return {i: only(r, REMOVED_KEYS) for i, r in out.items() if r["now"] != "dataset"}
 
 
 # How close, in map units, a category's datasets must sit to count as together.
@@ -191,7 +200,8 @@ def map_names(map_rows, topics):
     A City category is named if it has at least 5 datasets and at least half sit together,
     at the dataset with the most of its own around it. A topic (ours: a title pattern within
     Surveys, Census or everything else) follows the same rule, and at least 40% of all the
-    dots right around its name must have that topic.
+    dots right around its name must have that topic. Its name goes to the densest spot inside
+    the half that sits together, not to a tight clump elsewhere.
     """
     xy = np.array([(m["x"], m["y"]) for m in map_rows], dtype=float)
     dist = np.hypot(*(xy[:, None] - xy[None]).transpose(2, 0, 1))
@@ -215,9 +225,10 @@ def map_names(map_rows, topics):
         together = pure = 0.0
         if len(own):
             d = dist[np.ix_(own, own)]
-            core = (d < TOPIC_CORE).sum(1)
+            share = (d < TOPIC_RADIUS).sum(1) / len(own)
+            together = float(share.max())
+            core = np.where(share >= min(.5, together), (d < TOPIC_CORE).sum(1), 0)
             at = own[core.argmax()]
-            together = float((d < TOPIC_RADIUS).sum(1).max() / len(own))
             pure = float(core.max() / (dist[at] < TOPIC_CORE).sum())
         if len(own) >= 5 and together >= .5 and pure >= .4:
             ours.append(name(t["name"], "topic", at, len(own)))
@@ -292,7 +303,14 @@ def search_columns(map_rows, panels):
     """Column names the search box matches. A survey's columns are its questions, and the
     background ones (age, gender, income) would match nearly every survey."""
     return {m["key"]: panels[m["key"]]["columns"] for m in map_rows
-            if m["category"] != "Surveys" and panels[m["key"]]["columns"]}
+            if not is_survey(m) and panels[m["key"]]["columns"]}
+
+
+def is_survey(row):
+    """The City files some surveys elsewhere or nowhere, so the title counts too. A "speed
+    survey" is a traffic count."""
+    return row["category"] == "Surveys" or (
+        row["category"] != "Vehicle Speed" and re.search(r"\bsurvey|insight community", row["title"].lower()) is not None)
 
 
 def region_rows(map_rows, names):
