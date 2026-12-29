@@ -74,7 +74,9 @@ reach our files and server, so testing that needs a separate sandbox.
    2027-01-01 run. Run in batches, because the runs share the owner's Claude usage with the other sessions. Ask
    `open-data-scape-main` to hold search deploys before the first run, and tell it when the last one ends.
 5. **Judge.** A named dataset that isn't on the answer list goes to the owner on a page that hides which agent named it: fine or wrong. Fixed
-   answers don't move.
+   answers don't move. After `score`: `judge-page` writes the page into the private folder, the owner judges on the published private copy, and
+   `verdicts` brings the saved verdicts back for the next `score`. The page shows the catalogue entry, not the answer, because an answer's wording
+   often gives its agent away. The exception is a verdict that depends on the wording: there the answer is shown, so that verdict may not be blind.
 6. **Score, write up,** and send the text to `portfolio`.
 
 ## What gets recorded
