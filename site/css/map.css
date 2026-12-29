@@ -138,7 +138,8 @@ canvas {
 .panel dt {
   color: var(--muted);
 }
-.panel .more {
+.panel .more,
+.names button {
   border: 0;
   padding: 0;
   background: none;
@@ -151,6 +152,11 @@ canvas {
   .panel .more {
     min-height: 44px;
     padding-right: 14px;
+  }
+  /* A 44 px target that leaves the key's height alone, so the page doesn't jump when the line changes. */
+  .names button {
+    padding-block: 13px;
+    margin-block: -13px;
   }
 }
 .rel button,
@@ -1081,11 +1087,12 @@ a:hover,
   margin-right: 5px;
 }
 .names {
-  display: none;
   font-size: 13px;
+  white-space: nowrap;
 }
-.topics .names {
-  display: block;
+body:not(.topics) .shown-names,
+.topics .hidden-names {
+  display: none;
 }
 .names i {
   font-weight: 600;

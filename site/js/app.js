@@ -257,7 +257,7 @@ const FEAT = (() => {
       },
       narrow: () => only || DIMS.some(chosen),
       over({ ctx, px, size, z }) {
-        document.body.classList.toggle("topics", z >= 2); // the key explains topic names only while they are on the map
+        document.body.classList.toggle("topics", z >= 2); // the key says to zoom in for topic names, then whose they are
         if (!L) return;
         ctx.strokeStyle = css("--mark");
         ctx.lineWidth = 2.5;

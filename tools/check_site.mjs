@@ -222,6 +222,19 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: and returns to the row`, (await page.evaluate(() => document.activeElement.dataset.key)) === key);
   }
 
+  // The key says there are more names, and its button zooms in far enough to show them.
+  await open("");
+  const key = async () => [await page.locator(".hidden-names").isVisible(), await page.locator(".shown-names").isVisible(), (await box(".tools")).height], whole = await key();
+  check(`${name}: the key says to zoom in for topic names`, whole[0] && !whole[1], whole);
+  await page.locator(".names button").focus();
+  await page.keyboard.press("Enter");
+  const zoomed = await key();
+  check(`${name}: one press shows them, and the key says whose they are`, !zoomed[0] && zoomed[1], zoomed);
+  check(`${name}: and keyboard focus moves to "All"`, await page.evaluate(() => document.activeElement.dataset.zoom === "0"));
+  check(`${name}: and the key keeps its height`, whole[2] === zoomed[2], [whole, zoomed]);
+  await page.locator('[data-zoom="0"]').click();
+  check(`${name}: "All" brings the hint back`, (await key())[0], await key());
+
   // The dataset with the most tags: the rest open on request.
   const wordy = units.reduce((a, u) => ((u.tags ?? []).join().length > (a.tags ?? []).join().length ? u : a));
   await open("#" + wordy.id);
