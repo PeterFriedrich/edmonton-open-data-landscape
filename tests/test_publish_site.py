@@ -179,6 +179,13 @@ def test_the_report_says_what_a_visitor_would_see_change(run):
     assert "- Member 99 (`more99`)" in report and "- The 2027 table (`tab1-2027`)" in report
 
 
+def test_a_series_member_without_a_known_title_is_not_reported_as_renamed(run):
+    def edit(units, summary):
+        del summary["member_titles"]["more99"]
+    assert "No datasets added, removed or renamed." in run("unknown", edit=edit)[1]
+    assert "No datasets added, removed or renamed." in run("known again")[1]
+
+
 def test_a_long_list_says_how_many_it_leaves_out(run):
     def edit(units, summary):
         for u in units[50:65]:

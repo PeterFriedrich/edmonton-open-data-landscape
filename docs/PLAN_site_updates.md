@@ -88,6 +88,8 @@ The workflow only acts on what the owner's account posts, because anyone can com
    **Merging it publishes the site**, so the owner looks first.
 4. **Weekly job** (after the launch, before Friday 2027-01-08): the two steps and the update in `scripts/weekly_snapshot.sh`, and the region step comes out (T-33). It can't merge before the
    2027-01-01 run, because the job uses whatever is on `master`. If it misses 2027-01-08, the site is a week behind and nothing else happens.
+   **Also here, before the 2027-04-02 redraw:** `src/layout.py` writes the redraw's id and carries it forward. Today `redraw` in `src/site_build.py` reads the redrawn week's file as it is now, so if that week is
+   laid out again after a later week was, the later week gets the new id with the old dots, and the new map could go out without its own wait. Until then, lay out the later weeks again too, before building.
 
 ## Tests
 

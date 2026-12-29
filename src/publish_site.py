@@ -84,8 +84,9 @@ def changes(new, old, most=10):
     """Markdown lines on what a visitor would see change."""
     def titles(x):
         # A series' dot carries the title of one member, so each member's own comes from the build's report.
+        # None for a member the snapshot lacks.
         own = x["summary"]["member_titles"]
-        return {i: own.get(i, i) if u.get("ids") else u["title"] for u in x["map"]["units"] for i in [u["id"], *u.get("ids", [])]}
+        return {i: own.get(i) if u.get("ids") else u["title"] for u in x["map"]["units"] for i in [u["id"], *u.get("ids", [])]}
 
     def section(head, lines):
         rest = [f"- and {len(lines) - most} more"] if len(lines) > most else []
@@ -93,10 +94,10 @@ def changes(new, old, most=10):
     if old is None:
         return ["", f"First publish: {len(new['map']['units'])} dots."]
     a, b = titles(old), titles(new)
-    gone = [f"- {a[i]} (`{i}`){', now a ' + r['now'] if (r := new['removed'].get(i, {})).get('now') else ''}" for i in sorted(a.keys() - b.keys())]
+    gone = [f"- {a[i] or i} (`{i}`){', now a ' + r['now'] if (r := new['removed'].get(i, {})).get('now') else ''}" for i in sorted(a.keys() - b.keys())]
     names = [{n["name"] for n in x["names"]} for x in (old, new)]
-    renamed = [f"- {t} → {b[i]}" for i, t in sorted(a.items()) if b.get(i, t) != t]
-    out = (section("New datasets", [f"- [{b[i]}]({PORTAL.format(i)})" for i in sorted(b.keys() - a.keys())])
+    renamed = [f"- {t} → {b[i]}" for i, t in sorted(a.items()) if t and b.get(i) and b[i] != t]
+    out = (section("New datasets", [f"- [{b[i] or i}]({PORTAL.format(i)})" for i in sorted(b.keys() - a.keys())])
            + section("No longer on the map", gone)
            + section("Renamed", renamed)
            + section("Names on the map that appeared", [f"- {n}" for n in sorted(names[1] - names[0])])
