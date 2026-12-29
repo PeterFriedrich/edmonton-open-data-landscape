@@ -112,6 +112,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **The live site updates itself every Friday with nobody approving it, if the new data passes `src/publish_site.py`; otherwise it keeps last week's.** … Rejected: updating by hand.
 - **2026-12-29** — **A map redrawn from scratch waits in `data/site-next/` with a warning to the owner, then goes out by itself with the first good build at least 6 days later.** … Rejected: publishing at once; waiting for an approval.
 - **2026-12-29** — **The site's footer says "This copy hasn't been updated for N weeks" once the catalogue date is more than 3 weeks ago.**
+- **2026-12-29** — **The site launches on the 2026-12-25 data, redrawn from embeddings, instead of after the 2027-01-01 run.**
 
 ## Open work
 

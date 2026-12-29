@@ -1,6 +1,6 @@
 # Plan: build `site/` from the preview (T-49)
 
-**Status 2026-12-29: approved; the owner said yes to all five choices below (`docs/DECISIONS.md`). PR 1 (data) and PR 2 (pages) are merged. From PR 3, the stamping step (`src/stamp_site.py`) is written; the rest waits for the 2027-01-01 data.** Source: `output/site-preview-2026-12-28/` (the map) and
+**Status 2026-12-29: approved; the owner said yes to all five choices below (`docs/DECISIONS.md`). PR 1 (data) and PR 2 (pages) are merged. From PR 3, the stamping step (`src/stamp_site.py`) was written ahead; the launch PR carries the rest, on the 2026-12-25 data instead of the 2027-01-01 data (owner, 2026-12-29).** Source: `output/site-preview-2026-12-28/` (the map) and
 `output/site-about-2026-12-28/` ("How the map works"), both git-ignored, main clone only.
 
 ## What changes for a visitor
@@ -24,10 +24,10 @@ Work happens in the worktree `~/edmonton-open-data-landscape-site`; the main clo
 2. **Pages** (`site/`). `index.html`, `how.html`, CSS, JS and the Overpass font as files, with no Google Fonts and nothing left over from claude.ai. Remove
    the clusters (no colour uses them, so T-42 closes) and, on choice 1, the regions.
 3. **Launch.** A stdlib step that copies `site/` and stamps each asset with its content hash (`docs/WEB_CACHE_BUSTING.md`), a Pages workflow that runs it, the site's link in
-   `README.md` (the new README itself went in on 2026-12-28), and data built from the 2027-01-01 snapshot. **Merging this PR publishes the site:** GitHub Pages is already set to
+   `README.md` (the new README itself went in on 2026-12-28), and data built from the 2026-12-25 snapshot. **Merging this PR publishes the site:** GitHub Pages is already set to
    deploy from a workflow (checked 2026-12-29), so there is no later switch. It waits for T-10's checklist and the owner's look at the built site.
 
-The final data can't be built before the 2027-01-01 run: the committed coordinates up to 2026-12-25 are the old map's, not the embeddings map (T-40).
+The 2026-12-25 coordinates were redrawn from embeddings for the launch (T-40); before that, every committed week was the old map.
 
 ## Tests
 

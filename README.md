@@ -14,7 +14,7 @@ Edmonton.
 
 ## Status
 
-The website isn't published yet. It will be hosted on GitHub Pages. The catalogue is
+The map is at <https://peterfriedrich.github.io/edmonton-open-data-landscape/>. The catalogue is
 harvested every week, and the history since 2026-10-02 is in `data/snapshots/`.
 
 ## What it covers
@@ -71,4 +71,5 @@ from the open-data catalogues, which stays under each publisher's own terms.
 Contains information licensed under the
 [Open Government Licence – City of Edmonton](https://data.edmonton.ca/stories/s/City-of-Edmonton-Open-Data-Terms-of-Use/msh8-if28/).
 Some datasets on the City's portal come from other publishers and carry their
-own terms.
+own terms. The website's font, Overpass, is under the SIL Open Font License
+(`site/fonts/OFL.txt`).
