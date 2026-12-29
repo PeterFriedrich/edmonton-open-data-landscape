@@ -148,7 +148,7 @@ def source(found):
         top = named.most_common(1)[0][0]
         joint = re.search(r"[&/]", top)  # "City of Edmonton & Edmonton Public School Board"
         return None if CITY_ATTRIBUTION.search(top) and not joint else top
-    marks = [normalise_custom([{"key": k, "value": v} for k, v in (m.get("custom_fields") or {}).items()])["internal_or_external"] for m in found]
+    marks = [normalise_custom([{"key": k, "value": v} for k, v in (m.get("custom_fields") or {}).items()])[0]["internal_or_external"] for m in found]
     outside = sum(x in ("External", "Combined", "Crowdsourced") for x in marks)
     return "not stated" if outside > len(marks) / 2 else None
 
