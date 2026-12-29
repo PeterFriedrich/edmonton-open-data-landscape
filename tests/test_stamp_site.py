@@ -1,5 +1,6 @@
 """Guards for the publish step (src/stamp_site.py)."""
 import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
@@ -9,14 +10,19 @@ import pytest
 from src import stamp_site as ss
 
 ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = re.findall(r'key: "(\w+)"', (ROOT / "site/js/how.js").read_text(encoding="utf-8"))
 
 
 @pytest.fixture
 def data(tmp_path):
     d = tmp_path / "data"
     (d / "panels").mkdir(parents=True)
-    for f in (*ss.DATA_FILES, "summary.json", "panels/0.json"):
+    for f in (*ss.DATA_FILES, "summary.json"):
         (d / f).write_text("{}")
+    keys = ["0123456789ab", *EXAMPLES]
+    (d / "map.json").write_text(json.dumps({"units": [{"key": k} for k in keys]}))
+    for h in {k[0] for k in keys}:
+        (d / f"panels/{h}.json").write_text(json.dumps({k: {} for k in keys if k[0] == h}))
     (d / "index.html").write_text("an old copy of the page")
     return d
 
@@ -70,11 +76,40 @@ def test_a_page_that_drifted_from_its_files_fails(data, pages, tmp_path, old, ne
         ss.assemble(pages, data, tmp_path / "out")
 
 
-@pytest.mark.parametrize("gone", ["columns.json", "panels/0.json"])
-def test_a_missing_data_file_fails(data, tmp_path, gone):
+@pytest.mark.parametrize("gone,says", [("columns.json", "lacks columns.json"), ("panels/0.json", "no details or no dot for 1 datasets (0123456789ab)")])
+def test_a_missing_data_file_fails(data, tmp_path, gone, says):
     (data / gone).unlink()
-    with pytest.raises(RuntimeError, match="lacks"):
+    with pytest.raises(RuntimeError, match=re.escape(says)):
         ss.assemble(ROOT / "site", data, tmp_path / "out")
+
+
+def test_an_example_the_data_lacks_fails(data, pages, tmp_path):
+    js = pages / "js/how.js"
+    js.write_text(js.read_text(encoding="utf-8").replace(EXAMPLES[0], "0000000000ff"), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="0000000000ff"):
+        ss.assemble(pages, data, tmp_path / "out")
+
+
+@pytest.mark.parametrize("out", [".", "data", "pages", "data/out", "pages/out", "mine"])
+def test_a_mistyped_out_deletes_nothing(data, pages, tmp_path, out):
+    (tmp_path / "mine").mkdir()
+    (tmp_path / "mine/notes.txt").write_text("keep")
+    (tmp_path / "map.json").write_text("{}")
+    before = sorted(tmp_path.rglob("*"))
+    with pytest.raises(RuntimeError, match="--out"):
+        ss.assemble(pages, data, tmp_path / out)
+    assert sorted(tmp_path.rglob("*")) == before
+
+
+def test_the_site_build_clears_its_folder_the_same_way():
+    source = (ROOT / "src/site_build.py").read_text(encoding="utf-8")
+    assert "    clear(out)\n" in source and "rmtree" not in source
+
+
+def test_an_earlier_stamped_site_is_replaced(data, tmp_path):
+    out = ss.assemble(ROOT / "site", data, tmp_path / "out")
+    (out / "old.html").write_text("left over")
+    assert not (ss.assemble(ROOT / "site", data, out) / "old.html").exists()
 
 
 def test_the_scripts_ask_for_fresh_data_every_load():

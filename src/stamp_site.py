@@ -13,6 +13,7 @@ the build's own report and stays out.
 """
 import argparse
 import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
@@ -38,16 +39,32 @@ def stamp(path, pattern):
     return linked
 
 
+def clear(out):
+    """Delete an earlier built site, and nothing else a mistyped --out might name."""
+    if out.exists():
+        if not (out / "map.json").is_file():
+            raise RuntimeError(f"--out {out} exists and isn't a built site, so it isn't cleared")
+        shutil.rmtree(out)
+
+
 def assemble(pages, data, out):
     pages, data, out = Path(pages), Path(data), Path(out)
     shards = sorted((data / "panels").glob("*.json"))
     missing = [f for f in DATA_FILES if not (data / f).is_file()] + ([] if shards else ["panels/"])
     if missing:
         raise RuntimeError(f"{data} lacks {', '.join(missing)}: run src.site_build first")
-    if out.resolve() in (pages.resolve(), data.resolve()):
-        raise RuntimeError(f"--out would overwrite {out}")
-    if out.exists():
-        shutil.rmtree(out)
+    # Every dataset, and every example on how.html, opens from its panel: one missing would only show as a failed click.
+    panels = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in shards}
+    keys = {u["key"] for u in json.loads((data / "map.json").read_text(encoding="utf-8"))["units"]}
+    examples = set(re.findall(r'key: "([0-9a-f]{12})"', (pages / "js/how.js").read_text(encoding="utf-8")))
+    lost = sorted(k for k in keys | examples if k not in panels.get(k[0], {}) or k not in keys)
+    if lost or not examples:
+        raise RuntimeError(f"no details or no dot for {len(lost)} datasets ({', '.join(lost[:5])}); {len(examples)} examples in js/how.js")
+    o = out.resolve()
+    for kept in (pages.resolve(), data.resolve()):
+        if o == kept or o in kept.parents or kept in o.parents:
+            raise RuntimeError(f"--out {out} overlaps {kept}")
+    clear(out)
     shutil.copytree(pages, out)
     for f in DATA_FILES:
         shutil.copy(data / f, out / f)
