@@ -25,8 +25,9 @@ const css = (v) => {
 const kind = (u) => (u.category === "Surveys" ? 1 : u.category === "Census" ? 2 : 0);
 const KINDS = ["Everything else", "Surveys", "Census"];
 
+// "no-cache" checks for a newer copy on every load; the data files carry no version in their address (src/stamp_site.py).
 const getJSON = async (path) => {
-  const r = await fetch(path);
+  const r = await fetch(path, { cache: "no-cache" });
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
 };

@@ -42,6 +42,8 @@ from pathlib import Path
 
 import numpy as np
 
+from src.stamp_site import clear
+
 ROOT = Path(__file__).resolve().parents[1]
 log = logging.getLogger("site_build")
 
@@ -367,8 +369,7 @@ def main(argv=None):
     # The page says "in the catalogue, but no dot" for these, not "there is no such dataset".
     former = removed(snaps, d) | {i: only({"title": snaps[d][i]["name"], "last_seen": d, "now": "dataset"}, REMOVED_KEYS)
                                   for i in dropped["dataset_without_dot"]}
-    if out.exists():
-        shutil.rmtree(out)
+    clear(out)
     shutil.copytree(ROOT / "site", out)
     (out / "panels").mkdir()
     examples = re.findall(r'key: "([0-9a-f]{12})"', (out / "js/how.js").read_text(encoding="utf-8"))

@@ -106,6 +106,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **On the map a dataset whose downloads are "too new or unknown" is a hollow dot.**
 - **2026-12-29** — **In the site's search a dataset matches when the words missing from its title are all in one tag or all in one column name. … Rejected: words spread over any columns.
 - **2026-12-29** — **The agent comparison's main runs use Haiku 5.5, Sonnet 5.6 and Opus 5.6 (168 runs), and Sonnet 5.6 is the headline.**
+- **2026-12-29** — **Every script, style and font link of the published site carries its file's content hash; the data files don't, and the scripts fetch them with `cache: "no-cache"` instead.** … Rejected: hashes on the data files too.
 
 ## Open work
 
@@ -116,7 +117,6 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **T-10. M5 — Publish** with attribution and unofficial-status note. **Settled 2026-12-28** (`docs/DECISIONS.md`): GitHub Pages with the built data committed; MIT for the code; `README.md` replaced. Licence wording confirmed 2026-12-12 (T-11). Checklist (research report, spec …
 - **T-49. Build `site/` from the preview** (2026-12-29; the main step to launch). The settled design exists only in `output/site-preview-2026-12-28/`, which is git-ignored, and in a private artifact (link: `session-summary/archive/2026-12-29_0039.md` §2); `site/index.html` is …
 - **T-50. Decide how the live site stays current** (2026-12-29). The built data will be committed (T-10), but no script or workflow runs `src/site_build.py`: the weekly job stops at the snapshot, the layout and the search cache. Without this the public map goes stale after launch. …
-- **T-14. GitHub name-conflict search** for `edmonton-open-data-landscape`.
 
 **The map after the 2027-01-01 run**
 - **T-40. Switch the map to embeddings** (`docs/DECISIONS.md` 2026-12-25, two rows; `docs/FINDINGS_map_method_2026-12-25.md`). **Built 2026-12-25:** `src/layout.py` reads the embeddings, the weekly job builds them first, and the page no longer says "distance means similarity". …
