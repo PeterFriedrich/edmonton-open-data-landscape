@@ -148,6 +148,91 @@ def test_a_slow_peek_does_not_hold_up_another_search(catalogue, monkeypatch):
     assert done[0][0] == "plain" and done[0][1] < 5 and done[1] == "peek"
 
 
+def big(catalogue, n=30):
+    """n datasets of about 1 KB each, so a few queries at a high k pass the limit."""
+    catalogue["alberta"]["2026-11-24"] = [{**pkg(i, "Health"), "notes": f"water {i} " * 40} for i in range(n)]
+    warm("alberta")
+
+
+def shown_ids(text):
+    return [[h["id"] for h in q["hits"]["alberta"]] for q in json.loads(text)["queries"]]
+
+
+def test_a_long_reply_is_shortened_evenly_and_says_so(catalogue):
+    big(catalogue)
+    queries = ["water", "quality", "water quality", "tank"]
+    full = [shown_ids(call({"queries": [q], "sources": "alberta", "k": 25})[1])[0] for q in queries]
+    assert all(len(ids) == 25 for ids in full)  # one query fits whole
+    err, text = call({"queries": queries, "sources": "alberta", "k": 25})
+    assert not err and len(text) <= mcp_server.MAX_REPLY_CHARS
+    n = len(shown_ids(text)[0])
+    assert 1 < n < 25 and shown_ids(text) == [ids[:n] for ids in full]
+    assert f"the best {n} hits per query and source, not the 25 asked for" in json.loads(text)["shortened"]
+    assert "shortened" not in json.loads(call({"queries": ["water"], "sources": "alberta", "k": 25})[1])
+
+
+def test_peek_fetches_only_the_hits_it_shows(catalogue, monkeypatch):
+    big(catalogue)
+    fetched = []
+    row = {f"column_{i}": "some value" for i in range(300)}
+    call({"queries": ["water"], "sources": "alberta"})  # build the index before the platform is faked
+    monkeypatch.setitem(search.SOURCES["alberta"], "platform", "socrata")  # so its hits reserve space for rows
+    monkeypatch.setattr(search, "peek", lambda r: fetched.append(r["id"]) or [row] * 3)
+    err, text = call({"queries": ["water", "quality"], "sources": "alberta", "k": 25, "peek": True})
+    assert not err and len(text) <= mcp_server.MAX_REPLY_CHARS and "shortened" in json.loads(text)
+    assert sorted(fetched) == sorted({i for ids in shown_ids(text) for i in ids})
+    assert json.loads(text)["queries"][0]["hits"]["alberta"][0]["rows"][0]["column_0"] == "some value"
+
+
+def test_a_source_without_rows_reserves_no_space_for_them(catalogue):
+    big(catalogue, 25)
+    plain, peeked = (json.loads(call({"queries": ["water"], "sources": "alberta", "k": 25, "peek": p})[1])
+                     for p in (False, True))
+    assert "shortened" not in plain and "shortened" not in peeked
+    assert peeked["queries"][0]["hits"]["alberta"][0]["rows"] == "no row API for this source"
+
+
+def test_a_peeked_row_is_cut_and_says_what_was_cut():
+    point = {"type": "Point", "coordinates": [-113.5, 53.5]}
+    row = mcp_server._short_row({"the_geom": {"type": "MultiPolygon", "coordinates": [[[[-113.5, 53.5]] * 5000]]},
+                                 "spot": point})
+    assert row == {"the_geom": "(MultiPolygon left out)", "spot": point}
+    row = mcp_server._short_row({"exact": "e" * 80, "long": "n" * 81})
+    assert row == {"exact": "e" * 80, "long": "n" * 80 + "..."}
+    row = mcp_server._short_row({f"question_{i}": "Yes" for i in range(300)})
+    assert 1 < len(row) < 20 and row["..."] == f"{300 - (len(row) - 1)} more columns"
+
+
+@pytest.mark.parametrize("value", ["Yes", 7, None, "é" * 80, '"' * 80, "n" * 500, [1, 2, 3],
+                                   {"type": "Point", "coordinates": [-113.5, 53.5]}])
+def test_peeked_rows_never_outgrow_their_stand_in(value):
+    """Else hits are fetched and then dropped. Measured where the rows sit in a reply."""
+    record = {"source": "edmonton", "id": "a"}
+
+    def size(rows):
+        reply = {"queries": [{"hits": {"edmonton": [{"rows": rows}]}}]}
+        return len(json.dumps(reply, indent=2, ensure_ascii=False))
+    for n in range(1, 40):
+        rows = [mcp_server._short_row({f"column_{i}": value for i in range(n)})] * 3
+        assert size(rows) <= size(mcp_server._stand_in(record))
+
+
+def test_a_very_wide_dataset_doesnt_sink_the_search():
+    """A 545-column survey ranked first for 3 phrases passed the limit at 1 hit each."""
+    wide = {"source": "edmonton", "id": "a", "description": "", "columns": [f"question_{i}_of_the_survey" for i in range(545)]}
+    reply, shown = mcp_server._fit({}, [(q, {"edmonton": [(0.5, wide)]}) for q in "abc"], 1)
+    hit = reply["queries"][0]["hits"]["edmonton"][0]
+    assert shown == 1 and "shortened" not in reply
+    assert 50 < len(hit["columns"]) < 545 and hit["columns_left_out"] == 545 - len(hit["columns"])
+    assert hit["columns"] == wide["columns"][:len(hit["columns"])]
+
+
+def test_too_many_queries_to_shorten_is_a_tool_error(catalogue):
+    big(catalogue)
+    err, text = call({"queries": ["water"] * 200, "sources": "alberta"})
+    assert err and "200 queries make a reply too long to read" in text
+
+
 def test_a_failed_load_tells_the_caller_why(catalogue, monkeypatch):
     def broken(snap):
         raise OSError("catalog.json.gz is truncated")

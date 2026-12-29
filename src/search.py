@@ -23,6 +23,7 @@ import hashlib
 import json
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +38,7 @@ MODEL = "BAAI/bge-small-en-v1.5"
 # at 0.89 GB in the same 3m20s (2026-11-20). The box hung on the former.
 EMBED_BATCH = 16
 JSON_DESCRIPTION_CHARS = 300
+PEEK_WORKERS = 4  # datasets fetched at once, from a public portal
 
 
 def rank(query, units, E, qe, tfidf, X, k):
@@ -102,6 +104,13 @@ def peek(record, n=3):
         return f"peek failed: {e}"
 
 
+def peek_all(records):
+    """{(source, id): rows}, fetching each dataset once however many queries it answers."""
+    todo = {(r["source"], r["id"]): r for r in records}
+    with ThreadPoolExecutor(PEEK_WORKERS) as pool:
+        return dict(zip(todo, pool.map(peek, todo.values())))
+
+
 def parse_sources(arg):
     names = list(SOURCES) if arg == "all" else [s.strip() for s in arg.split(",") if s.strip()]
     bad = [s for s in names if s not in SOURCES]
@@ -151,9 +160,9 @@ def query_hits(q, indexes, model, k):
     return {name: rank(q, ix[0], ix[1], qe, ix[2], ix[3], k) if ix else [] for name, ix in indexes.items()}
 
 
-def hits_json(hits, with_peek):
+def hits_json(hits, rows=None):
     return {name: [{"score": round(s, 4), **r, "description": r["description"][:JSON_DESCRIPTION_CHARS],
-                    **({"rows": peek(r)} if with_peek else {})}
+                    **({"rows": rows[r["source"], r["id"]]} if rows is not None else {})}
                    for s, r in hs] for name, hs in hits.items()}
 
 
@@ -194,7 +203,8 @@ def main(argv=None):
     for q in args.queries:
         hits = query_hits(q, indexes, model, args.k)
         if args.json:
-            out["queries"].append({"query": q, "hits": hits_json(hits, args.peek)})
+            out["queries"].append({"query": q, "hits": hits_json(
+                hits, peek_all(r for hs in hits.values() for _, r in hs) if args.peek else None)})
             continue
         print(f"\n== {q}")
         for name, hs in hits.items():

@@ -66,6 +66,8 @@ reach our files and server, so testing that needs a separate sandbox.
 3. **Pilot:** 3 questions × 2 agents × 3 models (Haiku, Sonnet, Opus) = 18 runs (owner, 2026-12-28; was one model, 6 runs). Check isolation, that
    answers can be scored, and the usage each run takes per model. The owner then picks the models for the main runs, names one of them the headline,
    and says go.
+   **After the pilot, 2026-12-29:** replies from `search_datasets` were too long to read in 6 of 9 runs, so their length is fixed before the main runs
+   (owner; T-48). Ranking is unchanged. The write-up says the tool was changed after the pilot and why.
 4. **Main runs:** 14 × 2 agents × 2 repeats = 56 per model, one at a time, in shuffled order, 10-minute limit each. A run that hits the limit counts as
    no answer. A run that dies from a usage limit or outage is repeated and logged.
    Finish within one week, between two Friday 08:00 UTC snapshots, so the catalogue doesn't change: the first window opens after the
