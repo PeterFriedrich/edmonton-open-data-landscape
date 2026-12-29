@@ -779,29 +779,50 @@ legend {
   }
   .top {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 8px 16px;
+    padding: 6px 16px;
   }
   .top input,
   .chips {
     grid-column: 1/-1;
+  }
+  /* The text stays 16 px: below that, iPhones zoom the page in when you tap the box. */
+  .top input {
+    height: 36px;
+    min-height: 36px;
   }
   .how {
     grid-row: 1;
     grid-column: 2;
   }
   h1 {
-    font-size: 17px;
+    font-size: 15px;
     white-space: normal;
   }
   .how {
-    font-size: 15px;
+    font-size: 14px;
+    min-height: 40px;
+    margin-block: -6px;
   }
   .intro {
     display: none;
   }
+  /* The buttons look 28 px high; the strip around each one takes taps too, up to 40 px. */
   .chips {
-    margin-inline: -16px;
-    padding-inline: 16px;
+    margin: -6px -16px;
+    padding: 0 16px;
+  }
+  .chips button {
+    position: relative;
+    height: 28px;
+    min-height: 28px;
+    margin-block: 6px;
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .chips button::after {
+    content: "";
+    position: absolute;
+    inset: -7px -3px;
   }
   .cols {
     display: flex;
