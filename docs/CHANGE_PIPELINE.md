@@ -84,6 +84,10 @@ own copy; `copier update` keeps that edit.
      findings like the ones above, on the same `Code review:` line
      ("security: 0 findings"). Other diffs skip it. This repo's list: the
      template defaults above.
+     **Run it from the folder that has the branch checked out**, and first check
+     that `git diff --name-only origin/HEAD...` lists your files: from the main
+     clone it has nothing to review. "ambiguous argument" there means
+     `git remote set-head origin master` is needed once per clone.
 8. **A kind of finding seen twice is fixed at the source**, not by hand a
    third time. When `/code-review` or an audit flags the same kind of problem
    on a second PR, fix it at the source in that PR, or tell the owner why not.
