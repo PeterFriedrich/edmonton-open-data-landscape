@@ -109,6 +109,9 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **Every script, style and font link of the published site carries its file's content hash; the data files don't, and the scripts fetch them with `cache: "no-cache"` instead.** … Rejected: hashes on the data files too.
 - **2026-12-29** — **On a computer the site's "Show only" menus, "Colour by" and "Reset" are one bar above the map, 39 px high; on a phone they stay a block in the list. … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
 - **2026-12-29** — **Our topic names on the map keep their own colour (brown, gold in dark mode) and are slanted. … Rejected: plain slanted names in the City names' colour.
+- **2026-12-29** — **The live site updates itself every Friday with nobody approving it, if the new data passes `src/publish_site.py`; otherwise it keeps last week's.** … Rejected: updating by hand.
+- **2026-12-29** — **A map redrawn from scratch waits in `data/site-next/` with a warning to the owner, then goes out by itself with the first good build at least 6 days later.** … Rejected: publishing at once; waiting for an approval.
+- **2026-12-29** — **The site's footer says "This copy hasn't been updated for N weeks" once the catalogue date is more than 3 weeks ago.**
 
 ## Open work
 

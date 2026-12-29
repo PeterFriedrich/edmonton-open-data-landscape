@@ -22,6 +22,11 @@ const css = (v) => {
   }
   return c;
 };
+// Said in the footer once the weekly update has been missing for more than 3 weeks.
+const staleNote = (date, now = Date.now()) => {
+  const days = Math.floor((now - Date.parse(date)) / 864e5);
+  return days > 21 ? `This copy hasn’t been updated for ${Math.floor(days / 7)} weeks.` : "";
+};
 const kind = (u) => (u.category === "Surveys" ? 1 : u.category === "Census" ? 2 : 0);
 const KINDS = ["Everything else", "Surveys", "Census"];
 

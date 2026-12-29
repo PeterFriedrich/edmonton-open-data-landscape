@@ -127,6 +127,13 @@ def test_map_colours_come_from_the_pages_settings_not_a_helper_element(dark, exp
     assert run_core('["--k0", "--nested", "--plain"].map(css)', dark=dark, fault=True) == expected
 
 
+def test_the_page_says_so_when_its_copy_is_more_than_3_weeks_old():
+    note = lambda now: run_core(f'staleNote("2027-01-01", Date.parse("{now}"))')
+    assert note("2027-01-08") == note("2027-01-22T23:00:00Z") == ""
+    assert note("2027-01-23") == "This copy hasn’t been updated for 3 weeks."
+    assert note("2027-02-20") == "This copy hasn’t been updated for 7 weeks."
+
+
 def test_search_ranks_titles_then_tags_then_columns_and_says_which():
     u = {"key": "k", "title": "Trees by Ward", "tags": ["urban forest", "parks"]}
     cols = {"k": ["Species Name", "planted_date"]}
@@ -157,6 +164,23 @@ def test_far_share_counts_near_dots_that_are_not_the_most_similar():
     assert sb.far_share(rows, units, pairs, n=1) == 0
     pairs[0] = [1, .1, .9, .1]
     assert sb.far_share(rows[::-1], units, pairs, n=1) == .25
+
+
+def test_a_second_try_at_the_same_weeks_redraw_is_another_map(tmp_path):
+    for d, xy in (("2027-04-02", "1,2"), ("2027-04-09", "1,3")):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "coords.csv").write_text(xy)
+        (tmp_path / d / "summary.json").write_text('{"epoch": 3, "anchor_date": "2027-04-02"}')
+    first = sb.redraw(tmp_path, "2027-04-02")
+    assert sb.redraw(tmp_path, "2027-04-09") == first  # a warm week continues it
+    (tmp_path / "2027-04-02/coords.csv").write_text("5,6")
+    assert sb.redraw(tmp_path, "2027-04-02") != first
+
+
+def test_every_member_of_a_series_keeps_its_own_title_in_the_builds_report():
+    units = [{"member_ids": "aaaa-0001;aaaa-0002"}, {"member_ids": "bbbb-0001"}]
+    snap = {i: {"name": f"Title {i}"} for i in ("aaaa-0001", "aaaa-0002", "bbbb-0001")}
+    assert sb.member_titles(units, snap) == {"aaaa-0001": "Title aaaa-0001", "aaaa-0002": "Title aaaa-0002"}
 
 
 def test_panels_fit_in_16_shard_files_and_each_unit_is_in_exactly_one():
