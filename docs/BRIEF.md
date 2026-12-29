@@ -107,7 +107,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **In the site's search a dataset matches when the words missing from its title are all in one tag or all in one column name. … Rejected: words spread over any columns.
 - **2026-12-29** — **The agent comparison's main runs use Haiku 5.5, Sonnet 5.6 and Opus 5.6 (168 runs), and Sonnet 5.6 is the headline.**
 - **2026-12-29** — **Every script, style and font link of the published site carries its file's content hash; the data files don't, and the scripts fetch them with `cache: "no-cache"` instead.** … Rejected: hashes on the data files too.
-- **2026-12-29** — **On a computer the site's "Show only" menus, "Colour by" and "Reset" are one bar above the map, 39 px high; on a phone they stay a block in the list. … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
+- **2026-12-29** — AMENDED 2026-12-29 by the "top bar on a phone" row (its buttons are under 44 px on a phone too; the rest stands). … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
 - **2026-12-29** — **Our topic names on the map keep their own colour (brown, gold in dark mode) and are slanted. … Rejected: plain slanted names in the City names' colour.
 - **2026-12-29** — **The live site updates itself every Friday with nobody approving it, if the new data passes `src/publish_site.py`; otherwise it keeps last week's.** … Rejected: updating by hand.
 - **2026-12-29** — **A map redrawn from scratch waits in `data/site-next/` with a warning to the owner, then goes out by itself with the first good build at least 6 days later.** … Rejected: publishing at once; waiting for an approval.
@@ -117,6 +117,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **Before you zoom in, the map's key says "Topic names (zoom in)" in the topic names' own colour; once they show, it says "Slanted names are ours, not the City's", as before.**
 - **2026-12-29** — **A dataset's details name its source when that isn't the City alone, as the catalogue spells it; both pages' footers say some datasets have other publishers' terms.** … Rejected: tidying the names ("EPSB" stays as published).
 - **2026-12-29** — **On a phone the map's key sits above the map, between the search words and the map.**
+- **2026-12-29** — **The top bar on a phone is 116 px high, was 160: the title is one line, the search box 36 px high, the word buttons 28 px.**
 
 ## Open work
 
