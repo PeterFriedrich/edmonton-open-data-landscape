@@ -75,7 +75,7 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: the footer gives the catalogue date`, (await text(".foot")).includes(`as of ${date}`));
   check(`${name}: no sideways scroll`, (await sideways()) <= 0, await sideways());
 
-  // "Show only" is a thin bar above the map on a computer and a block in the list on a phone. "Reset" doesn't change its size.
+  // "Show only" is a thin bar above the map on a computer and three rows above the key on a phone. "Reset" doesn't change its size.
   const box = (s) => page.locator(s).boundingBox();
   const bar = await box("#ticks"), map = await box("#map");
   if (phone) {
@@ -84,7 +84,23 @@ const run = async ([name, width, height, colorScheme]) => {
     // 5 px above and below a word button still presses it: it looks 28 px high, and a thumb needs more.
     const hits = await page.evaluate(({ x, y, height }) => [y - 5, y + height + 5].map((at) => document.elementFromPoint(x + 20, at)?.dataset.q), word);
     check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "building permit"), [word, hits]);
-    check(`${name}: "Show only" is in the list, under the map`, (await page.locator("#list > #ticks").count()) === 1 && bar.y > map.y + map.height, bar);
+    const browse = await box("#browse h2");
+    check(`${name}: "Show only" is above the key, and short`, bar.y + bar.height <= key.y + 1 && bar.height <= 150, [bar, key]);
+    // The lowest dot is where the details open: the map moves up only until its bottom edge clears them.
+    const low = await page.evaluate(() => {
+      const c = document.querySelector("#map"), r = c.getBoundingClientRect(), k = c.width / r.width, px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      const blue = [1, 3, 5].map((i) => parseInt(css("--k0").slice(i, i + 2), 16));
+      for (let i = px.length - 4; i > 0; i -= 4) if (blue.every((v, j) => px[i + j] === v)) return [r.left + ((i / 4) % c.width) / k, r.top + Math.floor(i / 4 / c.width) / k - 3];
+    });
+    await page.touchscreen.tap(...low);
+    await page.locator("#panel .title").waitFor();
+    await page.waitForTimeout(400);
+    const [seen, sheet] = [await box("#map"), await box("#panel")];
+    check(`${name}: with the lowest dot open, the map ends where the details start`, Math.abs(seen.y + seen.height - sheet.y) <= 2 && seen.y > 0, [seen, sheet]);
+    await shot("low");
+    await page.locator(".shut").click();
+    await page.evaluate(() => scrollTo(0, 0));
+    check(`${name}: the title under the map is in view`, browse.y > map.y + map.height && browse.y + browse.height <= height, [browse, map]);
     check(`${name}: the key is above the map, and the whole map is in view`, key.y + key.height <= map.y + 1 && map.y + map.height <= height, [key, map]);
   } else {
     check(`${name}: "Show only" is one row above the map`, bar.y + bar.height <= map.y + 1 && bar.height <= 40, bar);
@@ -92,6 +108,11 @@ const run = async ([name, width, height, colorScheme]) => {
   }
   await page.selectOption("#mode", "downloads");
   check(`${name}: "Reset" shows and the bar keeps its size`, (await page.locator("#reset").isVisible()) && (await box("#ticks")).height === bar.height, await box("#ticks"));
+  const over = await page.evaluate(() => {
+    const m = document.querySelector("#f-refreshed").getBoundingClientRect(), r = document.querySelector("#reset").getBoundingClientRect();
+    return [document.elementFromPoint(m.right - 12, m.top + 1)?.id, r.top >= document.querySelector("#ticks").getBoundingClientRect().top];
+  });
+  check(`${name}: and it takes no taps from the menu or the bar above`, over[0] === "f-refreshed" && over[1], over);
   if (!phone) {
     await page.locator("#res [data-key], #bars [data-c]").first().waitFor();
     await page.evaluate((id) => (location.hash = id), units[0].id);
@@ -291,7 +312,8 @@ const run = async ([name, width, height, colorScheme]) => {
   if (stamped) check(`${name}: every script, style and font was asked for by version`, !plain.length, plain);
   await context.close();
 };
-await Promise.all([["1280 light", 1280, 800, "light"], ["1280 dark", 1280, 800, "dark"], ["390 light", 390, 844, "light"]].map(run));
+// 390 x 664: an iPhone's screen between the browser's own bars, where the space is tightest.
+await Promise.all([["1280 light", 1280, 800, "light"], ["1280 dark", 1280, 800, "dark"], ["390 light", 390, 664, "light"]].map(run));
 await browser.close();
 server.close();
 console.log(failed ? `${failed} failed` : `all passed (${Object.keys(columns).length} datasets with column names)`);

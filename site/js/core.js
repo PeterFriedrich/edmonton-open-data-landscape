@@ -420,7 +420,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       y = r.top + px(selected)[1];
     cover = 0;
     if (phone.matches && (y < pad || y > free - pad)) {
-      scrollBy({ top: r.top, behavior: "instant" });
+      scrollBy({ top: Math.min(r.top, Math.max(0, r.bottom - free)), behavior: "instant" }); // no further than it takes: a low map is easier to reach
       cover = Math.max(0, canvas.getBoundingClientRect().bottom - free);
     }
     const [sx, sy] = px(selected),
