@@ -1189,10 +1189,14 @@ a:hover,
     padding-block: 4px;
   }
   .top input,
-  .chips button,
   .how {
     height: 34px;
     min-height: 34px;
+  }
+  .chips button {
+    height: 26px;
+    min-height: 26px;
+    padding-inline: 8px;
   }
   .top input {
     font-size: 15px;
