@@ -69,7 +69,6 @@ the lines that pass.
   - **How it works:** a topic is a hand-written name plus title words (`topics.js`). It is drawn only if at least 5 datasets match, at least half of them sit together, and at least 40% of the dots right around the name match. 38 of 47 pass. Because the place is worked out from the titles, the list can be reused after a redraw, but what passes will change.
   - **Owner likes the mock-up (2026-12-28)**, with the names starting a bit further in: now at 2× zoom (two presses of +), was 1.5×. `open-data-scape-main` told, to carry it into the site preview.
   - **Left:** the owner edits the names and confirms own colour (the mock-up's default) over plain slanted; re-run on the 2027-01-01 embeddings map and check every name again; decide whether topics replace the 16 region names (T-33); then a plan for `src/site_build.py` and the page, with a test of the drawing rule.
-- [ ] **T-47. Try "Colour by" inside the "Show only" block** (owner, 2026-12-28; wants variants, nothing decided). Downloads and last refreshed are both filters in the side panel and colours in the map's key, so each is offered in two places. **Ideas:** (a) a "colour the map by this" switch on the Refreshed and Downloads rows, with Type when neither is on; (b) "Colour by" as a third row of the block, renamed to cover both; (c) choosing a filter also sets the colour. **Limits:** what the colours mean has to stay on the map, because the block is hidden while a dataset is open; Type is not a filter there (the category list does that); with (c), a filter such as "over 3 years ago" leaves dots of one colour. Start from `output/site-preview-2026-12-28/`.
 
 ### Agent search
 
@@ -160,6 +159,8 @@ the lines that pass.
 ## Done
 
 Closed items moved out of `## Open work` live in **`docs/TODO_archive.md`** — one line each below, reasoning there.
+
+- [x] **T-47. Try "Colour by" inside the "Show only" block** — DONE 2026-12-29 · `docs/TODO_archive.md`
 
 - [x] **T-36. Downloads and recency on the map** — DONE 2026-12-25 · `docs/TODO_archive.md`
 
