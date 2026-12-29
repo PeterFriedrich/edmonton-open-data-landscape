@@ -1,6 +1,6 @@
 # Plan: finding datasets with and without our search (T-37)
 
-**Status 2026-12-29: questions and answers locked, pilot run (18 of 18 finished), judged and scored; main runs wait for the owner's choice of models.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
+**Status 2026-12-29: questions and answers locked, pilot run (18 of 18 finished), judged and scored; main runs start after the 2027-01-01 snapshot, on Haiku, Sonnet and Opus.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
 plan. `open-data-scape-labels` does all of it with the owner: questions, answers, runs, judging and score (owner, 2026-12-28; the first version had
 `open-data-scape-main` run it).
 
@@ -68,7 +68,11 @@ reach our files and server, so testing that needs a separate sandbox.
    and says go.
    **After the pilot, 2026-12-29:** replies from `search_datasets` were too long to read in 6 of 9 runs, so their length is fixed before the main runs
    (owner; T-48). Ranking is unchanged. The write-up says the tool was changed after the pilot and why.
-4. **Main runs:** 14 × 2 agents × 2 repeats = 56 per model, one at a time, in shuffled order, 10-minute limit each. A run that hits the limit counts as
+   **Models, owner 2026-12-29:** `claude-haiku-5-5`, `claude-sonnet-5-6` and `claude-opus-5-6`; the headline is `claude-sonnet-5-6`.
+   **Answer lists checked against the data, 2026-12-29:** a pilot answer scored 0 though it was right, because the lists were built from titles,
+   descriptions and columns only. The category values inside every Edmonton dataset were then searched with word lists written first. No needed
+   dataset changed. The 2027-01-01 re-check covers datasets new since 2026-12-25.
+4. **Main runs:** 14 × 2 agents × 2 repeats = 56 per model, 168 in all, one at a time, in shuffled order, 10-minute limit each. A run that hits the limit counts as
    no answer. A run that dies from a usage limit or outage is repeated and logged.
    Finish within one week, between two Friday 08:00 UTC snapshots, so the catalogue doesn't change: the first window opens after the
    2027-01-01 run. Run in batches, because the runs share the owner's Claude usage with the other sessions. Ask
