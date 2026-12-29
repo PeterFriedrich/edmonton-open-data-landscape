@@ -1,6 +1,6 @@
 # Plan: keep the live site current (T-50)
 
-**Status 2026-12-29: approved; the owner's answers to the three choices are below (`docs/DECISIONS.md`). PR 1 (build and check) is written; the rest isn't.** Companion to `docs/PLAN_site_build.md`, whose PR 3 puts the site online.
+**Status 2026-12-29: approved; the owner's answers to the three choices are below (`docs/DECISIONS.md`). PRs 1 to 3 are merged and the site is live. PR 4 (weekly job) is left.** Companion to `docs/PLAN_site_build.md`, whose PR 3 puts the site online.
 
 ## In short
 
@@ -81,10 +81,10 @@ The workflow only acts on what the owner's account posts, because anyone can com
 
 ## Four pull requests
 
-1. **Build and check** (written): `src/publish_site.py` runs the checks, copies only the data files into `data/site/`, holds a redraw back and writes the update. With the CI
+1. **Build and check** (merged, #252): `src/publish_site.py` runs the checks, copies only the data files into `data/site/`, holds a redraw back and writes the update. With the CI
    check and choice 3's line. It doesn't touch the weekly job.
-2. **Email** (can be written now): the workflow above, and its one test.
-3. **Launch** (2026-12-29, on the 2026-12-25 data; PR 3 of `docs/PLAN_site_build.md`): makes the first `data/site/` with that module, and adds the Pages workflow, `/next/` included.
+2. **Email** (merged, #253): the workflow above. Tested 2026-12-29: the owner got the email.
+3. **Launch** (merged, #254, 2026-12-29, on the 2026-12-25 data; PR 3 of `docs/PLAN_site_build.md`): makes the first `data/site/` with that module, and adds the Pages workflow, `/next/` included.
    **Merging it publishes the site**, so the owner looks first.
 4. **Weekly job** (after the launch, before Friday 2027-01-08): the two steps and the update in `scripts/weekly_snapshot.sh`, and the region step comes out (T-33). It can't merge before the
    2027-01-01 run, because the job uses whatever is on `master`. If it misses 2027-01-08, the site is a week behind and nothing else happens.
