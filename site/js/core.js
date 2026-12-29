@@ -478,6 +478,13 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   const block = (html) => `<section class="block">${html}</section>`;
   const list = (rows) => `<ol class="rel">${rows.map((n) => link(n.key)).join("")}</ol>`;
   const fact = (name, value) => `<dt>${name}</dt><dd>${esc(value)}</dd>`;
+  // About two lines of tags; the rest wait behind a button, unless only one would.
+  const tagList = (tags) => {
+    let n = 1;
+    while (n < tags.length && tags.slice(0, n + 1).join(", ").length <= 60) n++;
+    if (tags.length - n < 2) return fact("Tags", tags.join(", "));
+    return `<dt>Tags</dt><dd>${esc(tags.slice(0, n).join(", "))}<span id="moretags" hidden>, ${esc(tags.slice(n).join(", "))}</span> <button class="more" data-tags="${tags.length - n}" aria-expanded="false" aria-controls="moretags">+${tags.length - n} more</button></dd>`;
+  };
   // Same subject, collected by someone else (data/families/counterparts.csv).
   const counterpart = (c) =>
     block(`<h3>Also counted by ${c.source === "City of Edmonton" ? "the " : ""}${esc(c.source)}</h3>
@@ -487,8 +494,8 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       <p><a class="go" href="https://data.edmonton.ca/d/${encodeURIComponent(asked(u))}" target="_blank" rel="noopener">Open on data.edmonton.ca</a></p>${extra(u)}
       <dl>${fact("Category", u.category || "none")}${u.n_members > 1 ? fact("Series", `${num(u.n_members)} datasets shown as one${asked(u) === u.id ? "" : ". You followed a link to one of them, and the buttons above lead to it"}`) : ""}
       ${fact("Last refreshed", u.refreshed ?? "unknown")}
-      ${fact("Downloads", num(u.downloads) + (u.downloads == null ? "" : ` since ${isNew(u) ? u.first_listed : meta.downloads_from}${u.n_members > 1 ? ", for the most downloaded of the series" : ""}`))}
-      ${u.tags ? fact("Tags", u.tags.join(", ")) : ""}</dl>`) +
+      ${fact("Downloads", num(u.downloads) + (u.downloads == null ? "" : ` since ${isNew(u) ? u.first_listed : meta.downloads_from}${u.n_members > 1 ? ` (highest of the ${num(u.n_members)})` : ""}`))}
+      ${u.tags ? tagList(u.tags) : ""}</dl>`) +
     p.counterparts.map(counterpart).join("") +
     block(`<h3>Most similar datasets</h3>
       <p class="hint">The lines on the map lead to these. Some are far away: <a href="how.html#exceptions">flat maps like this have exceptions</a>.</p>${list(p.neighbours)}`) +
@@ -525,6 +532,12 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-key]");
     if (b) select(byKey.get(b.dataset.key));
+    const t = ev.target.closest("[data-tags]");
+    if (t) {
+      const shut = $("moretags").toggleAttribute("hidden");
+      t.setAttribute("aria-expanded", !shut);
+      t.textContent = shut ? `+${t.dataset.tags} more` : "Show fewer";
+    }
     const s = ev.target.closest("[data-zoom]");
     if (s) s.dataset.zoom === "0" ? ((z = 1), (ox = oy = 0), draw()) : zoom(+s.dataset.zoom);
   });

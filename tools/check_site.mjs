@@ -222,6 +222,21 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: and returns to the row`, (await page.evaluate(() => document.activeElement.dataset.key)) === key);
   }
 
+  // The dataset with the most tags: the rest open on request.
+  const wordy = units.reduce((a, u) => ((u.tags ?? []).join().length > (a.tags ?? []).join().length ? u : a));
+  await open("#" + wordy.id);
+  await title();
+  const last = wordy.tags.at(-1), tagText = () => page.locator("#panel dl").innerText();
+  check(`${name}: long tag lists are cut`, !(await tagText()).endsWith(last) && /\+\d+ more/.test(await tagText()), await tagText());
+  await page.locator("#panel [data-tags]").click();
+  check(`${name}: and open in full`, (await tagText()).includes(wordy.tags.join(", ")), await tagText());
+  await page.locator("#panel [data-tags]").click();
+  check(`${name}: and close again`, /\+\d+ more/.test(await tagText()), await tagText());
+  if (!phone) {
+    const sizes = [(await box("#panel .go")).height, (await box("#panel .save >> nth=0")).height, await page.locator("#panel .title").evaluate((e) => parseFloat(getComputedStyle(e).fontSize))];
+    check(`${name}: the details' buttons and title are compact`, sizes[0] <= 36 && sizes[1] <= 32 && sizes[2] <= 20, sizes);
+  }
+
   // Details: columns, tags and the counterpart line.
   const panels = Object.assign({}, ...(await Promise.all([..."0123456789abcdef"].map((h) => data(`panels/${h}.json`).catch(() => ({}))))));
   const twin = units.find((u) => panels[u.key].counterparts.some((c) => c.look_for)) ?? units.find((u) => panels[u.key].counterparts.length);
