@@ -1,6 +1,6 @@
 # Plan: size, location and the City's own maps in a dataset's details (T-52)
 
-**Status 2026-12-29: proposed; the owner liked all three ideas and hasn't approved this plan.** Numbers are from the 2026-12-25 snapshot.
+**Status 2026-12-29: approved by the owner, with the three choices as proposed. Nothing is built.** Numbers are from the 2026-12-25 snapshot.
 
 ## In short
 
@@ -35,13 +35,13 @@ gave no answer in 30 seconds, then answered in 8.5 a few minutes later. So the m
 and stops after 5 failures in a row or at any "slow down" (429).
 
 **Do we need to ask the City?** No: it is the portal's public API. Without an app token, requests share a pool per IP address and may be slowed down
-(dev.socrata.com, app tokens page; no number given). At this rate we don't need a token.
+(sources and wording: `data/DATA.md`, "Row counts and request limits"; no number given). At this rate we don't need a token.
 
 ## PR C: weekly
 
 The count step joins the weekly job after `docs/PLAN_site_updates.md` PR 4, so not before the 2027-01-01 run. A failed count never costs the snapshot or holds the site.
 
-## Choices for the owner
+## The owner's choices (all as proposed, 2026-12-29)
 
 1. **Counting rows asks the dataset itself, not only the catalogue.** So far everything came from the catalogue. Proposed: yes, for counts only. It gets a `docs/DECISIONS.md` row.
 2. **A "Has locations" menu in "Show only"?** Proposed: not yet. It takes 37 px from a phone's screen, which was just freed for the map, and the computer's bar is full. The fact goes in the details first.
