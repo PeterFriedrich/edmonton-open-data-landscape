@@ -1,6 +1,6 @@
 # Plan: build `site/` from the preview (T-49)
 
-**Status 2026-12-29: approved; the owner said yes to all five choices below (`docs/DECISIONS.md`). PR 1 (data) and PR 2 (pages) are merged. From PR 3, the stamping step (`src/stamp_site.py`) was written ahead; the launch PR carries the rest, on the 2026-12-25 data instead of the 2027-01-01 data (owner, 2026-12-29).** Source: `output/site-preview-2026-12-28/` (the map) and
+**Status 2026-12-29: done, the site is live (#254).** **Approved; the owner said yes to all five choices below (`docs/DECISIONS.md`). PR 1 (data) and PR 2 (pages) are merged. From PR 3, the stamping step (`src/stamp_site.py`) was written ahead; the launch PR carries the rest, on the 2026-12-25 data instead of the 2027-01-01 data (owner, 2026-12-29).** Source: `output/site-preview-2026-12-28/` (the map) and
 `output/site-about-2026-12-28/` ("How the map works"), both git-ignored, main clone only.
 
 ## What changes for a visitor
