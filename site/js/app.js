@@ -2,10 +2,6 @@
 let due = false; // the list and map are out of date, to be redone once no dataset is open
 const FEAT = (() => {
   let L = null;
-  // The menus are a bar above the map. A phone has no room for one, so there they are a block in the list.
-  const place = () => (phone.matches ? $("intro").after($("ticks")) : $("cols").prepend($("ticks")));
-  phone.addEventListener("change", place);
-  place();
   const plural = (n) => `${num(n)} ${n === 1 ? "dataset" : "datasets"}`;
   const rerun = () => {
     const y = $("panel").hidden ? $("left").scrollTop : 0; // an open dataset closes, and its scroll isn't the list's

@@ -75,7 +75,7 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: the footer gives the catalogue date`, (await text(".foot")).includes(`as of ${date}`));
   check(`${name}: no sideways scroll`, (await sideways()) <= 0, await sideways());
 
-  // "Show only" is a thin bar above the map on a computer and a block in the list on a phone. "Reset" doesn't change its size.
+  // "Show only" is a thin bar above the map on a computer and three rows above the key on a phone. "Reset" doesn't change its size.
   const box = (s) => page.locator(s).boundingBox();
   const bar = await box("#ticks"), map = await box("#map");
   if (phone) {
@@ -84,7 +84,9 @@ const run = async ([name, width, height, colorScheme]) => {
     // 5 px above and below a word button still presses it: it looks 28 px high, and a thumb needs more.
     const hits = await page.evaluate(({ x, y, height }) => [y - 5, y + height + 5].map((at) => document.elementFromPoint(x + 20, at)?.dataset.q), word);
     check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "building permit"), [word, hits]);
-    check(`${name}: "Show only" is in the list, under the map`, (await page.locator("#list > #ticks").count()) === 1 && bar.y > map.y + map.height, bar);
+    const browse = await box("#browse h2");
+    check(`${name}: "Show only" is above the key, and short`, bar.y + bar.height <= key.y + 1 && bar.height <= 150, [bar, key]);
+    check(`${name}: the title under the map is in view`, browse.y > map.y + map.height && browse.y + browse.height <= height, [browse, map]);
     check(`${name}: the key is above the map, and the whole map is in view`, key.y + key.height <= map.y + 1 && map.y + map.height <= height, [key, map]);
   } else {
     check(`${name}: "Show only" is one row above the map`, bar.y + bar.height <= map.y + 1 && bar.height <= 40, bar);
@@ -291,7 +293,8 @@ const run = async ([name, width, height, colorScheme]) => {
   if (stamped) check(`${name}: every script, style and font was asked for by version`, !plain.length, plain);
   await context.close();
 };
-await Promise.all([["1280 light", 1280, 800, "light"], ["1280 dark", 1280, 800, "dark"], ["390 light", 390, 844, "light"]].map(run));
+// 390 x 664: an iPhone's screen between the browser's own bars, where the space is tightest.
+await Promise.all([["1280 light", 1280, 800, "light"], ["1280 dark", 1280, 800, "dark"], ["390 light", 390, 664, "light"]].map(run));
 await browser.close();
 server.close();
 console.log(failed ? `${failed} failed` : `all passed (${Object.keys(columns).length} datasets with column names)`);
