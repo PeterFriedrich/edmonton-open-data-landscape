@@ -4,7 +4,8 @@ name: Email the owner
 # github-actions[bot] that mentions the owner does email them. Two things get one: a new "Weekly snapshot
 # failed" issue (the title comes from the server's crontab), and any issue or comment that carries the
 # hidden marker <!-- email-owner -->. Plan: docs/PLAN_site_updates.md.
-# Anyone can post on a public repo, so only the owner's own posts count.
+# Anyone can post on a public repo, so only the owner's own posts on the owner's own issues count. Pull
+# requests don't: the token can't comment there.
 # The bot's comment doesn't start a workflow, so this can't loop.
 
 on:
@@ -20,6 +21,8 @@ jobs:
   notify:
     if: >-
       github.actor == github.repository_owner &&
+      github.event.issue.user.login == github.repository_owner &&
+      !github.event.issue.pull_request &&
       (contains(github.event.comment.body || github.event.issue.body, '<!-- email-owner -->') ||
       (github.event_name == 'issues' && startsWith(github.event.issue.title, 'Weekly snapshot failed')))
     runs-on: ubuntu-latest
