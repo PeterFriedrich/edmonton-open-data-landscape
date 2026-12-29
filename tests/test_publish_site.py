@@ -1,4 +1,5 @@
 """Guards for the check between a built site and the public one (src/publish_site.py)."""
+import datetime as dt
 import json
 import re
 from pathlib import Path
@@ -13,12 +14,12 @@ EXAMPLES = re.findall(r'key: "(\w+)"', (ROOT / "site/js/how.js").read_text(encod
 SURVEYS, CENSUS = sb.PROGRAMME_NAMES.values()
 
 
-def build(folder, date="2027-01-08", epoch=2, edit=None):
+def build(folder, date="2027-01-08", redraw="a", edit=None):
     """A built site of 100 dots: 30 surveys, 20 census tables. `edit(units, summary)` changes it."""
     units = [{"key": k, "id": f"id{n:02}", "title": f"Dataset {n}", "ids": [f"more{n}"] if n == 99 else [],
               "programme": SURVEYS if n < 30 else CENSUS if n < 50 else None}
              for n, k in enumerate([f"{n:012x}" for n in range(100 - len(EXAMPLES))] + EXAMPLES)]
-    summary = {"epoch": epoch, "near_dots_not_most_similar": .42,
+    summary = {"redraw": redraw, "member_titles": {"id99": "Dataset 99", "more99": "Member 99"}, "near_dots_not_most_similar": .42,
                "dropped": {w: {"n": 0, "units": []} for w in ps.MISSING + ps.UNKNOWN}}
     names = [{"name": "Transit"}]
     if edit:
@@ -42,16 +43,17 @@ def files(folder):
 def run(tmp_path):
     into, waiting = tmp_path / "site", tmp_path / "site-next"
 
-    def go(name, accept=False, **kw):
-        built = build(tmp_path / name, **kw)
-        return (*ps.publish(built, into, waiting, accept=accept), built)
+    def go(name, accept=False, today=None, date="2027-01-08", **kw):
+        built = build(tmp_path / name, date=date, **kw)
+        return (*ps.publish(built, into, waiting, accept=accept, today=dt.date.fromisoformat(today or date)), built)
     go.into, go.waiting = into, waiting
     assert go("first", date="2027-01-01")[0] == "published"
     return go
 
 
-def drop(what):
-    return lambda units, summary: summary["dropped"].update({what: {"n": 1, "units": ["abcd-1234"]}})
+def drop(what, *ids):
+    ids = ids or ("abcd-1234",)
+    return lambda units, summary: summary["dropped"].update({what: {"n": len(ids), "units": list(ids)}})
 
 
 def lose(first, n):
@@ -95,6 +97,14 @@ def test_a_bad_build_leaves_the_data_as_it_was_unless_a_person_accepts_it(run, e
     result, report, built = run("again", edit=edit, accept=True)
     assert result == "published" and f"in spite of: " in report and says in report
     assert files(run.into)["map.json"] == (built / "map.json").read_bytes()
+    # Accepting it holds for the weeks after, too.
+    assert run("the week after", date="2027-01-15", edit=edit)[0] == "published"
+
+
+def test_accepting_one_missing_dataset_does_not_let_the_next_one_through(run):
+    assert run("one", edit=drop("no_coords"), accept=True)[0] == "published"
+    result, report, _ = run("two", edit=drop("no_coords", "abcd-1234", "wxyz-5678"))
+    assert result == "held" and "1 datasets: no coords (wxyz-5678)" in report
 
 
 def test_the_first_publish_is_checked_too(tmp_path):
@@ -120,24 +130,34 @@ def test_data_the_pages_cannot_use_is_refused(run, tmp_path):
 
 def test_a_redrawn_map_waits_a_week_then_goes_out_unasked(run):
     before = files(run.into)
-    result, _, first = run("redrawn", date="2027-04-02", epoch=3)
+    result, _, first = run("redrawn", date="2027-04-02", redraw="b")
     assert result == "waiting"
     assert files(run.into) == before
     assert files(run.waiting)["map.json"] == (first / "map.json").read_bytes()
     # A run in between neither publishes it nor restarts the wait.
-    assert run("midweek", date="2027-04-05", epoch=3)[0] == "waiting"
-    result, _, later = run("next friday", date="2027-04-09", epoch=3)
+    assert run("midweek", date="2027-04-05", redraw="b")[0] == "waiting"
+    result, _, later = run("next friday", date="2027-04-09", redraw="b")
     assert result == "published" and not run.waiting.exists()
     assert files(run.into)["map.json"] == (later / "map.json").read_bytes()
 
 
 def test_a_held_build_does_not_end_the_wait_and_another_redraw_restarts_it(run):
-    assert run("redrawn", date="2027-04-02", epoch=3)[0] == "waiting"
-    assert run("bad", date="2027-04-09", epoch=3, edit=lose(60, 6))[0] == "held"
+    assert run("redrawn", date="2027-04-02", redraw="b")[0] == "waiting"
+    assert run("bad", date="2027-04-09", redraw="b", edit=lose(60, 6))[0] == "held"
     assert run.waiting.exists()
-    assert run("again", date="2027-04-16", epoch=4)[0] == "waiting"
-    assert run("accepted", date="2027-04-17", epoch=4, accept=True)[0] == "published"
+    assert run("again", date="2027-04-16", redraw="c")[0] == "waiting"
+    assert run("accepted", date="2027-04-17", redraw="c", accept=True)[0] == "published"
     assert not run.waiting.exists()
+
+
+def test_a_second_try_at_the_same_weeks_redraw_gets_its_own_wait(run):
+    before = files(run.into)
+    assert run("redrawn", date="2027-04-02", redraw="b")[0] == "waiting"
+    result, _, second = run("another seed", date="2027-04-02", today="2027-04-07", redraw="c")
+    assert result == "waiting" and files(run.waiting)["map.json"] == (second / "map.json").read_bytes()
+    assert run("two days later", date="2027-04-09", redraw="c")[0] == "waiting"
+    assert files(run.into) == before
+    assert run("its own week later", date="2027-04-16", redraw="c")[0] == "published"
 
 
 def test_the_report_says_what_a_visitor_would_see_change(run):
@@ -145,13 +165,18 @@ def test_the_report_says_what_a_visitor_would_see_change(run):
         units[60]["id"], units[60]["title"] = "new1-0000", "Tree Planting"
         units[61]["title"] = "A better title"
         units[99]["title"] = "Another member of the same series"
+        units[99]["ids"] = ["more99", "tab1-2027"]
+        summary["member_titles"]["tab1-2027"] = "The 2027 table"
         return [{"name": "Trees"}]
     report = run("next", edit=edit)[1]
-    assert "**New datasets: 1**\n- [Tree Planting](https://data.edmonton.ca/d/new1-0000)" in report
+    assert "**New datasets: 2**\n- [Tree Planting](https://data.edmonton.ca/d/new1-0000)\n- [The 2027 table](https://data.edmonton.ca/d/tab1-2027)" in report
     assert "**No longer on the map: 1**\n- Dataset 60 (`id60`), now a filter" in report
     assert "**Renamed: 1**\n- Dataset 61 → A better title" in report
     assert "appeared: 1**\n- Trees" in report and "went: 1**\n- Transit" in report
     assert "No datasets added, removed or renamed." in run("same", edit=edit)[1]
+    # `more99` and `tab1-2027` leave the series: each under its own title, not the dot's.
+    report = run("smaller", edit=lambda units, summary: edit(units, summary) and units[99].update(ids=["more98"]))[1]
+    assert "- Member 99 (`more99`)" in report and "- The 2027 table (`tab1-2027`)" in report
 
 
 def test_a_long_list_says_how_many_it_leaves_out(run):
@@ -187,10 +212,15 @@ def fields(folder):
     """Every field name the data uses, file by file."""
     def read(f):
         return json.loads((folder / f).read_text(encoding="utf-8"))
+    def keys(name):
+        return {k for p in panels for item in p[name] for k in item}
     panels = [p for f in (folder / "panels").glob("*.json") for p in read(f"panels/{f.name}").values()]
     return {"map.json": set(read("map.json")), "map.json units": {k for u in read("map.json")["units"] for k in u},
             "names.json": {k for n in read("names.json") for k in n}, "removed.json": {k for r in read("removed.json").values() for k in r},
-            "panels": {k for p in panels for k in p}, "summary.json has epoch": {"epoch"} & set(read("summary.json"))}
+            "panels": {k for p in panels for k in p}, "neighbours": keys("neighbours") | keys("siblings"),
+            # No approved pair on the map means no names to check.
+            "counterparts": keys("counterparts") or set(sb.COUNTERPART_KEYS),
+            "summary.json": {"redraw", "member_titles"} & set(read("summary.json"))}
 
 
 @pytest.mark.skipif(not (ROOT / "data/site").exists(), reason="no site data committed before the launch")
@@ -200,4 +230,5 @@ def test_the_committed_data_fits_the_pages_and_the_current_build(tmp_path):
     ps.assemble(ROOT / "site", data, tmp_path / "out")
     assert fields(data) == {"map.json": {"date", "downloads_from", "history_from", "units"}, "map.json units": set(sb.MAP_KEYS),
                             "names.json": set(sb.NAME_KEYS), "removed.json": set(sb.REMOVED_KEYS), "panels": set(sb.PANEL_KEYS),
-                            "summary.json has epoch": {"epoch"}}
+                            "neighbours": set(sb.NEIGHBOUR_KEYS), "counterparts": set(sb.COUNTERPART_KEYS),
+                            "summary.json": {"redraw", "member_titles"}}

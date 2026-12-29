@@ -327,6 +327,18 @@ def far_share(map_rows, units, S, n=5):
     return float(np.mean([1 - len(set(a) & set(b)) / n for a, b in zip(near, alike)]))
 
 
+def member_titles(units, snap):
+    """The own title of every dataset in a series, whose dot shows only one of them."""
+    return {m: snap[m]["name"] for u in units if len(ids := u["member_ids"].split(";")) > 1 for m in ids if m in snap}
+
+
+def redraw(layout, date):
+    """Which from-scratch map (src/layout.py) `date`'s is a continuation of. Not the epoch number, which a
+    second try at the same week's redraw shares."""
+    anchor = json.loads((layout / date / "summary.json").read_text(encoding="utf-8"))["anchor_date"]
+    return f"{anchor} {hashlib.sha256((layout / anchor / 'coords.csv').read_bytes()).hexdigest()[:12]}"
+
+
 def shard(panels):
     """Group panels by the first hex digit of their key: at most 16 files."""
     shards = {}
@@ -384,9 +396,9 @@ def main(argv=None):
     far = far_share(map_rows, units, S)
     if not .35 <= far <= .45:
         log.warning('%.0f%% of the nearest dots are not among the most similar: "about four in ten" in site/how.html is wrong', 100 * far)
-    # A new epoch is a map redrawn from scratch (src/layout.py); src/publish_site.py makes it wait.
-    epoch = json.loads((ROOT / f"data/layout/{d}/summary.json").read_text(encoding="utf-8"))["epoch"]
-    summary = {"date": d, "epoch": epoch, "n_units": len(units), "n_mapped": len(map_rows),
+    # src/publish_site.py makes a map redrawn from scratch wait, and names each dataset in its weekly report.
+    summary = {"date": d, "redraw": redraw(ROOT / "data/layout", d), "member_titles": member_titles(units, snaps[d]),
+               "n_units": len(units), "n_mapped": len(map_rows),
                "dropped": {k: {"n": len(v), "units": v} for k, v in dropped.items()},
                "k": args.k, "max_siblings": args.max_siblings, "near_dots_not_most_similar": round(far, 3), "topics_not_drawn": not_drawn}
     (out / "summary.json").write_text(json.dumps(summary, indent=2))

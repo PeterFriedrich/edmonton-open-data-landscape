@@ -44,12 +44,20 @@ def load(folder):
     return {f: json.loads((folder / f"{f}.json").read_text(encoding="utf-8")) for f in ("map", "names", "removed", "summary")}
 
 
+def seen(x, what):
+    """The ids a build (or None) reports as `what`."""
+    return set(x["summary"]["dropped"][what]["units"]) if x else set()
+
+
 def problems(new, old):
-    """Why `new` must not go out. `old` is what the site shows now, or None before the first publish."""
+    """Why `new` must not go out. `old` is what the site shows now, or None before the first publish.
+    What `old` already lacks was accepted by a person, so it doesn't hold the next build again."""
     out = [f"{len(ids)} datasets: {what.replace('_', ' ')} ({', '.join(ids[:5])})"
-           for what in MISSING if (ids := new["summary"]["dropped"][what]["units"])]
+           for what in MISSING if (ids := sorted(seen(new, what) - seen(old, what)))]
     group = {name: Counter(u["programme"] for u in new["map"]["units"])[name] for name in PROGRAMME_NAMES.values()}
-    out += [f"no dataset is in the {name} group: did the City reword its Purpose text?" for name, n in group.items() if not n]
+    was = Counter(u["programme"] for u in old["map"]["units"]) if old else None
+    out += [f"no dataset is in the {name} group: did the City reword its Purpose text?"
+            for name, n in group.items() if not n and (old is None or was[name])]
     if old is None:
         return out
     if new["map"]["date"] < old["map"]["date"]:
@@ -57,16 +65,12 @@ def problems(new, old):
     before, now = ({u["key"] for u in x["map"]["units"]} for x in (old, new))
     if len(before - now) > MAX_LOSS * len(before):
         out.append(f"{len(before - now)} of the {len(before)} dots on the site are gone")
-    was = Counter(u["programme"] for u in old["map"]["units"])
     out += [f"the {name} group fell from {was[name]} to {n}" for name, n in group.items() if n and n < (1 - MAX_LOSS) * was[name]]
     return out
 
 
 def looks(new, old):
     """What is fit to publish but worth a look. Only what is new since `old`, so one oddity isn't reported every week."""
-    def seen(x, what):
-        return set(x["summary"]["dropped"][what]["units"]) if x else set()
-
     def off(x):
         return not FOUR_IN_TEN[0] <= x["summary"]["near_dots_not_most_similar"] <= FOUR_IN_TEN[1]
     out = [f"{len(ids)} datasets: {what.replace('_', ' ')} ({', '.join(ids[:5])})"
@@ -79,7 +83,9 @@ def looks(new, old):
 def changes(new, old, most=10):
     """Markdown lines on what a visitor would see change."""
     def titles(x):
-        return {i: u["title"] for u in x["map"]["units"] for i in [u["id"], *u.get("ids", [])]}
+        # A series' dot carries the title of one member, so each member's own comes from the build's report.
+        own = x["summary"]["member_titles"]
+        return {i: own.get(i, i) if u.get("ids") else u["title"] for u in x["map"]["units"] for i in [u["id"], *u.get("ids", [])]}
 
     def section(head, lines):
         rest = [f"- and {len(lines) - most} more"] if len(lines) > most else []
@@ -89,9 +95,7 @@ def changes(new, old, most=10):
     a, b = titles(old), titles(new)
     gone = [f"- {a[i]} (`{i}`){', now a ' + r['now'] if (r := new['removed'].get(i, {})).get('now') else ''}" for i in sorted(a.keys() - b.keys())]
     names = [{n["name"] for n in x["names"]} for x in (old, new)]
-    # A series carries the title of one member, and which one can change from week to week.
-    single = [{u["id"]: u["title"] for u in x["map"]["units"] if not u.get("ids")} for x in (old, new)]
-    renamed = [f"- {t} → {single[1][i]}" for i, t in sorted(single[0].items()) if single[1].get(i, t) != t]
+    renamed = [f"- {t} → {b[i]}" for i, t in sorted(a.items()) if b.get(i, t) != t]
     out = (section("New datasets", [f"- [{b[i]}]({PORTAL.format(i)})" for i in sorted(b.keys() - a.keys())])
            + section("No longer on the map", gone)
            + section("Renamed", renamed)
@@ -109,8 +113,9 @@ def copy(built, into):
         shutil.copy(f, into / "panels" / f.name)
 
 
-def publish(built, into, waiting, pages=ROOT / "site", accept=False):
+def publish(built, into, waiting, pages=ROOT / "site", accept=False, today=None):
     """Returns (result, Markdown report). `into` and `waiting` change only as the result says."""
+    today = today or dt.date.today()
     built, into, waiting = Path(built), Path(into), Path(waiting)
     # The deploy's own step, so data the pages can't use is refused here and not after the merge.
     with tempfile.TemporaryDirectory() as tmp:
@@ -122,13 +127,14 @@ def publish(built, into, waiting, pages=ROOT / "site", accept=False):
     if held and not accept:
         return "held", "\n".join([f"held: {date}", "", *(f"- {x}" for x in held), *look])
 
-    if old and new["summary"]["epoch"] != old["summary"]["epoch"] and not accept:
-        same = next_ is not None and next_["summary"]["epoch"] == new["summary"]["epoch"]
-        if not same:
+    if old and new["summary"]["redraw"] != old["summary"]["redraw"] and not accept:
+        if next_ is None or next_["summary"]["redraw"] != new["summary"]["redraw"]:
             copy(built, waiting)
-        since = next_["map"]["date"] if same else date
-        due = dt.date.fromisoformat(since) + dt.timedelta(days=GRACE_DAYS)
-        if dt.date.fromisoformat(date) < due:
+            # The day it was put up, not the data's date: a second try at the same week's redraw gets its own wait.
+            next_ = {"summary": new["summary"] | {"waiting_since": today.isoformat()}}
+            (waiting / "summary.json").write_text(json.dumps(next_["summary"], indent=2), encoding="utf-8")
+        due = dt.date.fromisoformat(next_["summary"]["waiting_since"]) + dt.timedelta(days=GRACE_DAYS)
+        if today < due:
             return "waiting", "\n".join([f"waiting: {date}, the map was redrawn from scratch; it goes out with the first good build from {due} on",
                                          *changes(new, old), "", *look])
     copy(built, into)

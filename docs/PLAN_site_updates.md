@@ -33,7 +33,7 @@ The snapshot always comes first: nothing about the site can cost a week's snapsh
 | The map was redrawn from scratch | The dots move much more than in a normal week | waits a week, issue filed (choice 2) |
 
 **Held** means the old data stays online, the run fails, and the issue points at the log, which names the check. If the change is real (the City did remove 100 datasets), one command
-accepts it by hand.
+accepts it by hand, and what was accepted doesn't hold the weeks after.
 
 CI also gets a check that the committed `data/site/` and the pages fit together, on every pull request. Without it, a change to the pages that needs a new field could merge
 while the committed data is still the old shape, and the live site would break until Friday.
@@ -64,7 +64,7 @@ Measured on the 2026-12-11 and 2026-12-25 data: the folder is 1.9 MB, and replac
 1. **Update every week with nobody approving it: yes, with an update each week.** The catalogue changes little (12 weeks: 10 datasets
    added, 2 removed), so approving each week would be a chore that mostly finds nothing. The update lists datasets added, removed and renamed, and names that came or went on the map.
 2. **A map redrawn from scratch: warn, wait, then publish by itself.** This happens about every 3 months; after 2027-01-01 the next is 2027-04-02. The new map goes to `data/site-next/` and an issue
-   says so. The first good build at least 6 days later goes out, so normally the next Friday's. Until then the site keeps the old map and the old data. The Pages workflow also publishes the waiting copy
+   says so. The first good build at least 6 days later goes out (6 days from when it was put up, and a second try at the redraw starts its own wait), so normally the next Friday's. Until then the site keeps the old map and the old data. The Pages workflow also publishes the waiting copy
    at `/next/`, so the owner can open it on a phone. To stop it, or publish it sooner, the owner says so in a session.
 3. **Tell visitors when the copy is old: yes.** When the catalogue date in the footer is more than 3 weeks ago, it adds "This copy hasn't been updated for N weeks."
 
