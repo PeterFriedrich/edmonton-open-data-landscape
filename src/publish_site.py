@@ -89,9 +89,12 @@ def changes(new, old, most=10):
     a, b = titles(old), titles(new)
     gone = [f"- {a[i]} (`{i}`){', now a ' + r['now'] if (r := new['removed'].get(i, {})).get('now') else ''}" for i in sorted(a.keys() - b.keys())]
     names = [{n["name"] for n in x["names"]} for x in (old, new)]
+    # A series carries the title of one member, and which one can change from week to week.
+    single = [{u["id"]: u["title"] for u in x["map"]["units"] if not u.get("ids")} for x in (old, new)]
+    renamed = [f"- {t} → {single[1][i]}" for i, t in sorted(single[0].items()) if single[1].get(i, t) != t]
     out = (section("New datasets", [f"- [{b[i]}]({PORTAL.format(i)})" for i in sorted(b.keys() - a.keys())])
            + section("No longer on the map", gone)
-           + section("Renamed", [f"- {a[i]} → {b[i]}" for i in sorted(a.keys() & b.keys()) if a[i] != b[i]])
+           + section("Renamed", renamed)
            + section("Names on the map that appeared", [f"- {n}" for n in sorted(names[1] - names[0])])
            + section("Names on the map that went", [f"- {n}" for n in sorted(names[0] - names[1])]))
     return out or ["", "No datasets added, removed or renamed."]

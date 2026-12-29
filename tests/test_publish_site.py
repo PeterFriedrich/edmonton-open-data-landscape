@@ -80,7 +80,9 @@ def test_a_sound_build_replaces_the_data_and_takes_only_the_named_files(run):
 
 
 @pytest.mark.parametrize("edit,says", [
-    *[(drop(w), w.replace("_", " ")) for w in ps.MISSING],
+    (drop("no_coords"), "no coords"),
+    (drop("coords_not_in_units"), "coords not in units"),
+    (drop("dataset_without_dot"), "dataset without dot"),
     (lose(60, 6), "6 of the 100 dots on the site are gone"),
     (rename_group, f"no dataset is in the {CENSUS} group"),
     (shrink_group, f"the {SURVEYS} group fell from 30 to 28"),
@@ -142,6 +144,7 @@ def test_the_report_says_what_a_visitor_would_see_change(run):
     def edit(units, summary):
         units[60]["id"], units[60]["title"] = "new1-0000", "Tree Planting"
         units[61]["title"] = "A better title"
+        units[99]["title"] = "Another member of the same series"
         return [{"name": "Trees"}]
     report = run("next", edit=edit)[1]
     assert "**New datasets: 1**\n- [Tree Planting](https://data.edmonton.ca/d/new1-0000)" in report
