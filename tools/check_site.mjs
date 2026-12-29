@@ -78,8 +78,11 @@ const run = async ([name, width, height, colorScheme]) => {
   // "Show only" is a thin bar above the map on a computer and a block in the list on a phone. "Reset" doesn't change its size.
   const box = (s) => page.locator(s).boundingBox();
   const bar = await box("#ticks"), map = await box("#map");
-  if (phone) check(`${name}: "Show only" is in the list, under the map`, (await page.locator("#list > #ticks").count()) === 1 && bar.y > map.y + map.height, bar);
-  else {
+  if (phone) {
+    const key = await box(".tools");
+    check(`${name}: "Show only" is in the list, under the map`, (await page.locator("#list > #ticks").count()) === 1 && bar.y > map.y + map.height, bar);
+    check(`${name}: the key is above the map, and the whole map is in view`, key.y + key.height <= map.y + 1 && map.y + map.height <= height, [key, map]);
+  } else {
     check(`${name}: "Show only" is one row above the map`, bar.y + bar.height <= map.y + 1 && bar.height <= 40, bar);
     check(`${name}: the blue bar is thin`, (await box(".top")).height <= 44, await box(".top"));
   }
