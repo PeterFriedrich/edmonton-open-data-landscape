@@ -146,8 +146,9 @@ def source(found):
     named = Counter(a for m in found if (a := (m.get("attribution") or "").strip()))
     if named:
         top = named.most_common(1)[0][0]
-        joint = re.search(r"[&/]", top)  # "City of Edmonton & Edmonton Public School Board"
-        return None if CITY_ATTRIBUTION.search(top) and not joint else top
+        # CITY_ATTRIBUTION also matches a shared credit ("City of Edmonton & Edmonton Public School Board").
+        shared = re.match(r"(the )?city of edmonton\b(?!\s*(:|$))", top, re.I)
+        return None if CITY_ATTRIBUTION.search(top) and not shared else top
     marks = [normalise_custom([{"key": k, "value": v} for k, v in (m.get("custom_fields") or {}).items()])[0]["internal_or_external"] for m in found]
     outside = sum(x in ("External", "Combined", "Crowdsourced") for x in marks)
     return "not stated" if outside > len(marks) / 2 else None
