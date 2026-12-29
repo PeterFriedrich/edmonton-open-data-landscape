@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>How similarity works</title>
+<meta name="description" content="How the map of Edmonton's open data catalogue decides which datasets are similar, why it was done this way, and how it did when checked by hand." />
+<link rel="stylesheet" href="css/fonts.css" />
+<link rel="stylesheet" href="css/how.css" />
+<link rel="stylesheet" href="css/similarity.css" />
+</head>
+<body>
+<header class="band hero">
+<div class="in">
+<div>
+<a class="back" href="how.html">Back to how the map works</a>
+<h1>Two datasets are similar when their descriptions mean similar things</h1>
+<p>For every dataset on the map, a small language model reads the City's title, tags and description and turns them into a list of 384 numbers. Texts with similar meanings get similar numbers. Comparing the numbers gives each dataset its most similar others, and the map is drawn from the same comparison.</p>
+<p>This is a known way to map a large collection of texts, and it did best when we checked it by hand. For 17 datasets, one person judged the five best matches from three methods. By meaning, 78 of 85 were good.</p>
+</div>
+<figure><div id="check"></div>
+<figcaption>Each column is one dataset, in the same order in all three charts. A filled dot is a match judged good; an empty one is a no or an unsure. Column names found fewer than five matches for three datasets.</figcaption></figure>
+</div>
+</header>
+
+<section class="band"><div class="in">
+<h2>Why we chose this</h2>
+<p>This is a practical project. We took a known method, tested it against simpler ones on Edmonton's own datasets in November and December 2026, and kept it because it held up. We didn't look for the best possible method.</p>
+<div class="two ruled">
+<div><h3>A known way to make a map like this</h3>
+<p>Turning texts into numbers with a language model, then flattening them into a map, is an established method. Researchers used it to map <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11240179" target="_blank" rel="noopener">21 million biomedical papers</a> from their abstracts, with the same flattening method we use.</p>
+<p>The closest example we found is a <a href="https://stevenfazzio.com/huggingface-dataset-map/methodology.html" target="_blank" rel="noopener">map of Hugging Face datasets</a>, made from their descriptions.</p></div>
+<div><h3>Meaning over shared words</h3>
+<p>Matching on shared words can't connect “weeds” to “herbicide”. It did pass the check, with 73 of 85, and a lead of five is about what chance could give in a sample this small.</p>
+<p>On a second test, word matching came out ahead. Given datasets a person expected to see together, it put 51% in the top five, against 44% by meaning. We had set the rule beforehand: switch to words only if they won by 10 points. Combining the two scored about the same as meaning alone, though not all of its matches were judged.</p></div>
+<div><h3>Descriptions over column names</h3>
+<p>Datasets that share column names scored 46 of 73, below the 70% we required. A shared column can mean two tables join. It doesn't mean they're about the same thing.</p>
+<p>The map used to mix shared words and column names. Judged by its nearest dots, that map scored 65 of 85. The one drawn from meaning scored 74, so it replaced it.</p></div>
+<div><h3>A small, open model</h3>
+<p>It runs on our own small server with no graphics card and no paid service, and takes about two minutes for the whole catalogue. It is used as published, not trained on Edmonton's data.</p>
+<p>We haven't tested it against a larger model, so a bigger one might do better.</p></div>
+</div>
+</div></section>
+
+<section class="band dark"><div class="in">
+<h2>See it on a real dataset</h2>
+<div class="pick" id="pick" role="group" aria-label="Example dataset"></div>
+<div class="lab">
+<div><h3>What the model reads</h3><dl class="facts" id="text"></dl></div>
+<div><h3>What it turns that into</h3><svg class="bars" id="bars" viewBox="0 0 384 44" preserveAspectRatio="none" role="img" aria-label="The 384 numbers for this dataset, one thin bar each"></svg>
+<p class="note">All 384 numbers, one bar each: blue is above zero, orange below, stronger is further from zero. No single number has a meaning we can name. Only comparing whole lists tells you something.</p></div>
+</div>
+<p id="reason" aria-live="polite"></p>
+<div class="lists">
+<div><h3>Closest by meaning (what the site uses)</h3><ol id="meaning"></ol></div>
+<div><h3>Closest by shared words</h3><ol id="shared"></ol></div>
+</div>
+<p class="note">Bold: in this list only. The two scores are on different scales, so compare the order, not the numbers.</p>
+<div class="lab box">
+<div><h3>Where those scores sit among all 915 others</h3><div class="hist" id="hist" role="img"></div><div class="axis"><span>0.3</span><span>0.65</span><span>1.0</span></div>
+<p class="note">Read a score against the others, not as a percentage. This model gives even unrelated datasets around 0.58, so 0.6 is ordinary.</p></div>
+<div><h3>The five closest, on the map</h3><svg id="map" role="img" aria-label="Map of all datasets with lines from the example to its five closest by meaning"></svg><p class="note">Orange dots are surveys, green are census tables.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>From catalogue to map</h2>
+<ol class="steps five">
+<li><h3>Collect</h3>We save the City's catalogue weekly. Its 2,100 entries hold 1,429 datasets; the rest are maps, charts, filtered views and links. A series counts once, which leaves 916 dots.</li>
+<li><h3>Write one text each</h3>Title, tags and description, joined. The City's category is left out on purpose, so we can use it to test the result.</li>
+<li><h3>Turn it into numbers</h3>The model gives each text 384 numbers. Think of them as a direction: texts that mean similar things point the same way.</li>
+<li><h3>Compare every pair</h3>The score is how closely two directions line up, where 1 is identical. We compare all 419,070 pairs, with no shortcuts, and keep the closest.</li>
+<li><h3>Flatten</h3>A second method places the dots on a flat page, trying to keep close datasets close. Each week starts from last week's map so dots don't jump around.</li>
+</ol>
+<p class="note">A dataset's list leaves out others from the same programme, such as surveys from one panel. They are listed separately, because otherwise they fill the list.</p>
+</div></section>
+
+<section class="band dark"><div class="in">
+<h2>Where it goes wrong</h2>
+<div class="two wrong">
+<div><h3>Short descriptions match on phrasing</h3><p>Spray Parks and Police Stations have the same one-sentence description, apart from the name. They score 0.761, just above Outdoor Swimming Pools at 0.758.</p></div>
+<div><h3>Some datasets turn up too often</h3><p>The City has 285 surveys from its Edmonton Insight Community panel, and their wording is much alike. With each other left out, 268 of them get the same questionnaire, “Overall Quality Of Life”, in their top five. For most surveys, the list says little.</p></div>
+<div><h3>The flat map loses some of it</h3><p>42% of a dataset's five nearest dots aren't among its five closest by score. When the map and the list disagree, trust the list.</p></div>
+<div><h3>It knows only what the City wrote</h3><p>It never sees the data itself. A thin description gives a weak match. Nine very long ones are cut off, because the model reads only the first 512 word pieces.</p></div>
+<div><h3>The check was small</h3><p>One person judged 17 datasets, once, in the October 2026 catalogue. With that few, a score can be off by 6 to 9 points. Surveys and census tables from the big programmes weren't part of it.</p></div>
+<div><h3>Similar isn't the same as useful next</h3><p>We also asked which related datasets a person would open next. Only about 1 in 9 of those reached the top five, whichever of the two text methods we used.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>A second check, from the City's categories</h2>
+<p>The model never sees the City's categories, yet 49% of a dataset's five closest share its category, against 5% by chance. That leaves out Surveys and Census, which are so large they would flatter the result. Matching on shared words gets 47%.</p>
+<h2 class="gap">Exact settings</h2>
+<dl class="facts">
+<dt>Model</dt><dd><a href="https://huggingface.co/BAAI/bge-small-en-v1.5" target="_blank" rel="noopener">BAAI/bge-small-en-v1.5</a>, compressed version, run with fastembed</dd>
+<dt>Score</dt><dd>Cosine similarity, all pairs. Code: <a href="https://github.com/PeterFriedrich/edmonton-open-data-landscape/blob/master/src/embeddings.py" target="_blank" rel="noopener">embeddings.py</a></dd>
+<dt>Shared words</dt><dd>TF-IDF on single words and word pairs, so rare words count more. Code: <a href="https://github.com/PeterFriedrich/edmonton-open-data-landscape/blob/master/src/similarity.py" target="_blank" rel="noopener">similarity.py</a></dd>
+<dt>Map</dt><dd>t-SNE, perplexity 30, on 1 minus the score. Redrawn from scratch about every three months. Code: <a href="https://github.com/PeterFriedrich/edmonton-open-data-landscape/blob/master/src/layout.py" target="_blank" rel="noopener">layout.py</a></dd>
+<dt>Passing the hand check</dt><dd>At least 70% good, with unsure counted as a miss, and at most 3 datasets with no good match</dd>
+<dt>Full write-ups</dt><dd><a href="https://github.com/PeterFriedrich/edmonton-open-data-landscape/blob/master/docs/FINDINGS_map_method_2026-12-25.md" target="_blank" rel="noopener">Map method</a>, <a href="https://github.com/PeterFriedrich/edmonton-open-data-landscape/blob/master/docs/FINDINGS_probe_2026-12-25.md" target="_blank" rel="noopener">expected matches</a>, <a href="https://github.com/PeterFriedrich/edmonton-open-data-landscape/blob/master/docs/FINDINGS_text_length_2026-11-28.md" target="_blank" rel="noopener">text length</a></dd>
+</dl>
+</div></section>
+
+<footer class="band dark foot"><div class="in">
+<p>Examples, scores and map use the catalogue as of 2026-12-25. The hand check of the lists and the category check use 2026-10-02; the hand check of the map uses 2026-12-18.</p>
+<p>
+Made by Peter Friedrich.
+<a href="https://github.com/PeterFriedrich/edmonton-open-data-landscape" target="_blank" rel="noopener">Code and method notes on GitHub</a>.
+</p>
+<p>Contains information licensed under the <a href="https://data.edmonton.ca/stories/s/City-of-Edmonton-Open-Data-Terms-of-Use/msh8-if28/" target="_blank" rel="noopener">Open Government Licence – City of Edmonton</a>. Some datasets come from other publishers and have their own terms.</p>
+<p>Unofficial. Built from the City of Edmonton's open data catalogue; not affiliated with or endorsed by the City of Edmonton.</p>
+</div></footer>
+<script src="js/similarity-data.js"></script>
+<script src="js/similarity.js"></script>
+</body>
+</html>

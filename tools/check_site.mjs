@@ -333,6 +333,14 @@ const run = async ([name, width, height, colorScheme]) => {
   await page.evaluate(() => scrollTo(0, 0));
   await shot("how");
   check(`${name}: no sideways scroll on the explainer`, (await sideways()) <= 0, await sideways());
+  await page.locator('a[href="similarity.html"]').click();
+  await page.waitForFunction(() => document.querySelectorAll("#meaning li").length === 5);
+  for (const b of await page.locator("#pick button").all()) {
+    await b.click();
+    check(`${name}: how similarity works, ${await b.innerText()}: two lists of five and the map`, (await page.locator("#shared li").count()) === 5 && (await page.locator("#map line").count()) === 5);
+  }
+  check(`${name}: how similarity works doesn't scroll sideways`, (await sideways()) <= 0, await sideways());
+  await shot("similarity");
   check(`${name}: Overpass loaded from the site`, await page.evaluate(() => [...document.fonts].some((f) => f.status === "loaded")));
   check(`${name}: no script errors`, !errors.length, errors);
   check(`${name}: nothing requested from another site`, !outside.length, outside);

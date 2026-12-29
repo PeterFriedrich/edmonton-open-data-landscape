@@ -88,8 +88,22 @@ def test_every_page_carries_the_licence_attribution_and_the_unofficial_note(page
     assert "Some datasets come from other publishers and have their own terms." in text
 
 
+def test_the_similarity_page_states_the_numbers_its_data_holds_and_no_description():
+    """The examples are dated and written by tools/similarity_example.py; the City's descriptions stay out of this repo (DECISIONS 2026-10-02)."""
+    script = (ROOT / "site/js/similarity-data.js").read_text(encoding="utf-8")
+    data = json.loads(script.split("const DATA = ")[1].rstrip(";\n"))
+    assert set(data) == {"date", "examples", "check", "dots"}
+    assert all(set(e) == {"at", "id", "tags", "words", "meaning", "shared", "bars", "middle", "vector"} for e in data["examples"])
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", (ROOT / "site/similarity.html").read_text(encoding="utf-8")))
+    good = [sum(r[i] for r in data["check"]) for i in range(1, 7)]
+    assert f"For {len(data['check'])} datasets" in text and f"By meaning, {good[0]} of {good[1]} were good" in text
+    assert f"with {good[2]} of {good[3]}" in text and f"scored {good[4]} of {good[5]}" in text
+    assert f"as of {data['date']}" in text and f"leaves {len(data['dots'])} dots" in text
+    assert f"{len(data['dots']) * (len(data['dots']) - 1) // 2:,} pairs" in text
+
+
 def test_no_page_loads_anything_from_another_site():
-    assert [p.name for p in PAGES] == ["how.html", "index.html"]
+    assert [p.name for p in PAGES] == ["how.html", "index.html", "similarity.html"]
     for p in (ROOT / "site").rglob("*"):
         if p.suffix not in (".html", ".css", ".js"):
             continue
