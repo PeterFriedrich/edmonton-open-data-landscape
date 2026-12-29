@@ -328,7 +328,8 @@ read live yet.
 
 ### data/topics.csv (our topic names on the map)
 - Columns `scope,name,pattern`: `scope` is `Surveys`, `Census`, or blank for everything else; `pattern` is a
-  regular expression matched against the lower-cased title. 47 rows on 2026-12-29, copied from the site preview.
+  regular expression matched against the lower-cased title. 47 rows copied from the site preview on
+  2026-12-29, then edited with the owner the same day (48 rows).
 - Our wording, not the City's (T-46). Which names are drawn is worked out per map by `map_names` in
   `src/site_build.py`; `summary.json` in the built site lists the ones that aren't, with why.
 

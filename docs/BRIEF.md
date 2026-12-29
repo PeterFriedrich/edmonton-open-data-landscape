@@ -108,6 +108,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **The agent comparison's main runs use Haiku 5.5, Sonnet 5.6 and Opus 5.6 (168 runs), and Sonnet 5.6 is the headline.**
 - **2026-12-29** — **Every script, style and font link of the published site carries its file's content hash; the data files don't, and the scripts fetch them with `cache: "no-cache"` instead.** … Rejected: hashes on the data files too.
 - **2026-12-29** — **On a computer the site's "Show only" menus, "Colour by" and "Reset" are one bar above the map, 39 px high; on a phone they stay a block in the list. … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
+- **2026-12-29** — **Our topic names on the map keep their own colour (brown, gold in dark mode) and are slanted. … Rejected: plain slanted names in the City names' colour.
 
 ## Open work
 

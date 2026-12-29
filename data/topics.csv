@@ -7,8 +7,8 @@ Surveys,Property and housing,property|housing|zoning|infill
 Surveys,Transit and roads,transit|transport|traffic|\bbik|speed|\blrt\b
 Surveys,Recreation,recreation|leisure|pool|golf
 Surveys,Downtown and Whyte Ave,downtown|whyte
-Surveys,Perception surveys,perception
-Surveys,Measuring Progress,measuring progress
+Surveys,Perception surveys,edmontonians' perception
+Surveys,Quality of life,measuring progress
 Surveys,River valley,river
 Surveys,Websites and apps,website|\bapp\b|mobile|digital engagement
 Surveys,Bylaws,bylaw
@@ -30,7 +30,7 @@ Census,Schooling,education|school
 ,COVID-19,covid
 ,Drainage,drainage
 ,Mosquito control,mosquito
-,Road maintenance,roadway maintenance
+,Road maintenance areas,roadway maintenance
 ,Water use,water consumption
 ,Bus schedules,gtfs|bus schedule
 ,LRT,\blrt\b
@@ -38,11 +38,12 @@ Census,Schooling,education|school
 ,Collisions,collision
 ,Infill compliance,infill compliance
 ,Sports fields,sports? field
-,Building permits,building permit|^development permit
+,Building and development permits,building permit|^development permit
 ,311 requests,\b311\b
 ,Vehicles for hire,vehicle for hire
 ,Land parcels,parcel
 ,Waste,waste
 ,Recreation centres,recreation facilit
 ,Parking,parking|epark
-,Trees and gardens,\btrees?\b|bloom|garden
+,Trees,\btrees?\b
+,Gardens in bloom,bloom|garden
