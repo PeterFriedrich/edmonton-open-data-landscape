@@ -492,7 +492,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   const panel = (u, p) =>
     block(`<h2 class="title">${esc(u.title)}</h2>
       <p><a class="go" href="https://data.edmonton.ca/d/${encodeURIComponent(asked(u))}" target="_blank" rel="noopener">Open on data.edmonton.ca</a></p>${extra(u)}
-      <dl>${fact("Category", u.category || "none")}${u.n_members > 1 ? fact("Series", `${num(u.n_members)} datasets shown as one${asked(u) === u.id ? "" : ". You followed a link to one of them, and the buttons above lead to it"}`) : ""}
+      <dl>${fact("Category", u.category || "none")}${u.source ? fact("Source", u.source) : ""}${u.n_members > 1 ? fact("Series", `${num(u.n_members)} datasets shown as one${asked(u) === u.id ? "" : ". You followed a link to one of them, and the buttons above lead to it"}`) : ""}
       ${fact("Last refreshed", u.refreshed ?? "unknown")}
       ${fact("Downloads", num(u.downloads) + (u.downloads == null ? "" : ` since ${isNew(u) ? u.first_listed : meta.downloads_from}${u.n_members > 1 ? ` (highest of the ${num(u.n_members)})` : ""}`))}
       ${u.tags ? tagList(u.tags) : ""}</dl>`) +

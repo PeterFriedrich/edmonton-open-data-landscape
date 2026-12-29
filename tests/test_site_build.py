@@ -85,6 +85,7 @@ def test_every_page_carries_the_licence_attribution_and_the_unofficial_note(page
     assert "Contains information licensed under the Open Government Licence – City of Edmonton" in text
     assert "msh8-if28" in html
     assert "not affiliated with or endorsed by the City of Edmonton" in text
+    assert "Some datasets come from other publishers and have their own terms." in text
 
 
 def test_no_page_loads_anything_from_another_site():
@@ -277,16 +278,38 @@ def details_fixture():
 def test_a_series_carries_every_members_id_tags_and_own_columns_once():
     units, snap = details_fixture()
     f = sb.facts(units, snap)
-    assert f["series"] == {"ids": ["aaaa-0001"], "tags": ["ward", "census", "age"], "columns": ["Ward", "Age", "Count"]}
+    assert f["series"] == {"ids": ["aaaa-0001"], "source": None, "tags": ["ward", "census", "age"], "columns": ["Ward", "Age", "Count"]}
     assert f["bbbb-0001"]["ids"] == []
+
+
+OUTSIDE = {"General-Information_Internal-or-External": "Externally Sourced Data"}
+
+
+@pytest.mark.parametrize("members, expected", [
+    ([{"attribution": "EPCOR"}], "EPCOR"),
+    ([{"attribution": "The City of Edmonton"}], None),
+    ([{"attribution": "Parks and Roads Services"}], None),
+    ([{"attribution": "City of Edmonton & Edmonton Public School Board"}], "City of Edmonton & Edmonton Public School Board"),
+    ([{"attribution": "City of Edmonton and EPCOR"}], "City of Edmonton and EPCOR"),
+    ([{"attribution": "City of Edmonton, Statistics Canada"}], "City of Edmonton, Statistics Canada"),
+    ([{"attribution": "City of Edmonton : Mayor's Office"}], None),
+    ([{"attribution": "City of Edmonton"}] * 2 + [{"attribution": "driver feedback sign"}] + [{"attribution": None}] * 5, None),
+    ([{"attribution": " Statistics Canada "}, {"attribution": ""}], "Statistics Canada"),
+    ([{"attribution": None, "custom_fields": OUTSIDE}], "not stated"),
+    ([{"attribution": "City of Edmonton", "custom_fields": OUTSIDE}], None),
+    ([{"attribution": None, "custom_fields": {}}], None),
+])
+def test_the_source_shows_only_when_it_is_not_the_city_alone(members, expected):
+    assert sb.source(members) == expected
 
 
 def test_every_member_id_and_its_details_reach_the_output():
     units, coords, programmes, S = fixture()
-    info = {"Surveys|thing #": {"ids": ["aaaa-0014", "aaaa-0024"], "tags": ["thing"], "columns": ["Ward"]}}
+    info = {"Surveys|thing #": {"ids": ["aaaa-0014", "aaaa-0024"], "source": "EPCOR", "tags": ["thing"], "columns": ["Ward"]}}
     rows, panels, _ = sb.build(units, coords, programmes, S, info=info)
     row = next(r for r in rows if r["title"] == "Thing 2020")
     assert {row["id"], *row["ids"]} == {"aaaa-0004", "aaaa-0014", "aaaa-0024"} and row["tags"] == ["thing"]
+    assert row["source"] == "EPCOR" and not any("source" in r for r in rows if r is not row)
     assert panels[row["key"]]["columns"] == ["Ward"]
 
 
