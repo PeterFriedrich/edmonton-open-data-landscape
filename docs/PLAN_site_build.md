@@ -1,6 +1,6 @@
 # Plan: build `site/` from the preview (T-49)
 
-**Status 2026-12-29: approved; the owner said yes to all five choices below (`docs/DECISIONS.md`). PR 1 (data) is written.** Source: `output/site-preview-2026-12-28/` (the map) and
+**Status 2026-12-29: approved; the owner said yes to all five choices below (`docs/DECISIONS.md`). PR 1 (data) is merged and PR 2 (pages) is written.** Source: `output/site-preview-2026-12-28/` (the map) and
 `output/site-about-2026-12-28/` ("How the map works"), both git-ignored, main clone only.
 
 ## What changes for a visitor

@@ -12,10 +12,8 @@ const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT ?? "/home/opc/edmonton-civic-map/node_modules/playwright",
 );
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2" };
-let slow = null; // a file name to hold back, to test what happens while it loads
 const server = createServer(async (q, r) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)).replace(/\/$/, "/index.html"));
-  if (slow && file.endsWith(slow)) await new Promise((done) => setTimeout(done, 1500));
   try {
     const body = await readFile(file);
     r.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "text/plain" }).end(body);
@@ -36,12 +34,14 @@ const check = (what, ok, saw = "") => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}${ok ? "" : ` | saw: ${JSON.stringify(saw)}`}`);
 };
 const browser = await chromium.launch();
-for (const [name, width, height, colorScheme] of [["1280 light", 1280, 800, "light"], ["1280 dark", 1280, 800, "dark"], ["390 light", 390, 844, "light"]]) {
+const run = async ([name, width, height, colorScheme]) => {
   const phone = width < 800,
     context = await browser.newContext({ viewport: { width, height }, colorScheme, hasTouch: phone }),
     page = await context.newPage(),
     errors = [],
     outside = [];
+  let slow = false; // hold the column names back, to test what happens while they load
+  await page.route("**/columns.json", async (r) => { if (slow) await new Promise((done) => setTimeout(done, 1000)); await r.continue(); });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && !m.text().includes("favicon") && !m.location().url.includes("favicon") && errors.push(m.text()));
   page.on("request", (q) => q.url().startsWith(home) || outside.push(q.url()));
@@ -74,12 +74,12 @@ for (const [name, width, height, colorScheme] of [["1280 light", 1280, 800, "lig
   await shot("downloads");
 
   // A word that is only a column name: found once the column names load, and the row says which.
-  slow = "columns.json";
+  slow = true;
   await open("");
   await page.fill("#q", "ward");
   const before = parseInt((await text("#count")).replace(",", ""));
   await page.waitForFunction((n) => parseInt(document.querySelector("#count").textContent) > n, before, { timeout: 5000 });
-  slow = null;
+  slow = false;
   const rows = async () => (await page.locator("#more").isVisible()) && (await page.click("#more"), true);
   while (await rows());
   const why = await page.locator("#res li").evaluateAll((l) => l.map((x) => (/^(Tag|Column): /m.exec(x.innerText) ?? ["Title"])[0].trim()));
@@ -89,12 +89,12 @@ for (const [name, width, height, colorScheme] of [["1280 light", 1280, 800, "lig
   await shot("search");
 
   // A dataset opened while the column names load stays open, and the search catches up when it closes.
-  slow = "columns.json";
+  slow = true;
   await open("");
   await page.fill("#q", "ward");
   await page.locator("#res [data-key]").first().click();
-  await page.waitForTimeout(2200);
-  slow = null;
+  await page.waitForTimeout(1500);
+  slow = false;
   check(`${name}: late column names don't close an open dataset`, await page.locator("#panel .title").isVisible());
   await page.locator(phone ? ".shut" : "#back").click();
   await page.waitForTimeout(200);
@@ -148,7 +148,8 @@ for (const [name, width, height, colorScheme] of [["1280 light", 1280, 800, "lig
   check(`${name}: no script errors`, !errors.length, errors);
   check(`${name}: nothing requested from another site`, !outside.length, outside);
   await context.close();
-}
+};
+await Promise.all([["1280 light", 1280, 800, "light"], ["1280 dark", 1280, 800, "dark"], ["390 light", 390, 844, "light"]].map(run));
 await browser.close();
 server.close();
 console.log(failed ? `${failed} failed` : `all passed (${Object.keys(columns).length} datasets with column names)`);
