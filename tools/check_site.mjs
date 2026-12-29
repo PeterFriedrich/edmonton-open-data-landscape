@@ -79,7 +79,11 @@ const run = async ([name, width, height, colorScheme]) => {
   const box = (s) => page.locator(s).boundingBox();
   const bar = await box("#ticks"), map = await box("#map");
   if (phone) {
-    const key = await box(".tools");
+    const key = await box(".tools"), word = await box(".chips button");
+    check(`${name}: the blue bar is short`, (await box(".top")).height <= 124, await box(".top"));
+    // 5 px above and below a word button still presses it: it looks 28 px high, and a thumb needs more.
+    const hits = await page.evaluate(({ x, y, height }) => [y - 5, y + height + 5].map((at) => document.elementFromPoint(x + 20, at)?.dataset.q), word);
+    check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "building permit"), [word, hits]);
     check(`${name}: "Show only" is in the list, under the map`, (await page.locator("#list > #ticks").count()) === 1 && bar.y > map.y + map.height, bar);
     check(`${name}: the key is above the map, and the whole map is in view`, key.y + key.height <= map.y + 1 && map.y + map.height <= height, [key, map]);
   } else {
