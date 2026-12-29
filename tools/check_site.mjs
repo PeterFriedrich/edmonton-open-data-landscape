@@ -108,6 +108,11 @@ const run = async ([name, width, height, colorScheme]) => {
   }
   await page.selectOption("#mode", "downloads");
   check(`${name}: "Reset" shows and the bar keeps its size`, (await page.locator("#reset").isVisible()) && (await box("#ticks")).height === bar.height, await box("#ticks"));
+  const over = await page.evaluate(() => {
+    const m = document.querySelector("#f-refreshed").getBoundingClientRect(), r = document.querySelector("#reset").getBoundingClientRect();
+    return [document.elementFromPoint(m.right - 12, m.top + 1)?.id, r.top >= document.querySelector("#ticks").getBoundingClientRect().top];
+  });
+  check(`${name}: and it takes no taps from the menu or the bar above`, over[0] === "f-refreshed" && over[1], over);
   if (!phone) {
     await page.locator("#res [data-key], #bars [data-c]").first().waitFor();
     await page.evaluate((id) => (location.hash = id), units[0].id);

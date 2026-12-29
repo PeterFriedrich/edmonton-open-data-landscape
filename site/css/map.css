@@ -1186,7 +1186,9 @@ body:not(.topics) .shown-names,
   /* It overhangs its row, so the block doesn't jump when it appears. */
   #reset {
     grid-area: 1/2;
-    margin-block: -12px;
+    min-height: 33px;
+    padding-block: 0;
+    margin-block: -8px -5px; /* up to the block's edge, down to the first menu: it must not take that menu's taps */
     font-size: 15px;
   }
 }
