@@ -384,7 +384,9 @@ def main(argv=None):
     far = far_share(map_rows, units, S)
     if not .35 <= far <= .45:
         log.warning('%.0f%% of the nearest dots are not among the most similar: "about four in ten" in site/how.html is wrong', 100 * far)
-    summary = {"date": d, "n_units": len(units), "n_mapped": len(map_rows),
+    # A new epoch is a map redrawn from scratch (src/layout.py); src/publish_site.py makes it wait.
+    epoch = json.loads((ROOT / f"data/layout/{d}/summary.json").read_text(encoding="utf-8"))["epoch"]
+    summary = {"date": d, "epoch": epoch, "n_units": len(units), "n_mapped": len(map_rows),
                "dropped": {k: {"n": len(v), "units": v} for k, v in dropped.items()},
                "k": args.k, "max_siblings": args.max_siblings, "near_dots_not_most_similar": round(far, 3), "topics_not_drawn": not_drawn}
     (out / "summary.json").write_text(json.dumps(summary, indent=2))

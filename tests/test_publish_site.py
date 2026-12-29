@@ -1,0 +1,200 @@
+"""Guards for the check between a built site and the public one (src/publish_site.py)."""
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from src import publish_site as ps
+from src import site_build as sb
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = re.findall(r'key: "(\w+)"', (ROOT / "site/js/how.js").read_text(encoding="utf-8"))
+SURVEYS, CENSUS = sb.PROGRAMME_NAMES.values()
+
+
+def build(folder, date="2027-01-08", epoch=2, edit=None):
+    """A built site of 100 dots: 30 surveys, 20 census tables. `edit(units, summary)` changes it."""
+    units = [{"key": k, "id": f"id{n:02}", "title": f"Dataset {n}", "ids": [f"more{n}"] if n == 99 else [],
+              "programme": SURVEYS if n < 30 else CENSUS if n < 50 else None}
+             for n, k in enumerate([f"{n:012x}" for n in range(100 - len(EXAMPLES))] + EXAMPLES)]
+    summary = {"epoch": epoch, "near_dots_not_most_similar": .42,
+               "dropped": {w: {"n": 0, "units": []} for w in ps.MISSING + ps.UNKNOWN}}
+    names = [{"name": "Transit"}]
+    if edit:
+        names = edit(units, summary) or names
+    (folder / "panels").mkdir(parents=True)
+    for f, data in (("map", {"date": date, "units": units}), ("names", names), ("columns", {}), ("summary", summary),
+                    ("removed", {"id60": {"title": "Dataset 60", "last_seen": date, "now": "filter"}})):
+        (folder / f"{f}.json").write_text(json.dumps(data))
+    for h in {u["key"][0] for u in units}:
+        (folder / f"panels/{h}.json").write_text(json.dumps({u["key"]: {} for u in units if u["key"][0] == h}))
+    (folder / "index.html").write_text("a page")
+    (folder / "raw.json").write_text("private")
+    return folder
+
+
+def files(folder):
+    return {str(p.relative_to(folder)): p.read_bytes() for p in folder.rglob("*") if p.is_file()} if folder.exists() else {}
+
+
+@pytest.fixture
+def run(tmp_path):
+    into, waiting = tmp_path / "site", tmp_path / "site-next"
+
+    def go(name, accept=False, **kw):
+        built = build(tmp_path / name, **kw)
+        return (*ps.publish(built, into, waiting, accept=accept), built)
+    go.into, go.waiting = into, waiting
+    assert go("first", date="2027-01-01")[0] == "published"
+    return go
+
+
+def drop(what):
+    return lambda units, summary: summary["dropped"].update({what: {"n": 1, "units": ["abcd-1234"]}})
+
+
+def lose(first, n):
+    def edit(units, summary):
+        del units[first:first + n]
+    return edit
+
+
+def rename_group(units, summary):
+    for u in units:
+        if u["programme"] == CENSUS:
+            u["programme"] = sb.UNNAMED_PROGRAMME
+
+
+def shrink_group(units, summary):
+    for u in units[:2]:
+        u["programme"] = None
+
+
+def test_a_sound_build_replaces_the_data_and_takes_only_the_named_files(run):
+    result, report, built = run("next", edit=lose(60, 1))
+    assert result == "published", report
+    got = files(run.into)
+    assert set(got) == {*ps.DATA_FILES, "summary.json", *(f"panels/{p.name}" for p in (built / "panels").iterdir())}
+    assert all(body == (built / f).read_bytes() for f, body in got.items())
+
+
+@pytest.mark.parametrize("edit,says", [
+    *[(drop(w), w.replace("_", " ")) for w in ps.MISSING],
+    (lose(60, 6), "6 of the 100 dots on the site are gone"),
+    (rename_group, f"no dataset is in the {CENSUS} group"),
+    (shrink_group, f"the {SURVEYS} group fell from 30 to 28"),
+])
+def test_a_bad_build_leaves_the_data_as_it_was_unless_a_person_accepts_it(run, edit, says):
+    before = files(run.into)
+    result, report, _ = run("bad", edit=edit)
+    assert result == "held" and says in report
+    assert files(run.into) == before and not run.waiting.exists()
+    result, report, built = run("again", edit=edit, accept=True)
+    assert result == "published" and f"in spite of: " in report and says in report
+    assert files(run.into)["map.json"] == (built / "map.json").read_bytes()
+
+
+def test_the_first_publish_is_checked_too(tmp_path):
+    result, _ = ps.publish(build(tmp_path / "b", edit=rename_group), tmp_path / "site", tmp_path / "next")
+    assert result == "held" and not (tmp_path / "site").exists()
+
+
+def test_an_older_build_never_replaces_a_newer_one(run):
+    before = files(run.into)
+    result, report, _ = run("old", date="2026-12-25")
+    assert result == "held" and "older than what the site shows" in report
+    assert files(run.into) == before
+
+
+def test_data_the_pages_cannot_use_is_refused(run, tmp_path):
+    before = files(run.into)
+    built = build(tmp_path / "torn")
+    next((built / "panels").iterdir()).unlink()
+    with pytest.raises(RuntimeError):
+        ps.publish(built, run.into, run.waiting)
+    assert files(run.into) == before
+
+
+def test_a_redrawn_map_waits_a_week_then_goes_out_unasked(run):
+    before = files(run.into)
+    result, _, first = run("redrawn", date="2027-04-02", epoch=3)
+    assert result == "waiting"
+    assert files(run.into) == before
+    assert files(run.waiting)["map.json"] == (first / "map.json").read_bytes()
+    # A run in between neither publishes it nor restarts the wait.
+    assert run("midweek", date="2027-04-05", epoch=3)[0] == "waiting"
+    result, _, later = run("next friday", date="2027-04-09", epoch=3)
+    assert result == "published" and not run.waiting.exists()
+    assert files(run.into)["map.json"] == (later / "map.json").read_bytes()
+
+
+def test_a_held_build_does_not_end_the_wait_and_another_redraw_restarts_it(run):
+    assert run("redrawn", date="2027-04-02", epoch=3)[0] == "waiting"
+    assert run("bad", date="2027-04-09", epoch=3, edit=lose(60, 6))[0] == "held"
+    assert run.waiting.exists()
+    assert run("again", date="2027-04-16", epoch=4)[0] == "waiting"
+    assert run("accepted", date="2027-04-17", epoch=4, accept=True)[0] == "published"
+    assert not run.waiting.exists()
+
+
+def test_the_report_says_what_a_visitor_would_see_change(run):
+    def edit(units, summary):
+        units[60]["id"], units[60]["title"] = "new1-0000", "Tree Planting"
+        units[61]["title"] = "A better title"
+        return [{"name": "Trees"}]
+    report = run("next", edit=edit)[1]
+    assert "**New datasets: 1**\n- [Tree Planting](https://data.edmonton.ca/d/new1-0000)" in report
+    assert "**No longer on the map: 1**\n- Dataset 60 (`id60`), now a filter" in report
+    assert "**Renamed: 1**\n- Dataset 61 → A better title" in report
+    assert "appeared: 1**\n- Trees" in report and "went: 1**\n- Transit" in report
+    assert "No datasets added, removed or renamed." in run("same", edit=edit)[1]
+
+
+def test_a_long_list_says_how_many_it_leaves_out(run):
+    def edit(units, summary):
+        for u in units[50:65]:
+            u["title"] += "!"
+    report = run("next", edit=edit)[1]
+    assert "**Renamed: 15**" in report and report.count("→") == 10 and "- and 5 more" in report
+
+
+def test_an_oddity_is_published_and_reported_once(run):
+    def edit(units, summary):
+        summary["near_dots_not_most_similar"] = .6
+        drop("download_count_fell")(units, summary)
+    result, report, _ = run("odd", edit=edit)
+    assert result == "published" and "is now 60%" in report and "download count fell (abcd-1234)" in report
+    assert "Look at" not in run("odd again", edit=edit)[1]
+
+
+def test_held_exits_1_and_the_report_mentions_nobody(tmp_path, capsys):
+    def edit(units, summary):
+        units[70]["title"] = "Ask @someone"
+    first, bad = build(tmp_path / "a"), build(tmp_path / "b", edit=rename_group)
+    where = ["--into", str(tmp_path / "site"), "--waiting", str(tmp_path / "next"), "--report", str(tmp_path / "r.md")]
+    assert ps.main([str(first), *where]) == 0
+    assert ps.main([str(build(tmp_path / "c", edit=edit)), *where]) == 0
+    assert "Ask @\u200bsomeone" in (tmp_path / "r.md").read_text(encoding="utf-8")
+    assert ps.main([str(bad), *where]) == 1
+    assert capsys.readouterr().out.splitlines()[-3].startswith("held: ")
+
+
+def fields(folder):
+    """Every field name the data uses, file by file."""
+    def read(f):
+        return json.loads((folder / f).read_text(encoding="utf-8"))
+    panels = [p for f in (folder / "panels").glob("*.json") for p in read(f"panels/{f.name}").values()]
+    return {"map.json": set(read("map.json")), "map.json units": {k for u in read("map.json")["units"] for k in u},
+            "names.json": {k for n in read("names.json") for k in n}, "removed.json": {k for r in read("removed.json").values() for k in r},
+            "panels": {k for p in panels for k in p}, "summary.json has epoch": {"epoch"} & set(read("summary.json"))}
+
+
+@pytest.mark.skipif(not (ROOT / "data/site").exists(), reason="no site data committed before the launch")
+def test_the_committed_data_fits_the_pages_and_the_current_build(tmp_path):
+    """A change to the build's fields must rebuild data/site/ in the same pull request, or the live site breaks until Friday."""
+    data = ROOT / "data/site"
+    ps.assemble(ROOT / "site", data, tmp_path / "out")
+    assert fields(data) == {"map.json": {"date", "downloads_from", "history_from", "units"}, "map.json units": set(sb.MAP_KEYS),
+                            "names.json": set(sb.NAME_KEYS), "removed.json": set(sb.REMOVED_KEYS), "panels": set(sb.PANEL_KEYS),
+                            "summary.json has epoch": {"epoch"}}

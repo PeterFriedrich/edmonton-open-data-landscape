@@ -449,6 +449,7 @@ const FEAT = (() => {
       FEAT.ready(l);
       $("since").textContent = "Number of downloads since " + l.meta.downloads_from;
       $("asof").textContent = l.meta.date;
+      $("stale").textContent = staleNote(l.meta.date);
       byId = new Map(l.units.flatMap((u) => [u.id, ...(u.ids ?? [])].map((id) => [id, u])));
       L = l;
       addEventListener("hashchange", go);

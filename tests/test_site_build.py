@@ -127,6 +127,13 @@ def test_map_colours_come_from_the_pages_settings_not_a_helper_element(dark, exp
     assert run_core('["--k0", "--nested", "--plain"].map(css)', dark=dark, fault=True) == expected
 
 
+def test_the_page_says_so_when_its_copy_is_more_than_3_weeks_old():
+    note = lambda now: run_core(f'staleNote("2027-01-01", Date.parse("{now}"))')
+    assert note("2027-01-08") == note("2027-01-22T23:00:00Z") == ""
+    assert note("2027-01-23") == "This copy hasn’t been updated for 3 weeks."
+    assert note("2027-02-20") == "This copy hasn’t been updated for 7 weeks."
+
+
 def test_search_ranks_titles_then_tags_then_columns_and_says_which():
     u = {"key": "k", "title": "Trees by Ward", "tags": ["urban forest", "parks"]}
     cols = {"k": ["Species Name", "planted_date"]}
