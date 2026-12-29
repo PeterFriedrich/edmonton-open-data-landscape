@@ -250,6 +250,8 @@ read live yet.
   "may be subject to throttling". With a token each application has its own pool and isn't throttled unless "abusive or malicious". Being throttled is status 429.
   No number is given for either. They ask users to be "deliberate" because the platform is shared.
   Sources: https://dev.socrata.com/docs/app-tokens.html and https://dev.socrata.com/docs/response-codes.html. The limits can change, so read them again before a larger pull.
+- **Our counts are in `data/row_counts.csv`**, written by `src/row_counts.py`: `id`, `rows`, `counted_on` (UTC date asked), `data_updated_at` (the snapshot's value
+  when it was asked; a dataset is asked again only when that moves). A dataset with no answer has no row, never a 0.
 
 ### data.calgary.ca catalogue metadata (Socrata)
 - **Publisher / URL:** City of Calgary, https://data.calgary.ca. Same Discovery

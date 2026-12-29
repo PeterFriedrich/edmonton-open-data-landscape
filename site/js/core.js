@@ -500,12 +500,22 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   const counterpart = (c) =>
     block(`<h3>Also counted by ${c.source === "City of Edmonton" ? "the " : ""}${esc(c.source)}</h3>
       ${c.look_for ? `<p class="hint">In that dataset, look for: ${esc(c.look_for)}</p>` : ""}${list([c])}`);
+  // A series gives its smallest and largest member, since the columns listed are those of all of them together.
+  const size = (u, p) => {
+    if (!p.rows) return "";
+    const { low, high, uncounted } = p.rows,
+      count = `${low === high ? "" : `${num(low)} to `}${num(high)} ${high === 1 ? "row" : "rows"}`,
+      n = p.columns.length;
+    if (u.n_members > 1) return fact("Size", `${count} each${uncounted ? ` (${num(uncounted)} of the ${num(u.n_members)} not counted)` : ""}`);
+    return fact("Size", count + (n ? `, ${num(n)} ${n === 1 ? "column" : "columns"}` : ""));
+  };
   const panel = (u, p) =>
     block(`<h2 class="title">${esc(u.title)}</h2>
       <p><a class="go" href="https://data.edmonton.ca/d/${encodeURIComponent(asked(u))}" target="_blank" rel="noopener">Open on data.edmonton.ca</a></p>${extra(u)}
       <dl>${fact("Category", u.category || "none")}${u.source ? fact("Source", u.source) : ""}${u.n_members > 1 ? fact("Series", `${num(u.n_members)} datasets shown as one${asked(u) === u.id ? "" : ". You followed a link to one of them, and the buttons above lead to it"}`) : ""}
       ${fact("Last refreshed", u.refreshed ?? "unknown")}
       ${fact("Downloads", num(u.downloads) + (u.downloads == null ? "" : ` since ${isNew(u) ? u.first_listed : meta.downloads_from}${u.n_members > 1 ? ` (highest of the ${num(u.n_members)})` : ""}`))}
+      ${size(u, p)}
       ${u.geo ? fact("Has locations", u.geo.join(", ").replace(/, (?=\w+$)/, " and ")) : ""}
       ${u.tags ? tagList(u.tags) : ""}</dl>`) +
     views(p.views) +

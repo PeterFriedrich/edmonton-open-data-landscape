@@ -319,6 +319,18 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: and link to the portal`, links.join() === panels[both.key].views.map((v) => `https://data.edmonton.ca/d/${v.id}`).join(), links);
   check(`${name}: and the kind of location is named`, said.includes(`Has locations\n${both.geo[0]}`), said);
   await shot("locations");
+  const commas = (n) => n.toLocaleString("en-CA"), rowsOf = (u) => panels[u.key].rows;
+  const single = units.find((u) => u.n_members === 1 && rowsOf(u)?.high > 999 && panels[u.key].columns.length > 1),
+    range = units.find((u) => u.n_members > 1 && rowsOf(u) && rowsOf(u).low < rowsOf(u).high);
+  for (const [u, text] of [[single, `${commas(rowsOf(single).high)} rows, ${panels[single.key].columns.length} columns`],
+    [range, `${commas(rowsOf(range).low)} to ${commas(rowsOf(range).high)} rows each`]]) {
+    await open("#" + u.id);
+    await title();
+    const facts = await page.locator("#panel").innerText();
+    check(`${name}: the size shows, ${u.n_members > 1 ? "smallest to largest in a series" : "rows and columns"}`, facts.includes(`Size\n${text}`), facts);
+    check(`${name}: and doesn't scroll sideways`, (await sideways()) <= 0, await sideways());
+  }
+  await shot("size");
   await open("#" + units.find((u) => !u.geo && !panels[u.key].views.length).id);
   await title();
   const bare = await page.locator("#panel").innerText();

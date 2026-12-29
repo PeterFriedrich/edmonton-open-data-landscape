@@ -1,6 +1,6 @@
 # Plan: size, location and the City's own maps in a dataset's details (T-52)
 
-**Status 2026-12-29: approved by the owner, with the three choices as proposed. PR A is built; B and C are left.** Numbers are from the 2026-12-25 snapshot.
+**Status 2026-12-29: approved by the owner, with the three choices as proposed. PRs A and B are built; C is left.** Numbers are from the 2026-12-25 snapshot.
 
 ## In short
 

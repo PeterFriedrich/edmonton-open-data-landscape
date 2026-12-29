@@ -31,9 +31,9 @@ MAX_LOSS = .05
 GRACE_DAYS = 6
 # `site/how.html` says "about four in ten".
 FOUR_IN_TEN = (.35, .45)
-# In the build's report: a dataset the map would be missing, against one shown with "unknown" or without its counterpart, map or chart.
+# In the build's report: a dataset the map would be missing, against one shown with "unknown" or without its counterpart, map, chart or size, or with an old size.
 MISSING = ("no_coords", "coords_not_in_units", "dataset_without_dot")
-UNKNOWN = ("not_in_snapshot", "download_count_fell", "counterpart_unknown", "view_without_dataset")
+UNKNOWN = ("not_in_snapshot", "download_count_fell", "counterpart_unknown", "view_without_dataset", "row_count_missing", "row_count_out_of_date")
 
 
 def load(folder):

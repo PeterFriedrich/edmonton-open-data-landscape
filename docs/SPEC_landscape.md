@@ -85,7 +85,7 @@ data.edmonton.ca (Socrata): SODA API plus catalogue metadata.
   the fingerprint is timestamps + a hash of the column list + the
   `Automated or Manual` field, with no row count.
   *Owner, 2026-12-29:* row counts may be collected with `count(*)`, one request
-  per dataset (`docs/PLAN_dataset_facts.md`). Still no rows.
+  per dataset (`src/row_counts.py`, `docs/PLAN_dataset_facts.md`). Still no rows.
 - **Snapshot storage (owner, 2026-10-01):** full raw snapshots go to a
   **private** GitHub repo. This repo is public, so it gets only *reduced*
   snapshots (ids, titles, categories, tags, column names/types, counts, dates,

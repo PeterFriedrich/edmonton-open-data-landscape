@@ -7,7 +7,7 @@ for technical people looking for a dataset to start a project with, and for
 anyone who wants to see what's available.
 
 It works from the catalogue's metadata (titles, descriptions, tags, column
-names), not from the data inside each dataset.
+names) and each dataset's row count, not from the data inside it.
 
 **Unofficial.** This project is not affiliated with or endorsed by the City of
 Edmonton.

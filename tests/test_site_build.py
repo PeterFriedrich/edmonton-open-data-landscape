@@ -326,6 +326,26 @@ def test_locations_and_the_citys_maps_reach_the_output():
     assert [panels[r["key"]]["views"] for r in rows] == [[view], [], [], []]
 
 
+def test_a_dataset_without_a_count_is_reported_and_never_shown_as_empty():
+    units, snap = details_fixture()
+    for a in snap.values():
+        a["data_updated_at"] = "t2"
+    def count(rows, moved="t2"):
+        return {"rows": rows, "data_updated_at": moved}
+    counts = {"aaaa-0001": count("402"), "aaaa-0002": count("385", "t1"), "gone-0001": count("9")}
+    assert sb.sizes(units, snap, counts) == ({"series": {"low": 385, "high": 402, "uncounted": 0}}, ["bbbb-0001"], ["aaaa-0002"])
+    del counts["aaaa-0002"]
+    assert sb.sizes(units, snap, counts | {"bbbb-0001": count("0")}) == (
+        {"series": {"low": 402, "high": 402, "uncounted": 1}, "bbbb-0001": {"low": 0, "high": 0, "uncounted": 0}}, ["aaaa-0002"], [])
+
+
+def test_sizes_reach_the_panels():
+    units, coords, programmes, S = fixture()
+    size = {"low": 1, "high": 2, "uncounted": 0}
+    rows, panels, _ = sb.build(units, coords, programmes, S, rows={"a": size})
+    assert [panels[r["key"]]["rows"] for r in rows] == [size, None, None, None]
+
+
 OUTSIDE = {"General-Information_Internal-or-External": "Externally Sourced Data"}
 
 

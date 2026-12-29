@@ -121,6 +121,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **"Show only" on a phone sits above the map's key, not in the list, and is 147 px high, was 209. … Rejected: the block kept under the map (on a 664 px screen the map stays where it was).
 - **2026-12-29** — **Dataset row counts may be collected by asking each dataset for `count(*)`; no rows are read. … Rejected for this: the full column statistics (T-1), which can carry personal information.
 - **2026-12-29** — **How similarity works gets its own page, `site/similarity.html`, linked from `site/how.html`. … Rejected: folding it into `how.html` (more technical than that page); showing the five description texts, as the private draft did (the 2026-10-02 rows keep them out of this repo).
+- **2026-12-29** — **A row count that fails is never shown as 0: the dataset keeps its old count, or shows no size, and the run and the build both list it.**
 
 ## Open work
 
@@ -146,7 +147,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **T-8. M6 — Multi-source search** (spec, Outputs and Milestones). Layout agreed 2026-11-17 (`docs/DECISIONS.md`; spec, Outputs). Four PRs: - Later: StatCan WDS; reduced public copies once a source's licence string is confirmed.
 
 **How datasets relate**
-- **T-52. Size, location and the City's own maps in a dataset's details** (owner, 2026-12-29). **Plan approved 2026-12-29: `docs/PLAN_dataset_facts.md`; PR A is built, PR B (row counts) is next.** Three PRs: maps, charts and locations from the snapshot (238 and 290 of 916 dots); …
+- **T-52. Size, location and the City's own maps in a dataset's details** (owner, 2026-12-29). **Plan approved 2026-12-29: `docs/PLAN_dataset_facts.md`; PRs A and B (row counts) are built, PR C (the weekly step) is left.** Three PRs: maps, charts and locations from the snapshot …
 - **T-51. Better text to match on: short summaries written by Haiku** (owner, 2026-12-29; after launch, and not before T-37's runs end). Some descriptions say little about the data, so the matches are poor. The same summaries could serve the agent search (T-22 strips copied text; …
 - **T-25. Family detection with owner review** (plan owner-approved 2026-12-06; build next). Families are what T-9's structure view, the probe fold and T-21 group. A wrong family costs little (a few entries folded, undone on the review page), so rules propose and the owner …
 - **T-26. Reference datasets** (owner, 2026-12-06). Standard tables people grab as join keys rather than for their subject: neighbourhood and ward boundaries, address points, parcels, the road network. A separate relation from neighbours: Neighbourhood Boundaries joins to hundreds …

@@ -236,6 +236,7 @@ def fields(folder):
             "panels": {k for p in panels for k in p}, "neighbours": keys("neighbours") | keys("siblings"),
             # No approved pair on the map means no names to check.
             "counterparts": keys("counterparts") or set(sb.COUNTERPART_KEYS), "views": keys("views"),
+            "rows": {k for p in panels if p.get("rows") for k in p["rows"]},
             "summary.json": {"redraw", "member_titles"} & set(read("summary.json"))}
 
 
@@ -248,5 +249,5 @@ def test_the_committed_data_fits_the_pages_and_the_current_build(tmp_path, folde
     ps.assemble(ROOT / "site", data, tmp_path / "out")
     assert fields(data) == {"map.json": {"date", "downloads_from", "history_from", "units"}, "map.json units": set(sb.MAP_KEYS),
                             "names.json": set(sb.NAME_KEYS), "removed.json": set(sb.REMOVED_KEYS), "panels": set(sb.PANEL_KEYS),
-                            "neighbours": set(sb.NEIGHBOUR_KEYS), "counterparts": set(sb.COUNTERPART_KEYS), "views": set(sb.VIEW_KEYS),
+                            "neighbours": set(sb.NEIGHBOUR_KEYS), "counterparts": set(sb.COUNTERPART_KEYS), "views": set(sb.VIEW_KEYS), "rows": set(sb.ROW_KEYS),
                             "summary.json": {"redraw", "member_titles"}}
