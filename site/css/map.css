@@ -836,7 +836,9 @@ legend {
     position: sticky;
     top: 0;
     z-index: 5;
-    height: 42dvh;
+    /* As tall as fits with the title under "Show only" still in view: 388 px is everything else down to that title.
+       svh, not dvh, so the map keeps its size when the browser's own bars slide away. */
+    height: clamp(42svh, 100svh - 388px, 50svh);
     flex: none;
     border-bottom: 1px solid var(--line);
   }
@@ -1003,7 +1005,10 @@ legend {
     padding-inline: 12px;
   }
   .left {
-    padding-top: 14px;
+    padding-top: 10px;
+  }
+  #list {
+    gap: 10px;
   }
 }
 
@@ -1158,6 +1163,18 @@ body:not(.topics) .shown-names,
 @media (max-width: 800px) {
   #ticks {
     grid-template-columns: 1fr auto;
+    gap: 5px;
+    padding-block: 8px;
+  }
+  #ticks h2 {
+    font-size: 17px;
+  }
+  #ticks .menus {
+    row-gap: 5px;
+  }
+  #ticks select {
+    height: 32px;
+    min-height: 32px;
   }
   .menus,
   .by {
