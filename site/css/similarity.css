@@ -1,0 +1,191 @@
+/* Added to how.css, for similarity.html only. */
+h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+figure {
+  margin: 0;
+}
+.band p {
+  max-width: 68ch;
+}
+.hero p + p {
+  margin-top: 12px;
+}
+.gap {
+  margin-top: 36px;
+}
+.ruled,
+.wrong {
+  gap: 28px 56px;
+  margin-top: 20px;
+}
+.ruled > div {
+  border-top: 3px solid var(--ink);
+  padding-top: 12px;
+}
+.steps.five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 24px 28px;
+}
+.note,
+figcaption {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.hero figcaption {
+  color: var(--ink);
+}
+.g + .g {
+  margin-top: 16px;
+}
+.g b {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.dots {
+  display: grid;
+  grid-template-columns: repeat(17, minmax(0, 1fr));
+  gap: 4px;
+  padding: 10px;
+  background: var(--map);
+  border-radius: 6px;
+}
+.dots span {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.dots i {
+  width: min(100%, 14px);
+  aspect-ratio: 1;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+.dots .good {
+  background: var(--k0);
+  border-color: var(--k0);
+}
+.dots .none {
+  border: 0;
+}
+.lab,
+.lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 48px;
+}
+.lists {
+  margin-top: 28px;
+}
+.box {
+  margin-top: 22px;
+}
+#reason {
+  margin-top: 18px;
+  font-weight: 600;
+}
+.lists ol {
+  list-style: none;
+}
+.lists li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.lists .only {
+  font-weight: 600;
+}
+.lists span,
+.axis {
+  font-variant-numeric: tabular-nums;
+}
+.dark svg {
+  background: var(--bg);
+}
+svg.bars {
+  height: 44px;
+}
+#map line {
+  stroke-width: 2.5;
+}
+.hist {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 130px;
+  margin-top: 36px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.hist i {
+  flex: 1;
+  background: var(--line);
+}
+.hist .top {
+  background: var(--k0);
+}
+.hist b {
+  position: absolute;
+  top: -26px;
+  bottom: 0;
+  padding-left: 6px;
+  border-left: 2px dashed var(--ink);
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+  margin: 0;
+  font-size: 16px;
+}
+.facts dt,
+.facts dd {
+  margin: 0;
+  padding: 9px 16px 9px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.facts dt {
+  font-weight: 600;
+}
+#text {
+  grid-template-columns: minmax(0, 7em) minmax(0, 1fr);
+}
+@media (max-width: 860px) {
+  .lab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steps.five {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .lists,
+  .steps.five {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dots {
+    gap: 3px;
+    padding: 8px;
+  }
+  .dots span {
+    gap: 3px;
+  }
+}

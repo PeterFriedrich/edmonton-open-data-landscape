@@ -120,6 +120,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **The top bar on a phone is 116 px high, was 160: the title is one line, the search box 36 px high, the word buttons 28 px.**
 - **2026-12-29** — **"Show only" on a phone sits above the map's key, not in the list, and is 147 px high, was 209. … Rejected: the block kept under the map (on a 664 px screen the map stays where it was).
 - **2026-12-29** — **Dataset row counts may be collected by asking each dataset for `count(*)`; no rows are read. … Rejected for this: the full column statistics (T-1), which can carry personal information.
+- **2026-12-29** — **How similarity works gets its own page, `site/similarity.html`, linked from `site/how.html`. … Rejected: folding it into `how.html` (more technical than that page); showing the five description texts, as the private draft did (the 2026-10-02 rows keep them out of this repo).
 
 ## Open work
 
