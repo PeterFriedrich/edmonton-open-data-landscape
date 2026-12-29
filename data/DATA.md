@@ -242,6 +242,15 @@ read live yet.
   Use: downloads, or views without anonymous primer page views, per asset. History
   older than 6 months is gone unless we keep copies (TODO T-32).
 
+### Row counts and request limits on data.edmonton.ca (SODA API, read 2026-12-29)
+
+- **A row count is one request:** `https://data.edmonton.ca/resource/<id>.json?$select=count(*)`, no app token needed. Tried on 12 datasets: 11 answered within 6 s,
+  including 3,395,420 rows (`mv2c-zidh`). `ctwr-tvrd` gave nothing in 30 s, then 96,062 in 8.5 s on a second try, so one timeout doesn't mean a dataset can't be counted.
+- **Request limits, from Socrata's own pages:** without an app token, requests share a pool per IP address, with "a much lower throttling limit", and too many
+  "may be subject to throttling". With a token each application has its own pool and isn't throttled unless "abusive or malicious". Being throttled is status 429.
+  No number is given for either. They ask users to be "deliberate" because the platform is shared.
+  Sources: https://dev.socrata.com/docs/app-tokens.html and https://dev.socrata.com/docs/response-codes.html. The limits can change, so read them again before a larger pull.
+
 ### data.calgary.ca catalogue metadata (Socrata)
 - **Publisher / URL:** City of Calgary, https://data.calgary.ca. Same Discovery
   API as Edmonton, `domains=data.calgary.ca`.
