@@ -633,7 +633,7 @@ async function mapPage({ onRun, onPick, onFail, also, narrow, ...opts }) {
     $("allcats").textContent = more ? "Show fewer" : "Show all categories";
     run();
   };
-  // The menu is in the side panel, which an open dataset covers, so the key on the map names what the colours show.
+  // The key names what the colours show: on a phone the menu scrolls away.
   const showKey = () => {
     $("keyname").textContent = $("mode").selectedOptions[0].textContent;
     $("key").innerHTML = L.legend();

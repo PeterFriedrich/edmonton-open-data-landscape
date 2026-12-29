@@ -97,7 +97,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-28** — AMENDED 2026-12-28 by the blue-links row (links are blue; the marks stand). … Rejected: pink, purple, blue links.
 - **2026-12-28** — **Links on the site are blue and underlined (`#0b57d0`, `#93bdff` in dark mode); marks on the map stay black, white in dark mode.** … Rejected: black, yellow and brown (topic names already use light yellow and brown), forest green.
 - **2026-12-28** — AMENDED 2026-12-29 by the "Colour by" row (the menu left the key; the rest stands). … Rejected: no box (dots and names run into the text once zoomed), a strip under the map (takes 45 px off its height), a folded button (hides what the colours mean).
-- **2026-12-29** — AMENDED 2026-12-29 by the "Reset" row (the button is now "Reset" and covers the colours; the rest stands). … Rejected: the menu in the key, a "Colour" switch beside each filter, a two-column "Colour by / Show only" table, colours that follow the filter (some filters leave one colour).
+- **2026-12-29** — AMENDED 2026-12-29 by the "bar above the map" row (the block is now a bar on a computer) and by the "Reset" row (the button is now "Reset" and covers the colours; the rest stands). … Rejected: the menu in the key, a "Colour" switch beside each filter, a two-column "Colour by / Show only" table, colours that follow the filter (some filters leave one colour).
 - **2026-12-29** — **The button at the top of the site's "Show only" block is "Reset": it clears the search, the category and both filters, and puts the colours back to Type. … Rejected: "Clear filters" (the colours aren't a filter, so the label wouldn't cover them).
 - **2026-12-29** — **A `search_datasets` reply stays under 45,000 characters: over that, every query shows the same smaller number of hits and `shortened` says how many. … Rejected: a lower default `k` (the agents set their own) and leaving it until after T-37's main runs, which would then measure cut-off replies.
 - **2026-12-29** — **The site shows no region names: the City's categories and our topic names are the only names on the map, and the owner names no regions.** … Rejected: naming the 16 regions after the 2027-01-01 run.
@@ -107,6 +107,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **In the site's search a dataset matches when the words missing from its title are all in one tag or all in one column name. … Rejected: words spread over any columns.
 - **2026-12-29** — **The agent comparison's main runs use Haiku 5.5, Sonnet 5.6 and Opus 5.6 (168 runs), and Sonnet 5.6 is the headline.**
 - **2026-12-29** — **Every script, style and font link of the published site carries its file's content hash; the data files don't, and the scripts fetch them with `cache: "no-cache"` instead.** … Rejected: hashes on the data files too.
+- **2026-12-29** — **On a computer the site's "Show only" menus, "Colour by" and "Reset" are one bar above the map, 39 px high; on a phone they stay a block in the list. … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
 
 ## Open work
 
