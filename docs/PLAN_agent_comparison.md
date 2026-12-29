@@ -22,8 +22,11 @@ Same model within a pair (full id pinned), same effort, same prompt, fresh sessi
 | `search_datasets` | no | yes, never mentioned in the prompt |
 | Shell, files | no | no |
 
-**Prompt:** the question, then: "Name the open datasets that answer this, best first, at most 5, each with its id or link. If none is
-published, say so." It doesn't name the portal.
+**Prompt:** "A question about Edmonton, Alberta:" and the question, then: "Name the open datasets that answer this, best first, at most 5, each with its id or link. If none is
+published, say so. End with one line that starts with "Datasets:" and holds only those ids or links, or "Datasets: none"." It doesn't name
+the portal. The last sentence was added 2026-12-28, before any run: a trial answer also named datasets it had ruled out, and only the final list
+is scored. The city was added the same day, after 3 pilot runs: the questions say "the City", so the web-only agent asked which one and stopped, while
+the other agent learned it from our search's description. That pilot was stopped and kept, and the pilot started over.
 
 **Isolation, checked 2026-12-28** with Claude Code 2.1.358 and Haiku 5.5:
 
