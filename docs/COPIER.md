@@ -116,6 +116,20 @@ evaluated, not applied blindly:**
 5. Run the tests, commit, open a PR listing what was taken, what declined,
    and the new fit answers.
 
+## If `tests.yml` is slow: the PR-description check in its own workflow
+
+`scripts/check_pr_body.py` has to re-run when a description is edited, so `tests.yml`
+triggers on `edited`, and each edit re-runs the whole suite. Where that costs too much,
+move the check to its own workflow and take `edited` out of `tests.yml`.
+`edmonton-tax-viz` did this by hand (its `.github/workflows/pr-body.yml`, PR #1027).
+
+1. Merge the new workflow before adding its job to the required checks. The other way
+   round, every PR waits on a check that never reports. If another workflow waits on
+   checks by name (a refresh job that merges its own PR), add the new job there too.
+2. A PR that was already open needs a push or a description edit to get its first run.
+3. To undo it, take the job out of the required checks first, then revert. Reverting
+   first leaves every PR waiting.
+
 ## Connect a project made before copier
 
 A project created from the template by hand has no `.copier-answers.yml`, so
