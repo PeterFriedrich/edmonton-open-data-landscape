@@ -96,7 +96,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-28** — **The site's "Show only" filters are two drop-down menus: refreshed (past week, month, year, 3 years, or over 3 years ago) and downloads (25, 50, 100 or 250 or more).** … Rejected: rows of buttons, bars, a clickable map key, the tick boxes.
 - **2026-12-28** — AMENDED 2026-12-28 by the blue-links row (links are blue; the marks stand). … Rejected: pink, purple, blue links.
 - **2026-12-28** — **Links on the site are blue and underlined (`#0b57d0`, `#93bdff` in dark mode); marks on the map stay black, white in dark mode.** … Rejected: black, yellow and brown (topic names already use light yellow and brown), forest green.
-- **2026-12-28** — AMENDED 2026-12-29 by the "Colour by" row (the menu left the key; the rest stands). … Rejected: no box (dots and names run into the text once zoomed), a strip under the map (takes 45 px off its height), a folded button (hides what the colours mean).
+- **2026-12-28** — AMENDED 2026-12-29 by the "Colour by" row (the menu left the key; the rest stands) and by the "zoom in" row (the key now has a line for topic names at every zoom). … Rejected: no box (dots and names run into the text once zoomed), a strip under the map (takes 45 px off its height), a folded button (hides what the colours mean).
 - **2026-12-29** — AMENDED 2026-12-29 by the "bar above the map" row (the block is now a bar on a computer) and by the "Reset" row (the button is now "Reset" and covers the colours; the rest stands). … Rejected: the menu in the key, a "Colour" switch beside each filter, a two-column "Colour by / Show only" table, colours that follow the filter (some filters leave one colour).
 - **2026-12-29** — **The button at the top of the site's "Show only" block is "Reset": it clears the search, the category and both filters, and puts the colours back to Type. … Rejected: "Clear filters" (the colours aren't a filter, so the label wouldn't cover them).
 - **2026-12-29** — **A `search_datasets` reply stays under 45,000 characters: over that, every query shows the same smaller number of hits and `shortened` says how many. … Rejected: a lower default `k` (the agents set their own) and leaving it until after T-37's main runs, which would then measure cut-off replies.
@@ -114,6 +114,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **The site's footer says "This copy hasn't been updated for N weeks" once the catalogue date is more than 3 weeks ago.**
 - **2026-12-29** — **The site launches on the 2026-12-25 data, redrawn from embeddings, instead of after the 2027-01-01 run.**
 - **2026-12-29** — **On a computer a dataset's details are compact: the title is 19 px (was 22), the buttons 34 and 30 px high (were 44), and about 60 characters of tags show, with the rest behind "+N more".** … Rejected: a smaller title only when it is long (titles would change size from one dataset to the next).
+- **2026-12-29** — **Before you zoom in, the map's key says "Topic names (zoom in)" in the topic names' own colour; once they show, it says "Slanted names are ours, not the City's", as before.**
 
 ## Open work
 

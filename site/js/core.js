@@ -540,6 +540,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     }
     const s = ev.target.closest("[data-zoom]");
     if (s) s.dataset.zoom === "0" ? ((z = 1), (ox = oy = 0), draw()) : zoom(+s.dataset.zoom);
+    if (s?.closest(".names")) document.querySelector('.zoom [data-zoom="0"]').focus({ preventScroll: true }); // the key's button is gone now
   });
   const ro = new ResizeObserver(draw);
   ro.observe(canvas);
