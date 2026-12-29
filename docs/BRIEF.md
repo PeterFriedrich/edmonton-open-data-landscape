@@ -105,6 +105,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **The site's search box matches titles, tags and column names, but not survey questions, which are the surveys' column names.** … Rejected: all column names; no column names.
 - **2026-12-29** — **On the map a dataset whose downloads are "too new or unknown" is a hollow dot.**
 - **2026-12-29** — **In the site's search a dataset matches when the words missing from its title are all in one tag or all in one column name. … Rejected: words spread over any columns.
+- **2026-12-29** — **The agent comparison's main runs use Haiku 5.5, Sonnet 5.6 and Opus 5.6 (168 runs), and Sonnet 5.6 is the headline.**
 
 ## Open work
 
