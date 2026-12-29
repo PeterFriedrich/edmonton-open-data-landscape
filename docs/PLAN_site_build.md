@@ -78,4 +78,4 @@ script errors, no sideways scroll, and dot-coloured pixels on the canvas.
 
 ## Not in this plan
 
-How the site stays current is T-50. One finding for it: the weekly job doesn't run `src/programmes.py`, which the site build needs.
+How the site stays current is T-50 (`docs/PLAN_site_updates.md`). One finding for it: the weekly job doesn't run `src/programmes.py`, which the site build needs.
