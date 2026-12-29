@@ -163,3 +163,100 @@ def test_activity_reaches_the_map_rows():
     act = {"a": {"downloads": 5, "refreshed": "2026-01-01", "first_listed": None}}
     rows, _, _ = sb.build(units, coords, clusters, programmes, S, act=act)
     assert rows[0]["downloads"] == 5 and rows[0]["refreshed"] == "2026-01-01" and rows[0]["first_listed"] is None
+
+
+def details_fixture():
+    units = [{"unit": "series", "member_ids": "aaaa-0001;aaaa-0002", "representative_id": "aaaa-0002"},
+             {"unit": "bbbb-0001", "member_ids": "bbbb-0001", "representative_id": "bbbb-0001"}]
+    snap = {"aaaa-0001": {"domain_tags": ["ward", "census"], "columns_name": ["Ward", "Age"]},
+            "aaaa-0002": {"domain_tags": ["census", "age"], "columns_name": ["Ward", "Count"]},
+            "bbbb-0001": {"domain_tags": [], "columns_name": ["Name"]}}
+    return units, snap
+
+
+def test_a_series_carries_every_members_id_tags_and_columns_once():
+    units, snap = details_fixture()
+    f = sb.facts(units, snap)
+    assert f["series"] == {"ids": ["aaaa-0001"], "tags": ["ward", "census", "age"], "columns": ["Ward", "Age", "Count"]}
+    assert f["bbbb-0001"]["ids"] == []
+
+
+def test_every_member_id_and_its_details_reach_the_output():
+    units, coords, clusters, programmes, S = fixture()
+    info = {"Surveys|thing #": {"ids": ["aaaa-0014", "aaaa-0024"], "tags": ["thing"], "columns": ["Ward"]}}
+    rows, panels, _ = sb.build(units, coords, clusters, programmes, S, info=info)
+    row = next(r for r in rows if r["title"] == "Thing 2020")
+    assert {row["id"], *row["ids"]} == {"aaaa-0004", "aaaa-0014", "aaaa-0024"} and row["tags"] == ["thing"]
+    assert panels[row["key"]]["columns"] == ["Ward"]
+
+
+def test_counterparts_show_on_both_sides_with_the_other_sides_source():
+    units, coords, clusters, programmes, S = fixture()
+    for u in units:
+        u["member_ids"] = u["representative_id"]
+    units[3]["member_ids"] = "aaaa-0004;aaaa-0014"
+    pairs = [{"unit_a": "Surveys|thing #", "source_a": "City of Edmonton", "unit_b": "aaaa-0003", "source_b": "Statistics Canada", "look_for": "Rent"},
+             {"unit_a": "zzzz-9999", "source_a": "City of Edmonton", "unit_b": "aaaa-0003", "source_b": "Statistics Canada", "look_for": ""}]
+    lists, unknown = sb.counterpart_lists(units, pairs)
+    assert unknown == ["zzzz-9999 / aaaa-0003"]
+    _, panels, _ = sb.build(units, coords, clusters, programmes, S, counterparts=lists)
+    series, c = sb.unit_key("Surveys|thing #"), sb.unit_key("c")
+    assert panels[series]["counterparts"] == [{"key": c, "source": "Statistics Canada", "look_for": "Rent"}]
+    assert panels[c]["counterparts"] == [{"key": series, "source": "City of Edmonton", "look_for": "Rent"}]
+
+
+def test_a_dataset_that_left_the_portal_is_listed_with_the_last_snapshot_that_had_it():
+    def a(name, kind="dataset"):
+        return {"name": name, "type": kind}
+    snaps = {"2026-01-02": {"x": a("Old name"), "m": a("Map", "map"), "back": a("Back")},
+             "2026-01-09": {"x": a("New name")},
+             "2026-01-16": {"back": a("Back")}}
+    assert sb.removed(snaps, "2026-01-16") == {"x": {"title": "New name", "last_seen": "2026-01-09"}}
+
+
+def test_survey_questions_stay_out_of_the_search_columns():
+    rows = [{"key": "s", "category": "Surveys"}, {"key": "p", "category": None}, {"key": "e", "category": "Census"}]
+    panels = {"s": {"columns": ["Age"]}, "p": {"columns": ["Ward"]}, "e": {"columns": []}}
+    assert sb.search_columns(rows, panels) == {"p": ["Ward"]}
+
+
+def dots(n, x, title, category=None, step=.1):
+    return [{"x": x + i * step, "y": 0.0, "title": title, "category": category} for i in range(n)]
+
+
+def drawn(rows, scope="", pattern="tree"):
+    names, left = sb.map_names(rows, [{"scope": scope, "name": "Trees", "pattern": pattern}])
+    return [n["name"] for n in names if n["kind"] == "topic"], left
+
+
+def test_a_topic_is_named_only_where_enough_of_it_sits_together_and_stands_out():
+    far = dots(6, 1000, "Other")
+    assert drawn(dots(5, 0, "Tree map") + far) == (["Trees"], [])
+    assert drawn(dots(4, 0, "Tree map") + far)[0] == []                                          # too few
+    assert drawn(dots(6, 0, "Tree map", step=20) + far)[0] == []                                 # scattered
+    assert drawn(dots(5, 0, "Tree map") + dots(8, 0, "Bus stops") + far)[0] == []                # 5 of 13 there: outnumbered
+    assert drawn(dots(5, 0, "Tree map") + dots(7, 0, "Bus stops") + far)[0] == ["Trees"]         # 5 of 12
+    _, left = drawn(dots(4, 0, "Tree map") + far)
+    assert left == [{"scope": "", "name": "Trees", "n": 4, "together": 1.0, "pure": 1.0}]
+
+
+def test_a_topic_only_counts_datasets_in_its_scope():
+    rows = dots(5, 0, "Tree survey", "Surveys") + dots(5, 1000, "Tree map", "Parks")
+    assert drawn(rows, "Surveys")[0] == ["Trees"]
+    names, _ = sb.map_names(rows, [{"scope": "", "name": "Trees", "pattern": "tree"}])
+    assert [n["x"] for n in names if n["kind"] == "topic"] == [1000.0]
+
+
+def test_a_category_is_named_only_where_half_of_it_sits_together():
+    rows = dots(5, 0, "a", "Parks") + dots(5, 500, "b", "Roads", step=100) + dots(4, 900, "c", "Pets")
+    names, _ = sb.map_names(rows, [])
+    assert [(n["name"], n["kind"], n["n"]) for n in names] == [("Parks", "category", 5)]
+
+
+def test_the_committed_topics_are_usable():
+    topics = sb.read_csv(ROOT / "data/topics.csv")
+    assert len(topics) >= 40 and len({(t["scope"], t["name"]) for t in topics}) == len(topics)
+    for t in topics:
+        assert t["scope"] in ("", "Surveys", "Census") and t["name"].strip()
+        re.compile(t["pattern"])
+        assert t["pattern"] == re.sub(r"[A-Z]", "", t["pattern"]), "titles are lower-cased before matching"

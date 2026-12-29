@@ -1,6 +1,6 @@
 # Plan: build `site/` from the preview (T-49)
 
-**Status 2026-12-29: proposed. Nothing is built; the owner's five choices below are open.** Source: `output/site-preview-2026-12-28/` (the map) and
+**Status 2026-12-29: approved; the owner said yes to all five choices below (`docs/DECISIONS.md`). PR 1 (data) is written.** Source: `output/site-preview-2026-12-28/` (the map) and
 `output/site-about-2026-12-28/` ("How the map works"), both git-ignored, main clone only.
 
 ## What changes for a visitor
@@ -64,7 +64,7 @@ script errors, no sideways scroll, and dot-coloured pixels on the canvas.
 | Vendored libraries | None needed: the map is plain canvas |
 | A sortable table | Replaced by the side list, which reaches every dataset |
 
-## Choices for the owner
+## The five choices (owner: yes to all, 2026-12-29)
 
 1. **Drop the 16 region names (T-33)?** Proposed: yes. The City's categories and our topic names already label the map, and the preview never used the
    regions. There would be nothing to name after 2027-01-01, and the weekly region step can go after that run. Reverses the 2026-12-14 decision.
@@ -72,7 +72,7 @@ script errors, no sideways scroll, and dot-coloured pixels on the canvas.
 3. **Leave the City's page in a frame out of the launch?** Proposed: yes. The settled layout fills the screen, so nothing fits under the map, and the button already opens
    the page. Framing was never tested in a browser. Amends the 2026-12-12 T-27 decision.
 4. **"Too new or unknown" as a hollow dot?** Proposed: yes, as in v0. Two dots in the preview's data; today they look filtered out.
-5. **Leave survey columns out of the column search?** Proposed: yes. Their columns are the survey's questions. Without them the names add about 39 KB
+5. **Leave survey columns out of the column search?** Proposed: yes. Their columns are the survey's questions, and the shared background ones would match nearly every survey ("age": 304 of 309). Without them the names add about 39 KB
    (compressed), with them about 165 KB; the map data is 47 KB. "ward" finds 55 titles, and 215 more datasets by column. Loaded only when
    someone starts a search. `how.html` says survey questions aren't searched.
 

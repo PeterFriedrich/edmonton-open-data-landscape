@@ -65,10 +65,10 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-10** — **Family review cards are GROUPS, not rule cards (owner, 2026-12-10): candidate families and near misses that share a unit merge into one card (connected components) on the review page, and the store …
 - **2026-12-09** — **No peer catalogues outside Alberta.** … Rejected: Winnipeg and Ottawa harvests, a second adapter for ArcGIS Hub.
 - **2026-12-12** — **M4 panel files are 16 shards keyed by the first hex digit of each unit's key (sha1 of the unit id, 12 hex), not one file per unit.** … Rejected: one bundled `panels.json` (about 1 MB loaded up front); 256 two-digit shards (over the file limit with the page and map).
-- **2026-12-12** — **T-27: the front end centres on the landscape map, and a dataset's panel may show anything about the dataset: relationships, metadata, catalogue-entry fields (source, coverage, key fields, …
-- **2026-12-14** — AMENDED 2026-12-23 (weekly carry: regions are kept, not re-clustered). … Rejected: cutting the similarity tree (chains); auto-generated names on the map (e.g. 'mosquito · mayor · councillors').
-- **2026-12-15** — **Map regions use k=16, not k=12.** … Rejected: staying at k=12 (one unnameable region); a higher k (more names to keep for the same mixed centre).
-- **2026-12-23** — **Between map re-anchors a map region is its members: a unit keeps last week's region, and a new unit joins the one most of its 5 nearest kept units are in. … Rejected: a lower k (k=8 still lost 2.5 of 8 ids on average when the map was jittered by 0.85%).
+- **2026-12-12** — AMENDED 2026-12-29 by the no-frame row (no City page in a frame at launch).
+- **2026-12-14** — AMENDED 2026-12-29 by the no-region-names row (the site shows no regions). … Rejected: cutting the similarity tree (chains); auto-generated names on the map (e.g. 'mosquito · mayor · councillors').
+- **2026-12-15** — AMENDED 2026-12-29 by the no-region-names row (the site shows no regions). … Rejected: staying at k=12 (one unnameable region); a higher k (more names to keep for the same mixed centre).
+- **2026-12-23** — AMENDED 2026-12-29 by the no-region-names row (the site shows no regions). … Rejected: a lower k (k=8 still lost 2.5 of 8 ids on average when the map was jittered by 0.85%).
 - **2026-12-23** — **The weekly cron also harvests data.calgary.ca and open.alberta.ca, as raw snapshots in the private repo only.** … Rejected: Calgary alone (the province's history is lost the same way); a separate cron line (a second lock and log to watch).
 - **2026-12-23** — **Tags are sorted before they go into the text that search, neighbours and the map are built from.** … Rejected: waiting for the 2027-01-01 re-anchor (the shift is no bigger than an ordinary week's).
 - **2026-12-24** — **The map can be coloured by downloads or last refresh. … Rejected: lifetime totals; page views (inflated, `data/DATA.md`); a colour for "new" (2 of 913 units).
@@ -100,6 +100,10 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — AMENDED 2026-12-29 by the "Reset" row (the button is now "Reset" and covers the colours; the rest stands). … Rejected: the menu in the key, a "Colour" switch beside each filter, a two-column "Colour by / Show only" table, colours that follow the filter (some filters leave one colour).
 - **2026-12-29** — **The button at the top of the site's "Show only" block is "Reset": it clears the search, the category and both filters, and puts the colours back to Type. … Rejected: "Clear filters" (the colours aren't a filter, so the label wouldn't cover them).
 - **2026-12-29** — **A `search_datasets` reply stays under 45,000 characters: over that, every query shows the same smaller number of hits and `shortened` says how many. … Rejected: a lower default `k` (the agents set their own) and leaving it until after T-37's main runs, which would then measure cut-off replies.
+- **2026-12-29** — **The site shows no region names: the City's categories and our topic names are the only names on the map, and the owner names no regions.** … Rejected: naming the 16 regions after the 2027-01-01 run.
+- **2026-12-29** — **The site launches without the City's page in a frame; the button in the details opens it in a new tab.**
+- **2026-12-29** — **The site's search box matches titles, tags and column names, but not survey questions, which are the surveys' column names.** … Rejected: all column names; no column names.
+- **2026-12-29** — **On the map a dataset whose downloads are "too new or unknown" is a hollow dot.**
 
 ## Open work
 
@@ -115,7 +119,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 **The map after the 2027-01-01 run**
 - **T-40. Switch the map to embeddings** (`docs/DECISIONS.md` 2026-12-25, two rows; `docs/FINDINGS_map_method_2026-12-25.md`). **Built 2026-12-25:** `src/layout.py` reads the embeddings, the weekly job builds them first, and the page no longer says "distance means similarity". …
 - **T-43. The weekly job runs two versions of the code** (found in review, 2026-12-25; older than that change). Cron starts `scripts/weekly_snapshot.sh` from whatever the main clone has checked out, but the script runs `src/` from `origin/master`. A merged change to the script …
-- **T-33. v1 map: named regions and the top blurb** (owner-approved 2026-12-14, `docs/DECISIONS.md`). Built: `src/regions.py`, `data/regions/2026-12-11/`, `regions.json` in `src/site_build.py`, names drawn behind the dots and the blurb in `site/index.html`. **Left:** the owner …
+- **T-33. v1 map: named regions and the top blurb** (owner-approved 2026-12-14, `docs/DECISIONS.md`). **Dropped 2026-12-29 (owner): the site shows no regions and none get named. Left:** after the 2027-01-01 run, take the region step and its review issue out of …
 - **T-46. Topic names on the map** (owner, 2026-12-28). The site preview's map names are the City's own categories, so Surveys (309 dots) and Census (107) carry one word each. Add our own topic names, shown when the reader zooms in, in their own colour and slanted, with a key line …
 
 **Agent search**

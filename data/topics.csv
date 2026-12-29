@@ -1,0 +1,48 @@
+scope,name,pattern
+Surveys,Waste,waste|litter
+Surveys,Pets and animals,\bpets?\b|animal|\bhen\b|\bzoo\b
+Surveys,Parks,\bparks?\b(?! and ride)
+Surveys,Parking,parking
+Surveys,Property and housing,property|housing|zoning|infill
+Surveys,Transit and roads,transit|transport|traffic|\bbik|speed|\blrt\b
+Surveys,Recreation,recreation|leisure|pool|golf
+Surveys,Downtown and Whyte Ave,downtown|whyte
+Surveys,Perception surveys,perception
+Surveys,Measuring Progress,measuring progress
+Surveys,River valley,river
+Surveys,Websites and apps,website|\bapp\b|mobile|digital engagement
+Surveys,Bylaws,bylaw
+Surveys,Snow and ice,snow|\bice\b
+Surveys,Climate and energy,climate|energy
+Census,Dwelling types,structure type
+Census,Length of residence,length of residence
+Census,Age and gender,\bage\b|gender
+Census,Federal census,federal census
+Census,Employment,employment
+Census,Owning or renting,ownership
+Census,Language,language
+Census,Citizenship,citizenship
+Census,Marital status,marital
+Census,Schooling,education|school
+,Elections,election|voting (station|subdivision)
+,Council meetings,council and committee
+,Council expenses,(mayor|councillor).*(expense|travel|budget)
+,COVID-19,covid
+,Drainage,drainage
+,Mosquito control,mosquito
+,Road maintenance,roadway maintenance
+,Water use,water consumption
+,Bus schedules,gtfs|bus schedule
+,LRT,\blrt\b
+,Photo enforcement,photo enforcement
+,Collisions,collision
+,Infill compliance,infill compliance
+,Sports fields,sports? field
+,Building permits,building permit|^development permit
+,311 requests,\b311\b
+,Vehicles for hire,vehicle for hire
+,Land parcels,parcel
+,Waste,waste
+,Recreation centres,recreation facilit
+,Parking,parking|epark
+,Trees and gardens,\btrees?\b|bloom|garden
