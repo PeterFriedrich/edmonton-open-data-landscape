@@ -282,6 +282,13 @@ def test_a_series_carries_every_members_id_tags_and_own_columns_once():
     assert f["bbbb-0001"]["ids"] == [] and f["bbbb-0001"]["geo"] == []
 
 
+@pytest.mark.parametrize("names, expected", [(["Latitude", "Longitude"], ["points"]), (["Latitude", "Age"], []), (["ward_latitude", "ward_longitude"], [])])
+def test_a_plain_latitude_and_longitude_pair_counts_as_points(names, expected):
+    units, snap = details_fixture()
+    snap["bbbb-0001"] |= {"columns_name": names, "columns_field_name": names, "columns_datatype": ["Number", "Text"]}
+    assert sb.facts(units, snap)["bbbb-0001"]["geo"] == expected
+
+
 def test_a_map_reaches_its_dataset_through_other_maps_and_filters_and_a_lost_one_is_reported():
     units, _ = details_fixture()
     def asset(kind, name, *parents):

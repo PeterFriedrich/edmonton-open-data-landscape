@@ -166,6 +166,9 @@ def facts(units, snap):
         members = u["member_ids"].split(";")
         found = [snap[m] for m in members if m in snap]
         types = {t for a in found for t in a["columns_datatype"]}
+        # Some keep the coordinates in two plain columns. "ward_latitude" and the like are a ward's middle, not a place.
+        if any({"latitude", "longitude"} <= {c.strip().lower() for c in a["columns_name"]} for a in found):
+            types.add("Point")
         out[u["unit"]] = {
             "ids": [m for m in members if m != u["representative_id"]],
             "source": source(found),
