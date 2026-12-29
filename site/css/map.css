@@ -138,6 +138,21 @@ canvas {
 .panel dt {
   color: var(--muted);
 }
+.panel .more {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .panel .more {
+    min-height: 44px;
+    padding-right: 14px;
+  }
+}
 .rel button,
 .res button {
   display: block;
@@ -1204,6 +1219,40 @@ a:hover,
   #ticks select,
   #reset {
     min-height: 30px;
+  }
+  /* The details, so that the similar datasets show without scrolling. */
+  #panel {
+    gap: 10px;
+  }
+  #panel .block {
+    padding: 12px;
+  }
+  #panel .title {
+    font-size: 19px;
+    margin-bottom: 8px;
+  }
+  #panel h3 {
+    font-size: 17px;
+  }
+  #panel .back,
+  #panel .go {
+    min-height: 34px;
+    font-size: 15px;
+  }
+  #panel .go {
+    padding-inline: 11px;
+  }
+  #panel p:has(.go),
+  #panel .pair {
+    margin-bottom: 8px;
+  }
+  #panel .pair .save {
+    min-height: 30px;
+    font-size: 14px;
+  }
+  #panel dl {
+    font-size: 14px;
+    line-height: 1.4;
   }
 }
 

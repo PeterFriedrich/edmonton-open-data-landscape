@@ -113,6 +113,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **A map redrawn from scratch waits in `data/site-next/` with a warning to the owner, then goes out by itself with the first good build at least 6 days later.** … Rejected: publishing at once; waiting for an approval.
 - **2026-12-29** — **The site's footer says "This copy hasn't been updated for N weeks" once the catalogue date is more than 3 weeks ago.**
 - **2026-12-29** — **The site launches on the 2026-12-25 data, redrawn from embeddings, instead of after the 2027-01-01 run.**
+- **2026-12-29** — **On a computer a dataset's details are compact: the title is 19 px (was 22), the buttons 34 and 30 px high (were 44), and about 60 characters of tags show, with the rest behind "+N more".** … Rejected: a smaller title only when it is long (titles would change size from one dataset to the next).
 
 ## Open work
 
