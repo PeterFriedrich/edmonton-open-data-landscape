@@ -1,357 +1,119 @@
-<meta charset="utf-8">
-<title>Edmonton Open Data Landscape</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-/* Layout: map left, dataset panel right (stacks under the map on phones); search on top, sortable table below. */
-:root {
-  --bg: #f6f7f5; --surface: #ffffff; --fg: #1c2420; --muted: #5d6a63; --line: #d9dfdb;
-  --accent: #1f6f5c; --dim: rgba(28,36,32,.10); --sel: #c2410c;
-  /* bands, low to high: grey for the background band, then one blue ramp */
-  --b0: #a3aca7; --b1: #84b9f3; --b2: #338ced; --b3: #1b64be; --b4: #0e3d7e;
-  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #121614; --surface: #1a201d; --fg: #e4ebe7; --muted: #95a39b; --line: #2c3531;
-  --accent: #5fc4a8; --dim: rgba(228,235,231,.10); --sel: #fb923c;
-  --b0: #5f6b65; --b1: #1757ac; --b2: #257de0; --b3: #6aabf1; --b4: #cce3fd; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #121614; --surface: #1a201d; --fg: #e4ebe7; --muted: #95a39b; --line: #2c3531;
-  --accent: #5fc4a8; --dim: rgba(228,235,231,.10); --sel: #fb923c;
-  --b0: #5f6b65; --b1: #1757ac; --b2: #257de0; --b3: #6aabf1; --b4: #cce3fd; color-scheme: dark }
-body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--sans);
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 16px 32px; }
-.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 16px; }
-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; }
-h1 { font-size: 1.35rem; font-weight: 600; margin: 0; text-wrap: balance; }
-.meta { color: var(--muted); font: 12px var(--mono); }
-.lede { margin: 0; max-width: 68ch; color: var(--fg); }
-.badge { font: 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--sel);
-  border: 1px solid currentColor; border-radius: 3px; padding: 1px 6px; }
-.search { position: relative; max-width: 420px; }
-#sug { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; background: var(--surface); border: 1px solid var(--line);
-  border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.18); overflow: hidden; }
-#sug ul { margin: 0; padding: 0; list-style: none; max-height: 60vh; overflow-y: auto; }
-#sug li { padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; }
-#sug li[aria-selected="true"] { background: var(--dim); }
-#sug p { margin: 0; padding: 6px 10px; font-size: 12px; border-top: 1px solid var(--line); }
-#q { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--line);
-  border-radius: 6px; background: var(--surface); color: var(--fg); }
-#q:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
-@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
-.mapbox { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
-  aspect-ratio: 4 / 3; max-width: 100%; min-width: 0; }
-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: manipulation; }
-#tip { position: absolute; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 12px;
-  padding: 3px 7px; border-radius: 4px; max-width: 260px; }
-aside { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px;
-  min-width: 0; max-height: 640px; overflow-y: auto; }
-aside h2 { font-size: 1.05rem; margin: 0 0 4px; font-weight: 600; text-wrap: balance; }
-aside h3 { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
-.kv { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 2px 10px; font-size: 13px; }
-.kv dt { color: var(--muted); } .kv dd { margin: 0; }
-ol.rel { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-ol.rel li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: baseline; }
-ol.rel button { all: unset; cursor: pointer; color: var(--accent); overflow-wrap: anywhere; }
-ol.rel button:hover { text-decoration: underline; }
-.score { font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.hint { color: var(--muted); }
-a { color: var(--accent); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; }
-.controls > span { color: var(--muted); }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.controls button { font: 13px var(--sans); border: 0; background: var(--surface); color: var(--fg); padding: 5px 10px; cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--line); }
-.controls button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-.controls #new { border: 1px solid var(--line); border-radius: 6px; }
-.controls button:focus-visible { outline-offset: -2px; }
-td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.legend button { font: 12px var(--sans); border: 1px solid var(--line); background: var(--surface); color: var(--fg);
-  border-radius: 12px; padding: 2px 8px 2px 6px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; }
-.legend button[aria-pressed="true"] { border-color: var(--fg); }
-.sw { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; max-height: 420px; overflow-y: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--line); }
-th { position: sticky; top: 0; background: var(--surface); cursor: pointer; font-weight: 500; white-space: nowrap; }
-tbody tr { cursor: pointer; } tbody tr:hover { background: var(--dim); }
-footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-</style>
-
-<div class="wrap">
-  <header>
-    <h1>Edmonton Open Data Landscape</h1>
-    <span class="meta" id="meta">loading…</span>
-    <span class="badge">Draft · private</span>
-  </header>
-  <p class="lede">Each dot is one of Edmonton's <span id="n-units">open</span> datasets. Dots close together tend to be similar datasets; far apart means nothing, and neither do the axes. Click a dot to see its closest relatives and open it on the City's portal. Catalogue as of <span id="snap">…</span>. Unofficial; not a City of Edmonton site.</p>
-  <div class="search">
-    <input id="q" type="search" placeholder="Search dataset titles" aria-label="Search dataset titles" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="opts">
-    <div id="sug" hidden><ul id="opts" role="listbox" aria-label="Matching datasets"></ul><p class="hint" id="more"></p></div>
-  </div>
-  <div class="controls">
-    <span id="by">Colour by</span>
-    <div class="seg" id="modes" role="group" aria-labelledby="by">
-      <button data-mode="cluster" aria-pressed="true">Cluster</button><button data-mode="downloads" aria-pressed="false">Downloads</button><button data-mode="refreshed" aria-pressed="false">Last refreshed</button>
-    </div>
-    <button id="new" aria-pressed="false"></button>
-  </div>
-  <div class="main">
-    <div class="mapbox"><canvas id="map" aria-label="Map of datasets; similar datasets sit close together"></canvas><div id="tip" hidden></div></div>
-    <aside id="panel"><p class="hint">Click a dot or a row in the table, or pick a title from the search box, to see that dataset's closest relatives. Datasets that sit close together on the map tend to be similar. Colours start as topic clusters; change them with Colour by.</p></aside>
-  </div>
-  <div>
-    <h3 class="meta" style="margin:0 0 6px" id="legend-title"></h3>
-    <div class="legend" id="legend"></div>
-    <p class="hint" style="margin:6px 0 0;font-size:12px;max-width:80ch" id="legend-note"></p>
-  </div>
-  <div class="tablebox"><table><thead><tr>
-    <th data-k="title">Dataset</th><th data-k="category">Portal category</th><th data-k="cluster">Cluster</th><th data-k="programme">Programme</th><th data-k="downloads">Downloads</th><th data-k="refreshed">Last refreshed</th><th data-k="first_listed">First listed</th>
-  </tr></thead><tbody id="rows"></tbody></table></div>
-  <footer>
-    <span id="attribution">Contains information licensed under the <a href="https://data.edmonton.ca/stories/s/City-of-Edmonton-Open-Data-Terms-of-Use/msh8-if28/">Open Government Licence – City of Edmonton</a>.</span>
-    <span id="disclaimer">Unofficial. Built from the City of Edmonton's open data catalogue; not affiliated with or endorsed by the City of Edmonton.</span>
-  </footer>
-</div>
-
-<script>
-(async function () {
-  const $ = (id) => document.getElementById(id);
-  const [mapData, clusters, regions] = await Promise.all([fetch("map.json").then(r => r.json()), fetch("clusters.json").then(r => r.json()),
-    fetch("regions.json").then(r => r.ok ? r.json() : {}).catch(() => ({}))]);
-  const units = mapData.units, byKey = new Map(units.map(u => [u.key, u]));
-  const shards = new Map();
-  const clusterName = (c) => c == null ? "unclustered" : (clusters[c] ? clusters[c].words.slice(0, 3).join(", ") : "cluster " + c);
-  const ids = Object.keys(clusters).map(Number).sort((a, b) => a - b);
-  const colour = (c) => {
-    if (c == null) return "hsl(0 0% 55%)";
-    const i = ids.indexOf(c);
-    return `hsl(${(i * 137.508) % 360} 55% 48%)`;
-  };
-  $("meta").textContent = `${units.length} datasets · snapshot ${mapData.date}`;
-  $("n-units").textContent = units.length; $("snap").textContent = mapData.date;
-  const named = Object.values(regions).filter(r => r.name), maxSize = Math.max(1, ...named.map(r => r.size));
-
-  // Bands run low to high; the lowest is grey. Each has a lower bound on "how much" (downloads)
-  // or an upper bound on age in days (refreshed). NONE is drawn hollow and has its own legend entry:
-  // no data, or listed too recently to compare with datasets counted over the whole window.
-  const from = mapData.downloads_from, days = (iso) => Math.round((Date.parse(mapData.date) - Date.parse(iso)) / 864e5);
-  const NONE = -1;
-  const isNew = (u) => u.first_listed != null && u.first_listed > from;
-  const MODES = {
-    cluster: { title: "Clusters (names generated from titles, not reviewed)", note: "" },
-    downloads: { title: `Downloads, ${from} to ${mapData.date}`,
-      note: "Includes automated downloads: nearly every dataset gets some, so read the grey band as background, not interest. A series counts its most-downloaded member. Hollow dots were listed after counting began, or have no count.",
-      none: "too new or unknown",
-      bands: ["under 25", "25–49", "50–99", "100–249", "250 or more"],
-      band: (u) => u.downloads == null || isNew(u) ? NONE : [25, 50, 100, 250].filter(b => u.downloads >= b).length },
-    refreshed: { title: `Last refreshed, as of ${mapData.date}`,
-      note: "When the portal last recorded new data. An automatic refresh counts even if nothing in the data changed. A series counts its newest member.",
-      none: "unknown",
-      bands: ["over 3 years ago", "1–3 years", "within a year", "within a month", "within a week"],
-      band: (u) => u.refreshed == null ? NONE : [1095, 365, 31, 7].filter(d => days(u.refreshed) <= d).length },
-  };
-
-  const MAX_SUGGESTIONS = 8;
-  let found = [], suggested = [], active = -1;   // ringed matches; titles listed under the search box; the highlighted one
-  let selected = null, query = "", mode = "cluster", groupFilter = null, newOnly = false, hover = null;
-  const group = (u) => mode === "cluster" ? u.cluster : MODES[mode].band(u);
-  const filtered = () => Boolean(query || groupFilter != null || newOnly);
-  const canvas = $("map"), ctx = canvas.getContext("2d");
-  const xs = units.map(u => u.x), ys = units.map(u => u.y);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  let W = 0, H = 0, pad = 14;
-  const px = (u) => [pad + (u.x - x0) / (x1 - x0) * (W - 2 * pad), pad + (1 - (u.y - y0) / (y1 - y0)) * (H - 2 * pad)];
-  const titled = (u) => !query || u.title.toLowerCase().includes(query);
-  const matches = (u) => titled(u) && (groupFilter == null || group(u) === groupFilter) && (!newOnly || isNew(u));
-  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-
-  function draw() {
-    const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-    W = r.width; H = r.height; canvas.width = W * dpr; canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const filtering = filtered(), rel = new Set();
-    if (selected && shards.has(selected.key[0])) {
-      const p = shards.get(selected.key[0])[selected.key];
-      p.neighbours.forEach(n => rel.add(n.key));
-    }
-    // Region names sit under the dots: large and faint, so they orient without hiding anything.
-    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = css("--fg");
-    ctx.globalAlpha = filtering ? .10 : .22;
-    for (const r of named) { const [x, y] = px(r);
-      ctx.font = `600 ${Math.round(13 + 13 * Math.sqrt(r.size / maxSize))}px ${css("--sans")}`; ctx.fillText(r.name, x, y); }
-    ctx.restore();
-    // Small high bands would vanish under the many low ones, so bands draw low to high.
-    const order = mode === "cluster" ? units : [...units].sort((a, b) => group(a) - group(b));
-    const fills = mode === "cluster" ? null : MODES[mode].bands.map((_, i) => css("--b" + i)), dim = css("--dim");
-    const fill = (u) => { const g = group(u); return fills ? (g === NONE ? css("--surface") : fills[g]) : colour(g); };
-    for (const pass of [0, 1]) for (const u of order) {
-      const on = !filtering || matches(u);
-      if ((pass === 0) === on) continue;          // dimmed first, then highlighted on top
-      const [x, y] = px(u);
-      ctx.beginPath(); ctx.arc(x, y, on ? 3.2 : 2.2, 0, 7);
-      ctx.fillStyle = on ? fill(u) : dim; ctx.fill();
-      if (on && fills && group(u) === NONE) { ctx.strokeStyle = css("--fg"); ctx.lineWidth = 1.2; ctx.stroke(); }
-    }
-    if (selected) {
-      const [sx, sy] = px(selected);
-      ctx.strokeStyle = css("--sel"); ctx.lineWidth = 1;
-      for (const k of rel) { const u = byKey.get(k); if (!u) continue; const [x, y] = px(u);
-        ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x, y); ctx.stroke(); ctx.globalAlpha = 1;
-        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.stroke(); }
-      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 7); ctx.stroke();
-    }
-    // Few enough search matches to list are ringed too; one lit dot alone is hard to spot.
-    ctx.strokeStyle = css("--fg"); ctx.lineWidth = 2;
-    for (const u of found) { const [x, y] = px(u); ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.stroke(); }
-    if (hover) { const [x, y] = px(hover); ctx.strokeStyle = css("--fg"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.stroke(); }
-  }
-
-  function nearest(ev) {
-    const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
-    let best = null, bd = 144;
-    for (const u of units) { if (filtered() && !matches(u)) continue;
-      const [x, y] = px(u), d = (x - mx) ** 2 + (y - my) ** 2; if (d < bd) { bd = d; best = u; } }
-    return [best, mx, my];
-  }
-  canvas.addEventListener("mousemove", (ev) => {
-    const [u, mx, my] = nearest(ev), tip = $("tip");
-    if (u !== hover) { hover = u; draw(); }
-    if (!u) { tip.hidden = true; return; }
-    tip.textContent = u.title + (mode === "downloads" ? ` · ${num(u.downloads)} downloads${isNew(u) ? ` since ${u.first_listed}` : ""}` : mode === "refreshed" ? ` · refreshed ${u.refreshed ?? "unknown"}` : ""); tip.hidden = false;
-    tip.style.left = Math.min(mx + 12, W - 270) + "px"; tip.style.top = (my + 12) + "px";
-  });
-  canvas.addEventListener("mouseleave", () => { hover = null; $("tip").hidden = true; draw(); });
-  canvas.addEventListener("click", (ev) => { const [u] = nearest(ev); if (u) select(u); });
-
-  async function panelFor(key) {
-    const h = key[0];
-    if (!shards.has(h)) shards.set(h, await fetch(`panels/${h}.json`).then(r => r.json()));
-    return shards.get(h)[key];
-  }
-  const num = (n) => n == null ? "unknown" : n.toLocaleString("en-CA");
-  // Our snapshots start at history_from, so anything already there was listed "by" that date.
-  const listed = (u) => u.first_listed ?? `by ${mapData.history_from}`;
-  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const relList = (items) => items.length ? `<ol class="rel">${items.map(n => { const u = byKey.get(n.key);
-    return `<li><button data-key="${n.key}">${esc(u ? u.title : n.key)}</button><span class="score">${n.score.toFixed(2)}</span></li>`; }).join("")}</ol>` : `<p class="hint">None.</p>`;
-
-  async function select(u) {
-    selected = u;
-    const p = await panelFor(u.key);
-    $("panel").innerHTML = `
-      <h2>${esc(u.title)}</h2>
-      <a href="https://data.edmonton.ca/d/${encodeURIComponent(u.id)}" target="_blank" rel="noopener">Open on data.edmonton.ca ↗</a>
-      <dl class="kv" style="margin-top:10px">
-        <dt>Category</dt><dd>${esc(u.category || "none")}</dd>
-        ${u.region && regions[u.region] && regions[u.region].name ? `<dt>Region</dt><dd>${esc(regions[u.region].name)}</dd>` : ""}
-        <dt>Cluster</dt><dd>${esc(clusterName(u.cluster))}</dd>
-        <dt>Programme</dt><dd>${esc(u.programme || "none")}</dd>
-        ${u.n_members > 1 ? `<dt>Series</dt><dd>${u.n_members} datasets (years or editions) shown as one</dd>` : ""}
-        <dt>Downloads</dt><dd>${u.downloads == null ? "unknown (new this week, or no count)" : `${num(u.downloads)} since ${isNew(u) ? u.first_listed : from}${u.n_members > 1 ? " (most-downloaded member)" : ""}`}</dd>
-        <dt>Last refreshed</dt><dd>${u.refreshed ?? "unknown"}</dd>
-        <dt>First listed</dt><dd>${listed(u)}</dd>
-      </dl>
-      <h3>Closest relatives</h3>${relList(p.neighbours)}
-      ${p.n_siblings ? `<h3>Same programme (${p.n_siblings}${p.n_siblings > p.siblings.length ? `, top ${p.siblings.length} shown` : ""})</h3>${relList(p.siblings)}` : ""}
-      <p class="hint" style="margin-top:14px;font-size:12px">Scores are text-embedding similarity (1 = identical wording). Datasets from the same programme are listed apart so they don't crowd out the rest.</p>`;
-    $("panel").querySelectorAll("button[data-key]").forEach(b => b.addEventListener("click", () => select(byKey.get(b.dataset.key))));
-    draw();
-  }
-
-  const legend = $("legend");
-  function renderLegend() {
-    const m = MODES[mode], counts = {}; units.forEach(u => { const g = group(u); counts[g] = (counts[g] || 0) + 1; });
-    $("legend-title").textContent = m.title; $("legend-note").textContent = m.note;
-    const items = mode === "cluster"
-      ? ids.filter(c => counts[c]).sort((a, b) => counts[b] - counts[a]).map(c => [c, clusterName(c), colour(c)])
-      : [...m.bands.map((name, i) => [i, name, `var(--b${i})`]).reverse(),
-         ...(counts[NONE] ? [[NONE, m.none, "transparent;box-shadow:inset 0 0 0 1.2px var(--fg)"]] : [])];
-    legend.replaceChildren(...items.map(([g, name, fill]) => {
-      const b = document.createElement("button"); b.setAttribute("aria-pressed", String(groupFilter === g));
-      b.innerHTML = `<span class="sw" style="background:${fill}"></span>${esc(name)} <span class="score">${counts[g] || 0}</span>`;
-      b.addEventListener("click", () => { groupFilter = groupFilter === g ? null : g;
-        legend.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
-        if (groupFilter != null) b.setAttribute("aria-pressed", "true"); refresh(); });
-      return b;
-    }));
-  }
-  $("modes").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return;
-    mode = b.dataset.mode; groupFilter = null;   // a band number means nothing in another mode
-    $("modes").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-    renderLegend(); refresh(); });
-  $("new").textContent = `New since ${from} (${units.filter(isNew).length})`;
-  $("new").addEventListener("click", () => { newOnly = !newOnly; $("new").setAttribute("aria-pressed", String(newOnly)); refresh(); });
-
-  let sortKey = "title", sortDir = 1;
-  function renderTable() {
-    const rows = units.filter(matches).sort((a, b) => {
-      const val = (u) => sortKey === "cluster" ? clusterName(u.cluster) : sortKey === "downloads" ? u.downloads ?? -1 : u[sortKey] || "";
-      const va = val(a), vb = val(b);
-      return va < vb ? -sortDir : va > vb ? sortDir : 0; });
-    $("rows").innerHTML = rows.map(u => `<tr data-key="${u.key}"><td>${esc(u.title)}</td><td>${esc(u.category || "")}</td><td>${esc(clusterName(u.cluster))}</td><td>${esc(u.programme || "")}</td><td class="num">${num(u.downloads)}</td><td class="num">${u.refreshed ?? "unknown"}</td><td class="num">${listed(u)}</td></tr>`).join("");
-  }
-  $("rows").addEventListener("click", (ev) => { const tr = ev.target.closest("tr"); if (tr) select(byKey.get(tr.dataset.key)); });
-  document.querySelectorAll("th[data-k]").forEach(th => th.addEventListener("click", () => {
-    sortDir = sortKey === th.dataset.k ? -sortDir : ["downloads", "refreshed", "first_listed"].includes(th.dataset.k) ? -1 : 1; sortKey = th.dataset.k; renderTable(); }));
-  function refresh() {
-    const hits = query ? units.filter(matches) : [];
-    found = hits.length <= MAX_SUGGESTIONS ? hits : [];
-    renderTable(); draw();
-  }
-
-  // Typing lists and rings matches; only picking one opens its panel.
-  const q = $("q"), rank = (u) => { const t = u.title.toLowerCase(); return t === query ? 0 : t.startsWith(query) ? 1 : 2; };
-  function suggest() {
-    const hits = query ? units.filter(matches).sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title)) : [];
-    suggested = hits.slice(0, MAX_SUGGESTIONS);
-    $("opts").innerHTML = suggested.map((u, i) => `<li role="option" id="opt${i}" aria-selected="false">${esc(u.title)}</li>`).join("");
-    $("more").hidden = Boolean(query) && hits.length > 0 && hits.length <= suggested.length;
-    const hidden = hits.length ? 0 : units.filter(titled).length;
-    $("more").textContent = hits.length ? `${hits.length - suggested.length} more in the table below`
-      : hidden ? `${hidden} matching, hidden by the current filters` : "No matching titles";
-    $("sug").hidden = !query; q.setAttribute("aria-expanded", String(suggested.length > 0));
-    highlight(-1);
-  }
-  function highlight(i) {
-    active = i; hover = suggested[i] ?? null;
-    [...$("opts").children].forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
-    if (hover) { q.setAttribute("aria-activedescendant", "opt" + i); $("opt" + i).scrollIntoView({ block: "nearest" }); }
-    else q.removeAttribute("aria-activedescendant");
-    draw();
-  }
-  function closeList() { suggested = []; $("sug").hidden = true; q.setAttribute("aria-expanded", "false"); highlight(-1); }
-  function pick(u) {
-    closeList(); select(u);
-    // Phones: drop the keyboard and show the ringed dot, with the panel right under the map.
-    if (matchMedia("(max-width: 860px)").matches) { q.blur(); canvas.scrollIntoView({ block: "start" }); }
-  }
-  q.addEventListener("input", () => { query = q.value.trim().toLowerCase(); refresh(); suggest(); });
-  q.addEventListener("focus", suggest);
-  q.addEventListener("click", () => { if ($("sug").hidden) suggest(); });   // already focused after a pick
-  q.addEventListener("blur", closeList);
-  q.addEventListener("keydown", (ev) => {
-    if (ev.isComposing) return;
-    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault();
-      if ($("sug").hidden) suggest();
-      const n = suggested.length, step = ev.key === "ArrowDown" ? 1 : -1;
-      if (n) highlight(active < 0 ? (step > 0 ? 0 : n - 1) : (active + step + n) % n); }
-    else if (ev.key === "Enter" && suggested.length) pick(suggested[Math.max(active, 0)]);
-    else if (ev.key === "Escape" && !$("sug").hidden) { ev.preventDefault(); closeList(); }
-  });
-  const optionAt = (ev) => { const li = ev.target.closest("li"); return li ? [...$("opts").children].indexOf(li) : -1; };
-  $("sug").addEventListener("mousedown", (ev) => ev.preventDefault());   // keep focus, or blur closes the list before the click
-  $("opts").addEventListener("mousemove", (ev) => { const i = optionAt(ev); if (i >= 0 && i !== active) highlight(i); });
-  $("opts").addEventListener("click", (ev) => { const i = optionAt(ev); if (i >= 0) pick(suggested[i]); });
-  new ResizeObserver(draw).observe(canvas);
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
-  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  renderLegend(); refresh();
-  window.__ready = units.length;
-})();
-</script>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Edmonton open data, mapped</title>
+    <meta
+      name="description"
+      content="An unofficial map of Edmonton's open data catalogue. Each dot is a dataset. Search, filter, and open one to see the most similar datasets."
+    />
+    <link rel="stylesheet" href="css/fonts.css" />
+    <link rel="stylesheet" href="css/map.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Edmonton open data, mapped</h1>
+      <input
+        type="search"
+        id="q"
+        placeholder="Search datasets"
+        aria-label="Search dataset titles, tags and column names"
+      />
+      <div class="chips" id="words" role="group" aria-label="Search for this word">
+        <button data-q="building permit" aria-pressed="false">Building permits</button
+        ><button data-q="transit" aria-pressed="false">Transit</button
+        ><button data-q="tree" aria-pressed="false">Trees</button
+        ><button data-q="property" aria-pressed="false">Property</button
+        ><button data-q="council" aria-pressed="false">Council</button>
+      </div>
+      <a class="how" href="how.html">How this works</a>
+    </header>
+    <main class="cols" id="cols">
+      <section class="left" id="left">
+        <p class="block" id="notice" role="status" hidden></p>
+        <noscript><p class="block">The map needs JavaScript.</p></noscript>
+        <div class="panel" id="panel" hidden></div>
+        <div id="list">
+          <div id="mine" class="feat" hidden></div>
+          <p class="intro" id="intro">
+            Each dot is a dataset. Dots that sit close together tend to be about similar things, but
+            <a href="how.html#exceptions">flat maps like this have exceptions</a>.
+          </p>
+          <section class="feat" id="ticks">
+            <div class="top2">
+              <h2>Show only</h2>
+              <button class="plain" id="reset" hidden>Reset</button>
+            </div>
+            <div class="menus">
+              <label for="f-refreshed">Refreshed</label
+              ><select id="f-refreshed"></select
+              ><label for="f-downloads">Downloads</label
+              ><select id="f-downloads"></select>
+            </div>
+            <p class="hint" id="usedwhy"></p>
+            <label class="by"
+              >Colour by
+              <select id="mode">
+                <option value="kind">Type</option>
+                <option value="downloads">Downloads</option>
+                <option value="refreshed">Last refreshed</option>
+              </select></label
+            >
+          </section>
+          <section class="block" id="browse">
+            <h2>Browse the datasets</h2>
+            <div class="swap" id="swap" role="group" aria-label="What to list">
+              <button data-view="cat" aria-pressed="true">What the City files it under</button
+              ><button data-view="top" aria-pressed="false">Most downloaded</button>
+            </div>
+            <div id="cats">
+              <div class="bars" id="bars"></div>
+              <button class="plain" id="allcats">Show all categories</button>
+            </div>
+            <div id="found">
+              <p class="count" id="count"></p>
+              <p class="since" id="since"></p>
+              <ol class="res" id="res"></ol>
+              <button id="more">Show more</button>
+            </div>
+          </section>
+        </div>
+        <footer class="foot">
+          <p>Catalogue as of <span id="asof">…</span>. Download counts include automated downloads.</p>
+          <p>
+            Contains information licensed under the
+            <a href="https://data.edmonton.ca/stories/s/City-of-Edmonton-Open-Data-Terms-of-Use/msh8-if28/"
+              >Open Government Licence – City of Edmonton</a
+            >.
+          </p>
+          <p>
+            Unofficial. Built from the City of Edmonton's open data catalogue; not affiliated with or endorsed by the
+            City of Edmonton.
+            <a href="https://github.com/PeterFriedrich/edmonton-open-data-landscape" target="_blank" rel="noopener"
+              >Code on GitHub</a
+            >.
+          </p>
+        </footer>
+      </section>
+      <section class="stage">
+        <div class="map">
+          <canvas id="map" role="img" aria-label="Map of datasets; the same datasets are listed on this page"></canvas>
+          <div id="tip" hidden></div>
+          <div class="zoom">
+            <button data-zoom="1.6" aria-label="Zoom in">+</button
+            ><button data-zoom="0.625" aria-label="Zoom out">−</button
+            ><button data-zoom="0" aria-label="Show the whole map">All</button>
+          </div>
+        </div>
+        <div class="tools">
+          <span id="keyname"></span>
+          <ul class="key" id="key"></ul>
+          <p class="names"><i>Slanted names</i> are ours, not the City's</p>
+        </div>
+      </section>
+    </main>
+    <script src="js/core.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

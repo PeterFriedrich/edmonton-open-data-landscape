@@ -1,0 +1,15 @@
+/* Overpass, SIL Open Font License (fonts/OFL.txt). Latin only; other letters fall back to the system font. */
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(../fonts/overpass-latin.woff2) format("woff2");
+}
+@font-face {
+  font-family: Overpass;
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url(../fonts/overpass-latin-italic-600.woff2) format("woff2");
+}

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>How the map works</title>
+    <meta
+      name="description"
+      content="How the map of Edmonton's open data catalogue is made, what closeness means, and what it doesn't."
+    />
+    <link rel="stylesheet" href="css/fonts.css" />
+    <link rel="stylesheet" href="css/how.css" />
+  </head>
+  <body>
+    <header class="band hero">
+      <div class="in">
+        <div>
+          <a class="back" href="index.html">Back to the map</a>
+          <h1>Every dot is a dataset. Neighbours tend to share a subject.</h1>
+          <p>
+            Edmonton publishes hundreds of open datasets. This map puts the ones about similar things near each other,
+            so finding one leads you to the rest. Try an example:
+          </p>
+          <div class="pick" id="pick" role="group" aria-label="Example dataset"></div>
+          <p id="said" aria-live="polite"></p>
+          <ol id="near"></ol>
+        </div>
+        <div>
+          <svg
+            id="map"
+            role="img"
+            aria-label="Map of all datasets with lines from the example to its five most similar datasets"
+          ></svg>
+          <div class="key">
+            <span><i style="background: var(--k0)"></i>Everything else</span
+            ><span><i style="background: var(--k1)"></i>Surveys</span
+            ><span><i style="background: var(--k2)"></i>Census</span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <section class="band">
+      <div class="in two">
+        <div>
+          <h2>What close together means</h2>
+          <p>
+            Two datasets sit close when the City describes them in similar ways: their titles, tags and descriptions.
+          </p>
+          <p>
+            Some dots stand for a whole series, such as the same table published once a year. Opening one takes you to
+            the City's page for it.
+          </p>
+        </div>
+        <div>
+          <h2>What it doesn't mean</h2>
+          <ul>
+            <li>Close datasets can't always be joined. Check their columns first.</li>
+            <li>Far apart says little. Only near neighbours carry meaning.</li>
+            <li>Left, right, up and down mean nothing.</li>
+            <li>The map says nothing about how good a dataset is.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <section class="band dark">
+      <div class="in">
+        <h2>How it's made</h2>
+        <ol class="steps">
+          <li>
+            <b>Copy the catalogue</b>Once a week we save the City's public list of datasets. Only the descriptions, not
+            the data inside.
+          </li>
+          <li>
+            <b>Turn words into numbers</b>A small language model reads each description and gives it a long row of
+            numbers. Similar meanings get similar numbers.
+          </li>
+          <li><b>Find the closest</b>Comparing those numbers gives each dataset its list of most similar ones.</li>
+          <li>
+            <b>Flatten it into a map</b>The numbers are squeezed down to two directions, keeping close datasets close
+            where possible.
+          </li>
+        </ol>
+      </div>
+    </section>
+    <section class="band">
+      <div class="in two">
+        <div>
+          <h2 id="exceptions">Why some lines are long</h2>
+          <p>
+            A dataset can be similar to several groups that have little to do with each other, but its dot can only sit
+            in one place. So a flat map always has exceptions: some similar datasets end up far apart, and about four in
+            ten of a dataset's five nearest dots aren't among its five most similar.
+          </p>
+          <p>
+            Surveys and census tables have the most long lines. Their closest dots are often from the same series, and
+            the list leaves those out to show you something different.
+          </p>
+          <p>When the two disagree, trust the lines and the list. They come from the full comparison.</p>
+          <h2 id="assistant">Using it with an AI assistant</h2>
+          <p>
+            Open a dataset and press Copy links, or save several and copy them together. Paste them into your assistant
+            with your question. Each dataset comes with a data link, because some assistants can read only the title
+            from the City's own page.
+          </p>
+          <p>For example, add this:</p>
+          <blockquote>
+            Open each data link. Tell me what one row is, which columns matter, and whether these datasets can be joined
+            and on which columns. If you couldn't open one, say so.
+          </blockquote>
+        </div>
+        <div>
+          <figure class="why">
+            <svg
+              viewBox="0 0 360 180"
+              role="img"
+              aria-label="A dot sits inside a group of bike counts, with two short lines to its neighbours there and two long lines to a separate group of bike routes and racks."
+            >
+              <circle class="g" cx="86" cy="90" r="58" />
+              <circle class="g" cx="276" cy="90" r="58" />
+              <path d="M92 112 58 78M92 112 100 62M92 112 258 72M92 112 290 108" />
+              <circle class="d" cx="58" cy="78" r="7" />
+              <circle class="d" cx="100" cy="62" r="7" />
+              <circle class="d" cx="258" cy="72" r="7" />
+              <circle class="d" cx="290" cy="108" r="7" />
+              <circle class="me" cx="92" cy="112" r="10" />
+              <text x="86" y="20">Bike counts</text>
+              <text x="276" y="20">Bike routes and racks</text>
+              <text class="n" x="86" y="170">Bike Counter Locations</text>
+            </svg>
+            <figcaption>
+              Bike Counter Locations is similar to both groups, but its dot sits with the counts. So its lines to Bike
+              Routes and Bike Racks are long. Simplified, not to scale.
+            </figcaption>
+          </figure>
+          <h2>Where it can go wrong</h2>
+          <p>
+            The map only knows what the City wrote. A dataset with a thin or copied description can land in an odd
+            place, and surveys that share the same standard wording crowd together whatever they asked about.
+          </p>
+          <h2>What it leaves out</h2>
+          <p>
+            Links to outside pages and files that the City lists beside its datasets have no dot, and neither do its
+            maps, charts and filtered views.
+          </p>
+          <p>
+            The search looks at titles, tags and column names, but not at survey questions: most surveys ask the same
+            background ones, so a word like “age” would find nearly all of them.
+          </p>
+        </div>
+      </div>
+    </section>
+    <footer class="band dark foot">
+      <div class="in">
+        <p>
+          Made by Peter Friedrich.
+          <a href="https://github.com/PeterFriedrich/edmonton-open-data-landscape" target="_blank" rel="noopener"
+            >Code and method notes on GitHub</a
+          >.
+        </p>
+        <p>
+          Contains information licensed under the
+          <a
+            href="https://data.edmonton.ca/stories/s/City-of-Edmonton-Open-Data-Terms-of-Use/msh8-if28/"
+            target="_blank"
+            rel="noopener"
+            >Open Government Licence – City of Edmonton</a
+          >.
+        </p>
+        <p>
+          Unofficial. Built from the City of Edmonton's open data catalogue; not affiliated with or endorsed by the City
+          of Edmonton.
+        </p>
+      </div>
+    </footer>
+    <script src="js/how.js"></script>
+  </body>
+</html>

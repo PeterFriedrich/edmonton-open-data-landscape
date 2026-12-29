@@ -1,6 +1,6 @@
 """M4: build the landscape site's data files from one snapshot's derived outputs.
 
-Reads only derived files (unit ids, titles, categories, coordinates, clusters,
+Reads only derived files (unit ids, titles, categories, coordinates,
 programmes, the embedding similarity matrix) and the public reduced snapshots
 (download counts, refresh dates), never the raw catalogue, so no description text
 can reach the output. Every record written goes through an
@@ -17,15 +17,12 @@ small files still load on demand (2026-10-15 decision: no generated per-dataset
 pages).
 
 Writes `<out>/`:
-- `index.html`        copied from `site/index.html`
-- `map.json`          one row per unit: key, id, title, x, y, cluster, category, programme,
-                      downloads, refreshed, first_listed (see `activity`), ids, tags (see `facts`)
+- the pages, styles, scripts and font, copied from `site/`
+- `map.json`          one row per unit: key, id, title, x, y, category, programme, downloads, refreshed,
+                      first_listed (see `activity`), ids, tags (see `facts`)
 - `names.json`        the names drawn on the map: City categories and our topics (`data/topics.csv`)
 - `columns.json`      unit key -> column names, for the search box; surveys are left out
 - `removed.json`      id -> title, last snapshot and current type, for former datasets (see `removed`)
-- `clusters.json`     cluster id -> name words, size (labels are unreviewed)
-- `regions.json`      region id -> owner's name (or null), label point, size; only
-                      named regions are drawn (`data/regions/labels.csv`)
 - `panels/<h>.json`   unit key -> neighbours, siblings, columns and counterparts
 - `summary.json`      counts, every unit dropped for a missing input, topics not drawn
 
@@ -48,15 +45,13 @@ ROOT = Path(__file__).resolve().parents[1]
 log = logging.getLogger("site_build")
 
 PORTAL = "https://data.edmonton.ca/d/{}"
-MAP_KEYS = ("key", "id", "title", "x", "y", "cluster", "region", "category", "programme", "n_members",
+MAP_KEYS = ("key", "id", "title", "x", "y", "category", "programme", "n_members",
             "downloads", "refreshed", "first_listed", "ids", "tags")
 NAME_KEYS = ("name", "kind", "x", "y", "n")
 REMOVED_KEYS = ("title", "last_seen", "now")
-REGION_KEYS = ("name", "x", "y", "size")
 PANEL_KEYS = ("neighbours", "siblings", "n_siblings", "columns", "counterparts")
 COUNTERPART_KEYS = ("key", "source", "look_for")
 NEIGHBOUR_KEYS = ("key", "score")
-CLUSTER_SIGNAL = "combined"  # mean of text and schema; the map itself is drawn from embeddings (TODO T-42)
 DOWNLOAD_WEEKS = 12
 # The only programme names the site shows. The `label` in families.csv is the shared evidence
 # itself: for a `purpose:` family it is the City's Purpose text, which stays private.
@@ -238,15 +233,13 @@ def map_names(map_rows, topics):
     return [n for kind in (city, ours) for n in sorted(kind, key=lambda n: -n["n"])], left
 
 
-def build(units, coords, clusters, programmes, S,
-          k=10, max_siblings=20, regions=None, act=None, info=None, counterparts=None):
+def build(units, coords, programmes, S,
+          k=10, max_siblings=20, act=None, info=None, counterparts=None):
     """units: units.csv rows in matrix order. Returns (map_rows, panels, dropped)."""
     idx = {u["unit"]: i for i, u in enumerate(units)}
     dropped = {
         "no_coords": sorted(u["unit"] for u in units if u["unit"] not in coords),
         "coords_not_in_units": sorted(set(coords) - set(idx)),
-        "no_cluster": sorted(u["unit"] for u in units if u["unit"] not in clusters),
-        "no_region": sorted(u["unit"] for u in units if regions is not None and u["unit"] not in regions),
     }
     keep = [u for u in units if u["unit"] in coords]
     kept_idx = np.array([idx[u["unit"]] for u in keep], dtype=int)
@@ -265,8 +258,6 @@ def build(units, coords, clusters, programmes, S,
             "title": u["name"],
             "x": round(x, 4),
             "y": round(y, 4),
-            "cluster": clusters.get(u["unit"]),
-            "region": (regions or {}).get(u["unit"]),
             "category": u["category"] or None,
             "programme": PROGRAMME_NAMES.get(prog, UNNAMED_PROGRAMME) if prog else None,
             "n_members": int(u["n_members"]),
@@ -313,16 +304,24 @@ def is_survey(row):
         row["category"] != "Vehicle Speed" and re.search(r"\bsurvey|insight community", row["title"].lower()) is not None)
 
 
-def region_rows(map_rows, names):
-    """Label point per region: the member nearest the members' median, so the name
-    sits on the region even when it is not convex."""
-    out = {}
-    for r in sorted({m["region"] for m in map_rows if m["region"]}):
-        pts = np.array([(m["x"], m["y"]) for m in map_rows if m["region"] == r])
-        c = pts[np.argmin(((pts - np.median(pts, 0)) ** 2).sum(1))]
-        out[r] = only({"name": names.get(r) or None, "x": float(c[0]), "y": float(c[1]), "size": len(pts)},
-                      REGION_KEYS)
-    return out
+def without_dot(map_rows, snap):
+    """Datasets in the snapshot that no dot stands for: a link to one would open nothing."""
+    linked = {i for m in map_rows for i in [m["id"], *m.get("ids", [])]}
+    return sorted(i for i, a in snap.items() if a["type"] == "dataset" and i not in linked)
+
+
+def far_share(map_rows, units, S, n=5):
+    """Share of a dataset's `n` nearest dots that aren't among its `n` most similar datasets.
+    `site/how.html` says "about four in ten"."""
+    idx = {unit_key(u["unit"]): i for i, u in enumerate(units)}
+    at = [idx[m["key"]] for m in map_rows]
+    xy = np.array([(m["x"], m["y"]) for m in map_rows], dtype=float)
+    dist = np.hypot(*(xy[:, None] - xy[None]).transpose(2, 0, 1))
+    sim = np.array(S[np.ix_(at, at)], dtype=float)
+    np.fill_diagonal(dist, np.inf)
+    np.fill_diagonal(sim, -np.inf)
+    near, alike = np.argsort(dist, axis=1)[:, :n], np.argsort(-sim, axis=1)[:, :n]
+    return float(np.mean([1 - len(set(a) & set(b)) / n for a, b in zip(near, alike)]))
 
 
 def shard(panels):
@@ -350,49 +349,39 @@ def main(argv=None):
         raise RuntimeError(f"embed_sim.npy {S.shape} vs {len(units)} units")
     coords = {r["unit"]: (float(r["x"]), float(r["y"]))
               for r in read_csv(ROOT / f"data/layout/{d}/coords.csv")}
-    col = f"cluster_{CLUSTER_SIGNAL}"
-    clusters = {r["unit"]: int(r[col]) for r in read_csv(ROOT / f"data/processed/clustering/{d}/assignments.csv")
-                if r[col] not in ("", None)}
-    cluster_rows = [r for r in read_csv(ROOT / f"data/processed/clustering/{d}/clusters.csv")
-                    if r["signal"] == CLUSTER_SIGNAL]
     prog_dir = ROOT / f"data/processed/programmes/{d}"
     programmes = {r["unit"]: r["programme_key"] for r in read_csv(prog_dir / "assignments.csv")
                   if r["programme_key"]}
 
-    reg_file = ROOT / f"data/regions/{d}/regions.csv"
-    regions = {r["unit"]: r["region"] for r in read_csv(reg_file)} if reg_file.exists() else None
-    if regions is None:
-        log.warning("no %s: the map is built without regions", reg_file)
-    labels_file = ROOT / "data/regions/labels.csv"
-    names = {r["region"]: r["name"].strip() for r in read_csv(labels_file)} if labels_file.exists() else {}
-
     snaps = read_snapshots(ROOT / "data/snapshots", d)
     act, start, problems = activity(units, snaps, d)
     pairs, problems["counterpart_unknown"] = counterpart_lists(units, read_csv(ROOT / "data/families/counterparts.csv"))
-    map_rows, panels, dropped = build(units, coords, clusters, programmes, S,
-                                      k=args.k, max_siblings=args.max_siblings, regions=regions, act=act,
+    map_rows, panels, dropped = build(units, coords, programmes, S,
+                                      k=args.k, max_siblings=args.max_siblings, act=act,
                                       info=facts(units, snaps[d]), counterparts=pairs)
-    dropped.update(problems)
+    dropped.update(problems, dataset_without_dot=without_dot(map_rows, snaps[d]))
     drawn, not_drawn = map_names(map_rows, read_csv(ROOT / "data/topics.csv"))
 
     out = Path(args.out)
     if out.exists():
         shutil.rmtree(out)
-    (out / "panels").mkdir(parents=True)
-    shutil.copy(ROOT / "site/index.html", out / "index.html")
+    shutil.copytree(ROOT / "site", out)
+    (out / "panels").mkdir()
+    examples = re.findall(r'key: "([0-9a-f]{12})"', (out / "js/how.js").read_text(encoding="utf-8"))
+    if not examples or not set(examples) <= set(panels):
+        raise RuntimeError(f"an example dataset in site/js/how.js is not on the map: {examples}")
     (out / "map.json").write_text(json.dumps({"date": d, "downloads_from": start, "history_from": min(snaps), "units": map_rows}, separators=(",", ":")))
-    (out / "clusters.json").write_text(json.dumps(
-        {r["cluster"]: {"words": r["name_words"].split(";"), "size": int(r["size"])} for r in cluster_rows},
-        separators=(",", ":")))
-    (out / "regions.json").write_text(json.dumps(region_rows(map_rows, names), separators=(",", ":")))
     for name, data in (("names", drawn), ("columns", search_columns(map_rows, panels)), ("removed", removed(snaps, d))):
         (out / f"{name}.json").write_text(json.dumps(data, separators=(",", ":")))
     for h, part in shard(panels).items():
         (out / "panels" / f"{h}.json").write_text(json.dumps(part, separators=(",", ":")))
 
+    far = far_share(map_rows, units, S)
+    if not .35 <= far <= .45:
+        log.warning('%.0f%% of the nearest dots are not among the most similar: "about four in ten" in site/how.html is wrong', 100 * far)
     summary = {"date": d, "n_units": len(units), "n_mapped": len(map_rows),
                "dropped": {k: {"n": len(v), "units": v} for k, v in dropped.items()},
-               "k": args.k, "max_siblings": args.max_siblings, "cluster_signal": CLUSTER_SIGNAL, "topics_not_drawn": not_drawn}
+               "k": args.k, "max_siblings": args.max_siblings, "near_dots_not_most_similar": round(far, 3), "topics_not_drawn": not_drawn}
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     for k_, v in dropped.items():
         if v:
