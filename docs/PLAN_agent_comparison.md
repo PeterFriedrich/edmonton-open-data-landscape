@@ -1,6 +1,6 @@
 # Plan: finding datasets with and without our search (T-37)
 
-**Status 2026-12-28: questions and answers locked (owner approved), nothing run.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
+**Status 2026-12-29: questions and answers locked, pilot run (18 of 18 finished); main runs wait for the owner's choice of models.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
 plan. `open-data-scape-labels` does all of it with the owner: questions, answers, runs, judging and score (owner, 2026-12-28; the first version had
 `open-data-scape-main` run it).
 
