@@ -326,6 +326,12 @@ read live yet.
 - `_map_candidate.csv`: `unit, x, y` for the embeddings map being tested (2026-12-18 snapshot). Not a weekly layout, so it stays out of `data/layout/`.
 - Rule and method: `docs/DECISIONS.md` 2026-12-25, `docs/FINDINGS_map_method_2026-12-25.md`.
 
+### data/topics.csv (our topic names on the map)
+- Columns `scope,name,pattern`: `scope` is `Surveys`, `Census`, or blank for everything else; `pattern` is a
+  regular expression matched against the lower-cased title. 47 rows on 2026-12-29, copied from the site preview.
+- Our wording, not the City's (T-46). Which names are drawn is worked out per map by `map_names` in
+  `src/site_build.py`; `summary.json` in the built site lists the ones that aren't, with why.
+
 ### data/families/counterparts.csv (owner-approved list)
 - Pairs of units on the same subject from different sources (`docs/DECISIONS.md`, 2026-12-24).
   Columns `unit_a,source_a,unit_b,source_b,look_for`: units are unit keys, not dataset ids;
