@@ -1,0 +1,226 @@
+// Opens a built site in headless Chromium and checks what the Python tests can't: that it draws, searches and follows links.
+// Run here, not in CI (Playwright isn't a dependency of this repo; PLAYWRIGHT names a folder that has it).
+//   .venv/bin/python -m src.site_build DATE && node tools/check_site.mjs [output/site] [screenshot folder]
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const root = path.resolve(process.argv[2] ?? "output/site"),
+  shots = process.argv[3];
+const { chromium } = createRequire(import.meta.url)(
+  process.env.PLAYWRIGHT ?? "/home/opc/edmonton-civic-map/node_modules/playwright",
+);
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2" };
+const server = createServer(async (q, r) => {
+  const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)).replace(/\/$/, "/index.html"));
+  try {
+    const body = await readFile(file);
+    r.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "text/plain" }).end(body);
+  } catch {
+    r.writeHead(404).end();
+  }
+}).listen(0, "127.0.0.1");
+await new Promise((done) => server.once("listening", done));
+const home = `http://127.0.0.1:${server.address().port}/`;
+const data = async (f) => JSON.parse(await readFile(path.join(root, f), "utf-8"));
+const { units, date } = await data("map.json"),
+  removed = Object.entries(await data("removed.json")),
+  columns = await data("columns.json");
+
+let failed = 0;
+const check = (what, ok, saw = "") => {
+  if (!ok) failed++;
+  console.log(`${ok ? "ok  " : "FAIL"} ${what}${ok ? "" : ` | saw: ${JSON.stringify(saw)}`}`);
+};
+const browser = await chromium.launch();
+const run = async ([name, width, height, colorScheme]) => {
+  const phone = width < 800,
+    context = await browser.newContext({ viewport: { width, height }, colorScheme, hasTouch: phone }),
+    page = await context.newPage(),
+    errors = [],
+    outside = [];
+  let slow = false; // hold the column names back, to test what happens while they load
+  await page.route("**/columns.json", async (r) => { if (slow) await new Promise((done) => setTimeout(done, 1000)); await r.continue(); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && !m.text().includes("favicon") && !m.location().url.includes("favicon") && errors.push(m.text()));
+  page.on("request", (q) => q.url().startsWith(home) || outside.push(q.url()));
+  const open = async (url) => {
+    await page.goto("about:blank");
+    await page.goto(home + url);
+    if (!url.startsWith("how")) await page.waitForFunction(() => document.querySelector("#asof").textContent !== "…");
+  };
+  const soon = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 4000 }).then(() => true, () => false);
+  const text = (s) => page.locator(s).first().innerText();
+  const title = () => page.locator("#panel .title").innerText({ timeout: 5000 });
+  const shot = async (s) => shots && (await mkdir(shots, { recursive: true }), await page.screenshot({ path: path.join(shots, `${name.replace(" ", "-")}-${s}.png`) }));
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+  await open("");
+  await page.waitForTimeout(300);
+  await shot("map");
+  // The dots' own colours are on the canvas (S51: the whole map turned white).
+  const drawn = await page.evaluate(() => {
+    const c = document.querySelector("#map"), px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, seen = {};
+    for (let i = 0; i < px.length; i += 4) { const k = px.slice(i, i + 3).join(); seen[k] = (seen[k] ?? 0) + 1; }
+    return ["--k0", "--k1", "--k2"].map((v) => seen[[1, 3, 5].map((i) => parseInt(css(v).slice(i, i + 2), 16)).join()] ?? 0);
+  });
+  check(`${name}: all three dot colours are on the map`, drawn.every((n) => n > 500), drawn);
+  check(`${name}: the footer gives the catalogue date`, (await text(".foot")).includes(`as of ${date}`));
+  check(`${name}: no sideways scroll`, (await sideways()) <= 0, await sideways());
+
+  await page.selectOption("#mode", "downloads");
+  const unknown = units.some((u) => u.downloads == null);
+  check(`${name}: "too new or unknown" is hollow in the key`, (await page.locator("#key .hollow").count()) === (unknown ? 1 : 0) || !unknown);
+  await shot("downloads");
+
+  // A word that is only a column name: found once the column names load, and the row says which.
+  slow = true;
+  await open("");
+  await page.fill("#q", "ward");
+  const before = parseInt((await text("#count")).replace(",", ""));
+  await page.waitForFunction((n) => parseInt(document.querySelector("#count").textContent) > n, before, { timeout: 5000 });
+  slow = false;
+  const rows = async () => (await page.locator("#more").isVisible()) && (await page.click("#more"), true);
+  while (await rows());
+  const why = await page.locator("#res li").evaluateAll((l) => l.map((x) => (/^(Tag|Column): /m.exec(x.innerText) ?? ["Title"])[0].trim()));
+  const order = ["Title", "Tag:", "Column:"];
+  check(`${name}: title matches first, then tags, then columns`, why.includes("Column:") && why.every((w, i) => !i || order.indexOf(w) >= order.indexOf(why[i - 1])), why);
+  await page.evaluate(() => (document.querySelector("#left").scrollTop = 0, scrollTo(0, 0)));
+  await shot("search");
+
+  // A dataset opened while the column names load stays open, and the search catches up when it closes.
+  slow = true;
+  await open("");
+  await page.fill("#q", "ward");
+  await page.locator("#res [data-key]").first().click();
+  await page.waitForTimeout(1500);
+  slow = false;
+  check(`${name}: late column names don't close an open dataset`, await page.locator("#panel .title").isVisible());
+  await page.locator(phone ? ".shut" : "#back").click();
+  await page.waitForTimeout(200);
+  check(`${name}: and the search then includes them`, parseInt(await text("#count")) > before, await text("#count"));
+
+  // Links.
+  const series = units.find((u) => u.ids);
+  await open("#" + series.ids[0]);
+  check(`${name}: a series member's link opens its dot`, (await title()) === series.title);
+  check(`${name}: and the address keeps the member's id`, page.url().endsWith("#" + series.ids[0]), page.url());
+  if (!phone) {
+    const next = page.locator("#panel .rel [data-key]").first(), to = await next.innerText();
+    await next.click();
+    await page.waitForFunction((t) => document.querySelector("#panel .title")?.innerText === t, to);
+    await page.goBack();
+    await page.waitForFunction((t) => document.querySelector("#panel .title")?.innerText === t, series.title);
+    check(`${name}: Back returns to it`, true);
+  }
+  await open("#" + series.ids[0]);
+  await title();
+  check(`${name}: the City button leads to the dataset in the link`, (await page.locator("#panel .go").getAttribute("href")).endsWith(series.ids[0]));
+  await page.evaluate((id) => (location.hash = id), series.id);
+  check(`${name}: and follows the address to another member`, await soon((id) => document.querySelector("#panel .go").href.endsWith(id), series.id));
+  for (const [id, r] of removed) {
+    await open("#" + id);
+    await page.locator("#notice").waitFor({ timeout: 5000 });
+    const said = await text("#notice");
+    check(`${name}: ${id} says ${r.now ? "it is a " + r.now : "when it was last seen"}`, said.includes(r.now ?? r.last_seen) && said.includes(r.title), said);
+    await shot(`gone-${id}`);
+  }
+  await open("#zzzz-9999");
+  await page.locator("#notice").waitFor({ timeout: 5000 });
+  check(`${name}: an unknown id says so`, (await text("#notice")).includes("zzzz-9999"));
+
+  // The saved list, with a dataset removed from its own details while only the list is shown; and one that left the map.
+  const close = () => page.locator(phone ? ".shut" : "#back").click();
+  const lit = () => page.locator("#res li").count();
+  await page.evaluate((k) => localStorage.setItem("landscape-saved", JSON.stringify([k, "gone00000000"])), units[0].key);
+  await open("");
+  await page.click("#open");
+  check(`${name}: a saved dataset that left the map is mentioned`, (await text("#mine")).includes("no longer on the map"));
+  await page.click("[data-act=only]");
+  await page.locator("#mine .mine [data-key]").first().click();
+  await title();
+  await page.locator("#panel .save").first().click();
+  await close();
+  await page.waitForTimeout(150);
+  check(`${name}: removing the last saved dataset brings everything back`, (await page.locator("body.only").count()) === 0 && (await lit()) > 1, await lit());
+  const other = await context.newPage();
+  await other.goto(home);
+  await other.evaluate((k) => localStorage.setItem("landscape-saved", JSON.stringify([k])), units[1].key);
+  check(`${name}: a list changed in another tab is picked up`, await soon(() => document.querySelector("#open")?.innerText.includes("1 dataset")));
+  await other.close();
+  await page.evaluate(() => localStorage.clear());
+
+  // Failed loads say so, and the message stays.
+  await page.route("**/panels/*.json", (r) => r.abort());
+  await page.route("**/removed.json", (r) => r.abort());
+  const quiet = errors.length;
+  await open("");
+  await page.evaluate((id) => (location.hash = id), units[0].id);
+  await page.waitForTimeout(400);
+  check(`${name}: details that don't load say so`, (await page.locator("#notice").isVisible()) && (await text("#notice")).includes("didn't load"));
+  await open("#zzzz-9999");
+  await page.locator("#notice").waitFor({ timeout: 5000 });
+  check(`${name}: a missing list of former datasets isn't taken as "no such dataset"`, (await text("#notice")).includes("didn't load"), await text("#notice"));
+  await page.unroute("**/panels/*.json");
+  await page.unroute("**/removed.json");
+  errors.length = quiet;
+
+  // The colour menu can change before the data arrives.
+  await page.route("**/map.json", async (r) => (await new Promise((done) => setTimeout(done, 500)), r.continue()));
+  await page.goto("about:blank");
+  await page.goto(home, { waitUntil: "domcontentloaded" });
+  await page.selectOption("#mode", "downloads");
+  await page.waitForFunction(() => document.querySelector("#asof").textContent !== "…");
+  await page.unroute("**/map.json");
+  check(`${name}: colours chosen before the data loads are used`, (await text("#key")).includes("250 or more"), await text("#key"));
+
+  // One download of the column names however fast someone types.
+  let asks = 0;
+  page.on("request", (q) => q.url().endsWith("columns.json") && asks++);
+  slow = true;
+  await open("");
+  await page.locator("#q").pressSequentially("transit", { delay: 20 });
+  await page.waitForTimeout(1300);
+  slow = false;
+  check(`${name}: the column names are downloaded once`, asks === 1, asks);
+  if (!phone) {
+    const row = page.locator("#res [data-key]").nth(2), key = await row.getAttribute("data-key");
+    await row.focus();
+    await page.keyboard.press("Enter");
+    await title();
+    check(`${name}: keyboard focus moves to Back`, await page.evaluate(() => document.activeElement.id === "back"));
+    await page.keyboard.press("Enter");
+    check(`${name}: and returns to the row`, (await page.evaluate(() => document.activeElement.dataset.key)) === key);
+  }
+
+  // Details: columns, tags and the counterpart line.
+  const panels = Object.assign({}, ...(await Promise.all([..."0123456789abcdef"].map((h) => data(`panels/${h}.json`).catch(() => ({}))))));
+  const twin = units.find((u) => panels[u.key].counterparts.some((c) => c.look_for)) ?? units.find((u) => panels[u.key].counterparts.length);
+  await open("#" + twin.id);
+  await title();
+  const detail = await page.locator("#panel").innerText();
+  check(`${name}: the counterpart line shows`, detail.includes("Also counted by"), detail);
+  check(`${name}: tags and columns are listed`, (!twin.tags || detail.includes(twin.tags[0])) && /\d columns?/.test(detail), detail);
+  await shot("details");
+  check(`${name}: no sideways scroll with details open`, (await sideways()) <= 0, await sideways());
+
+  await open("how.html#exceptions");
+  await page.waitForFunction(() => document.querySelectorAll("#near li").length === 5);
+  for (const b of await page.locator("#pick button").all()) {
+    await b.click();
+    check(`${name}: explainer example "${await b.innerText()}" draws`, (await page.locator("#near li").count()) === 5 && (await page.locator("svg#map line").count()) === 5);
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+  await shot("how");
+  check(`${name}: no sideways scroll on the explainer`, (await sideways()) <= 0, await sideways());
+  check(`${name}: Overpass loaded from the site`, await page.evaluate(() => [...document.fonts].some((f) => f.status === "loaded")));
+  check(`${name}: no script errors`, !errors.length, errors);
+  check(`${name}: nothing requested from another site`, !outside.length, outside);
+  await context.close();
+};
+await Promise.all([["1280 light", 1280, 800, "light"], ["1280 dark", 1280, 800, "dark"], ["390 light", 390, 844, "light"]].map(run));
+await browser.close();
+server.close();
+console.log(failed ? `${failed} failed` : `all passed (${Object.keys(columns).length} datasets with column names)`);
+process.exit(failed ? 1 : 0);

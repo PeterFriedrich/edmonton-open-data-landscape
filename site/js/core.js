@@ -1,0 +1,648 @@
+// Loads the data, draws the map, searches, and builds the dataset panel. js/app.js wires it to the page.
+const $ = (id) => document.getElementById(id);
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const num = (n) => (n == null ? "unknown" : n.toLocaleString("en-CA"));
+// Canvas can't read light-dark(), so the colour is read from the page's own settings and the light or dark half is picked here.
+// Not through a hidden helper element: in the owner's browser that gave the text colour every time, and the whole map turned white (2026-12-28).
+const css = (v) => {
+  if (v === "--font") return getComputedStyle(document.body).fontFamily;
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  let c = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  while (c.startsWith("light-dark(")) {
+    const s = c.slice(11, -1);
+    let deep = 0,
+      i = 0;
+    for (; i < s.length; i++) {
+      if (s[i] === "(") deep++;
+      else if (s[i] === ")") deep--;
+      else if (s[i] === "," && !deep) break;
+    }
+    c = (dark ? s.slice(i + 1) : s.slice(0, i)).trim();
+  }
+  return c;
+};
+const kind = (u) => (u.category === "Surveys" ? 1 : u.category === "Census" ? 2 : 0);
+const KINDS = ["Everything else", "Surveys", "Census"];
+
+const getJSON = async (path) => {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+};
+
+// How a dataset answers a search: 0 by its title, 1 with a tag, 2 with a column name, or null.
+// Words missing from the title must all be in one tag or one column, which `why` names.
+// A word counts from its start, so "tree" finds "Trees" but "ree" doesn't.
+const plain = (s) => s.toLowerCase().replaceAll("’", "'");
+const hasWord = (text, x) => {
+  const t = plain(text);
+  for (let i = t.indexOf(x); i >= 0; i = t.indexOf(x, i + 1)) if (!i || !/[\p{L}\p{N}]/u.test(t[i - 1])) return true;
+  return false;
+};
+function match(u, q, columns) {
+  const missing = plain(q)
+    .split(/\s+/)
+    .filter((x) => x && !hasWord(u.title, x));
+  if (!missing.length) return { rank: 0, why: "" };
+  const all = (text) => missing.every((x) => hasWord(text, x));
+  const tag = u.tags?.find(all);
+  if (tag) return { rank: 1, why: "Tag: " + tag };
+  const column = columns?.[u.key]?.find(all);
+  return column ? { rank: 2, why: "Column: " + column } : null;
+}
+
+const phone = matchMedia("(max-width:800px)");
+// Phone only: a dataset's details slide up over the bottom third and the map stays in view.
+// Swipe up (or tap the handle) for the rest, swipe down to shrink or close.
+function makeSheet(el, onClose) {
+  let grab = null,
+    dragged = false;
+  const full = (on) => {
+    el.classList.toggle("full", on);
+    const b = el.querySelector(".handle");
+    b.setAttribute("aria-expanded", on);
+    b.setAttribute("aria-label", on ? "Show less" : "Show more");
+    if (!on) el.querySelector(".body").scrollTop = 0;
+  };
+  const close = () => {
+    if (!el.classList.contains("sheet")) return;
+    el.classList.remove("sheet", "full", "drag");
+    el.style.height = "";
+    el.innerHTML = "";
+    el.hidden = true;
+    document.body.classList.remove("sheeted");
+  };
+  const open = (html) => {
+    el.innerHTML = `<div class="grip"><button class="handle"></button><button class="shut">Close</button></div><div class="body">${html}</div>`;
+    el.classList.add("sheet");
+    el.hidden = false;
+    document.body.classList.add("sheeted");
+    full(false);
+    el.querySelector(".handle").onclick = () => full(!el.classList.contains("full"));
+    el.querySelector(".shut").onclick = onClose;
+  };
+  el.addEventListener("pointerdown", (e) => {
+    dragged = false;
+    if (!el.classList.contains("sheet") || !e.isPrimary) return;
+    if (el.classList.contains("full") && !e.target.closest(".grip")) return;
+    grab = { y: e.clientY, h: el.offsetHeight };
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!grab || !e.isPrimary) return;
+    const d = grab.y - e.clientY;
+    if (!dragged) {
+      if (Math.abs(d) < 8) return;
+      dragged = true;
+      el.setPointerCapture(e.pointerId);
+      el.classList.add("drag");
+    }
+    el.style.height = Math.max(40, Math.min(innerHeight * 0.9, grab.h + d)) + "px";
+  });
+  const drop = (e) => {
+    if (!grab) return;
+    const d = grab.y - e.clientY,
+      was = el.classList.contains("full");
+    grab = null;
+    if (!dragged) return;
+    setTimeout(() => {
+      dragged = false;
+    }, 60);
+    el.classList.remove("drag");
+    el.style.height = "";
+    if (e.type === "pointercancel") return;
+    if (d > 30) full(true);
+    else if (d < -30) {
+      if (was && -d < innerHeight * 0.6) full(false);
+      else onClose();
+    }
+  };
+  el.addEventListener("pointerup", drop);
+  el.addEventListener("pointercancel", drop);
+  el.addEventListener(
+    "click",
+    (e) => {
+      if (dragged) {
+        e.stopPropagation();
+        e.preventDefault();
+        dragged = false;
+      }
+    },
+    true,
+  );
+  el.addEventListener("focusin", (e) => {
+    if (el.classList.contains("sheet") && e.target.closest(".body") && e.target.matches(":focus-visible")) full(true);
+  });
+  return { open, close };
+}
+
+async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen }) {
+  const [{ units, ...meta }, names] = await Promise.all(["map.json", "names.json"].map(getJSON));
+  const byKey = new Map(units.map((u) => [u.key, u])),
+    shards = new Map();
+  const days = (d) => Math.round((Date.parse(meta.date) - Date.parse(d)) / 864e5);
+  const isNew = (u) => u.first_listed != null && u.first_listed > meta.downloads_from;
+  // In the last two, the sixth value means "not known": a hollow dot, so it can't pass for a dot that is filtered out.
+  const MODES = {
+    kind: { names: KINDS, vars: ["--k0", "--k1", "--k2"], of: kind },
+    downloads: {
+      names: ["under 25", "25–49", "50–99", "100–249", "250 or more", "too new or unknown"],
+      vars: ["--b0", "--b1", "--b2", "--b3", "--b4", "--map"],
+      of: (u) => (u.downloads == null || isNew(u) ? 5 : [25, 50, 100, 250].filter((b) => u.downloads >= b).length),
+    },
+    refreshed: {
+      names: ["over 3 years ago", "1–3 years", "within a year", "within a month", "within a week", "unknown"],
+      vars: ["--b0", "--b1", "--b2", "--b3", "--b4", "--map"],
+      of: (u) => (u.refreshed == null ? 5 : [1095, 365, 31, 7].filter((d) => days(u.refreshed) <= d).length),
+    },
+  };
+  const ext = (k) => [Math.min(...units.map((u) => u[k])), Math.max(...units.map((u) => u[k]))];
+  const [x0, x1] = ext("x"),
+    [y0, y1] = ext("y"),
+    ctx = canvas.getContext("2d");
+  let W = 1,
+    H = 1,
+    z = 1,
+    ox = 0,
+    oy = 0,
+    mode = "kind",
+    test = null,
+    selected = null,
+    rel = [],
+    hover = null,
+    cover = 0; // cover: height of the map hidden behind the phone sheet
+
+  // The layout is about twice as tall as wide. On a wide box it is turned on its side:
+  // turning keeps distances, stretching would not.
+  function base(u) {
+    const wide = innerWidth > 800,
+      a = (u.x - x0) / (x1 - x0),
+      b = (u.y - y0) / (y1 - y0),
+      G = wide ? H - 84 : H, // 84: the key below the map
+      turned = wide || W > G,
+      pad = 22;
+    const long = (turned ? W : G) - 2 * pad,
+      short = (turned ? G : W) - 2 * pad,
+      ratio = (y1 - y0) / (x1 - x0);
+    const l = Math.min(long, short * ratio * 1.25),
+      s = Math.min(short, (l / ratio) * 1.25);
+    return turned ? [(W - l) / 2 + b * l, (G - s) / 2 + a * s] : [(W - s) / 2 + a * s, (G - l) / 2 + (1 - b) * l];
+  }
+  const px = (u) => {
+    const [x, y] = base(u);
+    return [x * z + ox, y * z + oy];
+  };
+  const clamp = () => {
+    ox = Math.min(0, Math.max(W - W * z, ox));
+    oy = Math.min(0, Math.max(H - cover - H * z, oy));
+  };
+  function zoom(f, cx = W / 2, cy = H / 2) {
+    const n = Math.min(12, Math.max(1, z * f));
+    ox = cx - ((cx - ox) * n) / z;
+    oy = cy - ((cy - oy) * n) / z;
+    z = n;
+    clamp();
+    draw();
+  }
+
+  function draw() {
+    const r = canvas.getBoundingClientRect(),
+      d = devicePixelRatio || 1;
+    if (!r.width) return;
+    if (W !== r.width || H !== r.height) {
+      W = r.width;
+      H = r.height;
+      clamp();
+    }
+    canvas.style.touchAction = z > 1 || !phone.matches ? "none" : "pan-y"; // unzoomed on a phone, a swipe scrolls the page
+    canvas.width = W * d;
+    canvas.height = H * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    const M = MODES[mode],
+      fills = M.vars.map(css),
+      dim = css("--dim"),
+      surf = css("--map"),
+      ink = css("--ink"),
+      size = 3.4 + Math.min(4, (z - 1) * 0.8);
+    const dot = (u, rad, fill) => {
+      const [x, y] = px(u);
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, 7);
+      ctx.fillStyle = fill;
+      ctx.fill();
+    };
+    const coloured = (u, rad) => {
+      dot(u, rad, fills[M.of(u)]);
+      if (M.of(u) !== 5) return;
+      ctx.strokeStyle = css("--muted");
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    };
+    const on = (u) => !test || test(u);
+    for (const u of units) if (!on(u)) dot(u, size * 0.7, dim);
+    for (const u of [...units].sort((a, b) => (M.of(a) % 5) - (M.of(b) % 5))) if (on(u)) coloured(u, size);
+    if (selected) {
+      const [sx, sy] = px(selected);
+      for (const k of rel) {
+        const u = byKey.get(k);
+        if (!u) continue;
+        const [x, y] = px(u);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        dot(u, size + 1.5, fills[M.of(u)]);
+        ctx.stroke();
+      }
+      dot(selected, 8, css("--mark"));
+      ctx.strokeStyle = surf;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    over({ ctx, px, size, z });
+    if (hover) {
+      const [x, y] = px(hover);
+      ctx.beginPath();
+      ctx.arc(x, y, size + 3, 0, 7);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    // Category names give way to the chosen dataset and its matches.
+    const taken = selected
+      ? [selected, ...rel.map((k) => byKey.get(k)).filter(Boolean)].map((u) => {
+          const [x, y] = px(u);
+          return [x - 9, y - 9, x + 9, y + 9];
+        })
+      : [];
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    // names.json lists the City's categories first, so a topic never pushes one out; topics wait until the reader zooms in.
+    for (const l of names) {
+      const topic = l.kind === "topic";
+      if (topic && z < 2) continue;
+      const [x, y] = px(l),
+        f = topic ? 14 : l.n > 80 ? 19 : 13;
+      ctx.font = `${topic ? "italic " : ""}600 ${f}px ${css("--font")}`;
+      const w = ctx.measureText(l.name).width / 2 + 6,
+        X = Math.min(W - w, Math.max(w, x)),
+        box = [X - w, y - f * 0.8, X + w, y + f * 0.8];
+      if (
+        y < 8 ||
+        y > H - 8 ||
+        x < 0 ||
+        x > W ||
+        taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])
+      )
+        continue;
+      taken.push(box);
+      ctx.globalAlpha = test ? 0.45 : 1;
+      ctx.strokeStyle = surf;
+      ctx.lineWidth = 5;
+      ctx.strokeText(l.name, X, y);
+      ctx.fillStyle = topic ? css("--topic") : ink;
+      ctx.fillText(l.name, X, y);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  const at = (ev) => {
+    const r = canvas.getBoundingClientRect();
+    return [ev.clientX - r.left, ev.clientY - r.top];
+  };
+  function nearest(mx, my) {
+    let best = null,
+      bd = 20 ** 2;
+    for (const u of units) {
+      if (test && !test(u)) continue;
+      const [x, y] = px(u),
+        d = (x - mx) ** 2 + (y - my) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = u;
+      }
+    }
+    return best;
+  }
+  const down = new Map();
+  let moved = 0,
+    pinch = 0;
+  for (const t of ["touchstart", "touchmove"])
+    canvas.addEventListener(
+      t,
+      (ev) => {
+        if (ev.touches.length > 1 && ev.cancelable) ev.preventDefault();
+      },
+      { passive: false },
+    );
+  canvas.addEventListener("pointerdown", (ev) => {
+    down.set(ev.pointerId, at(ev));
+    if (down.size === 1) moved = 0;
+  });
+  addEventListener("pointerup", (ev) => {
+    down.delete(ev.pointerId);
+    pinch = 0;
+  });
+  addEventListener("pointercancel", (ev) => {
+    down.delete(ev.pointerId);
+    pinch = 0;
+  });
+  canvas.addEventListener("pointermove", (ev) => {
+    const [mx, my] = at(ev),
+      was = down.get(ev.pointerId);
+    if (was) {
+      down.set(ev.pointerId, [mx, my]);
+      if (down.size === 2) {
+        const [a, b] = [...down.values()],
+          d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (pinch) zoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        pinch = d;
+        moved = 99;
+        return;
+      }
+      moved += Math.hypot(mx - was[0], my - was[1]);
+      if (z > 1) {
+        ox += mx - was[0];
+        oy += my - was[1];
+        clamp();
+        draw();
+      }
+      return;
+    }
+    const u = nearest(mx, my);
+    if (u !== hover) {
+      hover = u;
+      draw();
+    }
+    canvas.style.cursor = u ? "pointer" : z > 1 ? "grab" : "default";
+    tip.hidden = !u;
+    if (!u) return;
+    tip.textContent = u.title;
+    tip.style.left = Math.max(4, Math.min(mx + 14, W - 250)) + "px";
+    tip.style.top = Math.min(my + 14, H - 50) + "px";
+  });
+  canvas.addEventListener("pointerleave", () => {
+    hover = null;
+    tip.hidden = true;
+    draw();
+  });
+  canvas.addEventListener("click", (ev) => {
+    if (moved > 6) return;
+    const u = nearest(...at(ev));
+    if (u) select(u);
+  });
+  canvas.addEventListener(
+    "wheel",
+    (ev) => {
+      ev.preventDefault();
+      zoom(Math.exp(-ev.deltaY * 0.0016), ...at(ev));
+    },
+    { passive: false },
+  );
+
+  const sheet = makeSheet($("panel"), () => select(null));
+  // Bring the chosen dot into the part of the map that is not covered.
+  function reveal() {
+    const pad = 24,
+      free = innerHeight - (phone.matches ? $("panel").offsetHeight : 0),
+      r = canvas.getBoundingClientRect(),
+      y = r.top + px(selected)[1];
+    cover = 0;
+    if (phone.matches && (y < pad || y > free - pad)) {
+      scrollBy({ top: r.top, behavior: "instant" });
+      cover = Math.max(0, canvas.getBoundingClientRect().bottom - free);
+    }
+    const [sx, sy] = px(selected),
+      low = H - cover;
+    if (sx < pad || sx > W - pad) ox += W / 2 - sx;
+    if (sy < pad || sy > low - pad) oy += low / 2 - sy;
+    clamp();
+    draw();
+  }
+  phone.addEventListener("change", () => {
+    sheet.close();
+    cover = 0;
+    clamp();
+    if (selected) select(selected);
+    else draw();
+  });
+  $("q").addEventListener("focus", () => {
+    if (phone.matches && selected) select(null);
+  });
+
+  async function select(u) {
+    selected = u;
+    rel = [];
+    if (!u) {
+      sheet.close();
+      cover = 0;
+      clamp();
+    }
+    draw();
+    onOpen(u);
+    if (!u) return;
+    const h = u.key[0];
+    try {
+      if (!shards.has(h)) shards.set(h, await getJSON(`panels/${h}.json`));
+    } catch (e) {
+      console.error(e);
+      if (selected !== u) return;
+      select(null);
+      return onFail();
+    }
+    if (selected !== u) return;
+    const p = shards.get(h)[u.key];
+    rel = p.neighbours.map((n) => n.key);
+    if (phone.matches) {
+      $("list").hidden = false;
+      tip.hidden = true;
+      sheet.open(panel(u, p));
+    } else onSelect(u, p);
+    reveal();
+  }
+  const link = (k) => {
+    const u = byKey.get(k);
+    return `<li><button data-key="${esc(k)}">${esc(u.title)}</button></li>`;
+  };
+  const block = (html) => `<section class="block">${html}</section>`;
+  const list = (rows) => `<ol class="rel">${rows.map((n) => link(n.key)).join("")}</ol>`;
+  const fact = (name, value) => `<dt>${name}</dt><dd>${esc(value)}</dd>`;
+  // Same subject, collected by someone else (data/families/counterparts.csv).
+  const counterpart = (c) =>
+    block(`<h3>Also counted by ${c.source === "City of Edmonton" ? "the " : ""}${esc(c.source)}</h3>
+      ${c.look_for ? `<p class="hint">In that dataset, look for: ${esc(c.look_for)}</p>` : ""}${list([c])}`);
+  const panel = (u, p) =>
+    block(`<h2 class="title">${esc(u.title)}</h2>
+      <p><a class="go" href="https://data.edmonton.ca/d/${encodeURIComponent(asked(u))}" target="_blank" rel="noopener">Open on data.edmonton.ca</a></p>${extra(u)}
+      <dl>${fact("Category", u.category || "none")}${u.n_members > 1 ? fact("Series", `${num(u.n_members)} datasets shown as one${asked(u) === u.id ? "" : ". You followed a link to one of them, and the buttons above lead to it"}`) : ""}
+      ${fact("Last refreshed", u.refreshed ?? "unknown")}
+      ${fact("Downloads", num(u.downloads) + (u.downloads == null ? "" : ` since ${isNew(u) ? u.first_listed : meta.downloads_from}${u.n_members > 1 ? ", for the most downloaded of the series" : ""}`))}
+      ${u.tags ? fact("Tags", u.tags.join(", ")) : ""}</dl>`) +
+    p.counterparts.map(counterpart).join("") +
+    block(`<h3>Most similar datasets</h3>
+      <p class="hint">The lines on the map lead to these. Some are far away: <a href="how.html#exceptions">flat maps like this have exceptions</a>.</p>${list(p.neighbours)}`) +
+    (p.columns.length
+      ? block(`<details><summary>${num(p.columns.length)} ${p.columns.length === 1 ? "column" : "columns"}</summary>
+          <ul class="columns">${p.columns.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></details>`)
+      : "") +
+    (p.n_siblings
+      ? block(
+          `<details><summary>${num(p.n_siblings)} more from the same programme</summary>${p.n_siblings > p.siblings.length ? `<p class="hint">The ${num(p.siblings.length)} most similar are listed.</p>` : ""}${list(p.siblings)}</details>`,
+        )
+      : "");
+  // Column names load when someone first searches. Until then, or if they fail, titles and tags are searched.
+  let columns = null,
+    loading = null;
+  // One download however often this is called; after a failure the next call tries again. Resolves to true once, when they arrive.
+  const loadColumns = () => {
+    if (loading) return loading.then(() => false);
+    loading = getJSON("columns.json").then((c) => {
+      columns = c;
+      return true;
+    });
+    loading.catch(() => (loading = null));
+    return loading;
+  };
+  const legend = () =>
+    MODES[mode].names
+      .map((n, i) => {
+        return units.some((u) => MODES[mode].of(u) === i)
+          ? `<li><i ${i === 5 ? 'class="hollow"' : `style="background:var(${MODES[mode].vars[i]})"`}></i>${esc(n)}</li>`
+          : "";
+      })
+      .join("");
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-key]");
+    if (b) select(byKey.get(b.dataset.key));
+    const s = ev.target.closest("[data-zoom]");
+    if (s) s.dataset.zoom === "0" ? ((z = 1), (ox = oy = 0), draw()) : zoom(+s.dataset.zoom);
+  });
+  const ro = new ResizeObserver(draw);
+  ro.observe(canvas);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  document.fonts?.ready.then(draw);
+  document.fonts?.load("italic 600 14px Overpass").then(draw, () => {});
+  return {
+    meta,
+    units,
+    byKey,
+    days,
+    select,
+    panel,
+    loadColumns,
+    how: (u, q) => match(u, q, columns),
+    draw,
+    legend,
+    filter: (f) => {
+      test = f;
+      draw();
+    },
+    setMode: (m) => {
+      mode = m;
+      draw();
+    },
+  };
+}
+// The dataset to open for a dot: the one in the address when that is a member of the series, else its newest.
+const asked = (u) => {
+  const id = location.hash.slice(1);
+  return u.ids?.includes(id) ? id : u.id;
+};
+const catOf = (u) => u.category || "No category";
+// Category bars that double as filters. Counts follow the current search.
+function bars(hit, chosen, n) {
+  const c = {};
+  hit.forEach((u) => {
+    c[catOf(u)] = (c[catOf(u)] || 0) + 1;
+  });
+  const all = Object.entries(c).sort((a, b) => b[1] - a[1]),
+    top = all.slice(0, n),
+    max = all.length ? all[0][1] : 1;
+  if (chosen && !top.some((t) => t[0] === chosen)) top.push([chosen, c[chosen] || 0]);
+  return top
+    .map(
+      ([name, k]) =>
+        `<button data-c="${esc(name)}" aria-pressed="${name === chosen}"><span>${esc(name)}</span><b><i style="width:${(k / max) * 100}%;background:var(${name === "Surveys" ? "--k1" : name === "Census" ? "--k2" : "--k0"})"></i></b><span>${num(k)}</span></button>`,
+    )
+    .join("");
+}
+// Search, category filter and details.
+async function mapPage({ onRun, onPick, onFail, also, narrow, ...opts }) {
+  let cat = null,
+    more = false,
+    from = null; // the row a dataset was opened from, for keyboard users to return to
+  const showList = () => {
+    $("panel").hidden = true;
+    $("list").hidden = false;
+  };
+  const L = await landscape({
+    canvas: $("map"),
+    tip: $("tip"),
+    ...opts,
+    onFail() {
+      showList();
+      onFail();
+    },
+    onSelect(u, p) {
+      if (!$("list").hidden) from = u.key;
+      $("panel").innerHTML = `<button class="back" id="back">Back to the list</button>` + L.panel(u, p);
+      $("panel").hidden = false;
+      $("list").hidden = true;
+      $("panel").scrollTop = 0;
+      onPick(u);
+      $("back").focus({ preventScroll: true });
+      $("back").onclick = () => {
+        showList();
+        L.select(null);
+        onPick(null);
+        document.querySelector(`#list [data-key="${from}"]`)?.focus({ preventScroll: true });
+      };
+    },
+  });
+  // Titles that match come first, then tags, then column names; the most downloaded first within each.
+  function run() {
+    const q = $("q").value.trim(),
+      how = new Map(L.units.map((u) => [u, L.how(u, q)])),
+      found = L.units.filter((u) => how.get(u) && also(u, L)),
+      hit = found
+        .filter((u) => !cat || catOf(u) === cat)
+        .sort((a, b) => how.get(a).rank - how.get(b).rank || (b.downloads ?? 0) - (a.downloads ?? 0)),
+      s = new Set(hit);
+    showList();
+    L.select(null);
+    onPick(null);
+    L.filter(q || cat || narrow() ? (u) => s.has(u) : null);
+    $("bars").innerHTML = bars(found, cat, more ? 99 : 8);
+    onRun(hit, q, cat, how);
+  }
+  $("q").oninput = run;
+  $("bars").onclick = (e) => {
+    const b = e.target.closest("[data-c]");
+    if (!b) return;
+    cat = cat === b.dataset.c ? null : b.dataset.c;
+    run();
+  };
+  $("allcats").onclick = () => {
+    more = !more;
+    $("allcats").textContent = more ? "Show fewer" : "Show all categories";
+    run();
+  };
+  // The menu is in the side panel, which an open dataset covers, so the key on the map names what the colours show.
+  const showKey = () => {
+    $("keyname").textContent = $("mode").selectedOptions[0].textContent;
+    $("key").innerHTML = L.legend();
+  };
+  $("mode").onchange = (e) => {
+    L.setMode(e.target.value);
+    showKey();
+  };
+  L.setMode($("mode").value); // chosen before the data arrived, or put back by the browser on reload
+  showKey();
+  run();
+  return Object.assign(L, { run });
+}

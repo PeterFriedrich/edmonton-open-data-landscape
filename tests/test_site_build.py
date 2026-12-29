@@ -1,6 +1,7 @@
-"""Guards for the M4 site build (src/site_build.py, site/index.html)."""
+"""Guards for the M4 site build (src/site_build.py, site/)."""
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -27,34 +28,32 @@ def fixture():
         [0.2, 0.2, 0.2, 0.2, 1.0],
     ])
     coords = {"a": (0, 0), "b": (1, 0), "c": (0, 1), "Surveys|thing #": (1, 1), "ghost": (2, 2)}
-    clusters = {"a": 1, "b": 1, "c": 2}
     programmes = {"a": "suffix:edmonton insight community", "b": "suffix:edmonton insight community"}
-    return units, coords, clusters, programmes, S
+    return units, coords, programmes, S
 
 
 def test_siblings_never_appear_as_neighbours_and_are_ranked_apart():
-    units, coords, clusters, programmes, S = fixture()
-    _, panels, _ = sb.build(units, coords, clusters, programmes, S, k=10)
+    units, coords, programmes, S = fixture()
+    _, panels, _ = sb.build(units, coords, programmes, S, k=10)
     a = panels[sb.unit_key("a")]
     assert [n["key"] for n in a["neighbours"]] == [sb.unit_key("c"), sb.unit_key("Surveys|thing #")]
     assert [n["key"] for n in a["siblings"]] == [sb.unit_key("b")] and a["n_siblings"] == 1
 
 
 def test_units_missing_an_input_are_reported_not_dropped_silently():
-    units, coords, clusters, programmes, S = fixture()
-    rows, panels, dropped = sb.build(units, coords, clusters, programmes, S)
+    units, coords, programmes, S = fixture()
+    rows, panels, dropped = sb.build(units, coords, programmes, S)
     assert dropped["no_coords"] == ["nocoords"]
     assert dropped["coords_not_in_units"] == ["ghost"]
-    assert sorted(dropped["no_cluster"]) == ["Surveys|thing #", "nocoords"]
     assert len(rows) == 4 and set(panels) == {r["key"] for r in rows}
     # a dropped unit never turns up as someone's neighbour either
     assert all(n["key"] != sb.unit_key("nocoords") for p in panels.values() for n in p["neighbours"])
 
 
 def test_output_records_hold_only_allow_listed_keys():
-    units, coords, clusters, programmes, S = fixture()
+    units, coords, programmes, S = fixture()
     units[0]["description"] = "SECRET DESCRIPTION TEXT"
-    rows, panels, _ = sb.build(units, coords, clusters, programmes, S)
+    rows, panels, _ = sb.build(units, coords, programmes, S)
     blob = json.dumps([rows, panels])
     assert "SECRET" not in blob
     assert all(set(r) <= set(sb.MAP_KEYS) for r in rows)
@@ -64,9 +63,9 @@ def test_output_records_hold_only_allow_listed_keys():
 
 
 def test_a_programme_shows_only_a_name_we_gave_it():
-    units, coords, clusters, programmes, S = fixture()
+    units, coords, programmes, S = fixture()
     programmes["c"] = "purpose:0badc0de"
-    rows, _, _ = sb.build(units, coords, clusters, programmes, S)
+    rows, _, _ = sb.build(units, coords, programmes, S)
     shown = {r["title"]: r["programme"] for r in rows}
     assert shown["Golf Survey - Edmonton Insight Community"] == "Edmonton Insight Community"
     assert shown["Graffiti Audit"] == sb.UNNAMED_PROGRAMME and shown["Thing 2020"] is None
@@ -76,12 +75,88 @@ def test_unit_keys_are_safe_file_names():
     assert re.fullmatch(r"[0-9a-f]{12}", sb.unit_key("Surveys|food council # - edmonton insight community"))
 
 
-def test_page_carries_the_licence_attribution_and_the_unofficial_note():
-    html = (ROOT / "site/index.html").read_text(encoding="utf-8")
-    text = re.sub(r"<[^>]+>", "", html)
-    assert "Contains information licensed under the Open Government Licence – City of Edmonton." in text
+PAGES = sorted((ROOT / "site").rglob("*.html"))
+
+
+@pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)
+def test_every_page_carries_the_licence_attribution_and_the_unofficial_note(page):
+    html = page.read_text(encoding="utf-8")
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html))
+    assert "Contains information licensed under the Open Government Licence – City of Edmonton" in text
     assert "msh8-if28" in html
     assert "not affiliated with or endorsed by the City of Edmonton" in text
+
+
+def test_no_page_loads_anything_from_another_site():
+    assert [p.name for p in PAGES] == ["how.html", "index.html"]
+    for p in (ROOT / "site").rglob("*"):
+        if p.suffix not in (".html", ".css", ".js"):
+            continue
+        text = p.read_text(encoding="utf-8")
+        assert "claude.ai" not in text, p.name
+        loads = [u for tag in re.findall(r"<(?:link|script|img|iframe|source)\b[^>]*>", text)
+                 for u in re.findall(r"""(?:href|src|srcset)=["']([^"']+)""", tag)]
+        loads += re.findall(r"""(?:url\(|@import|fetch\(|getJSON\(|import\()\s*["'`]?([^"'`)\s]+)""", text)
+        assert not [u for u in loads if re.match(r"(?:https?:)?//", u)], p.name
+        if p.suffix != ".js":
+            base = p.parent
+            assert all((base / u).exists() for u in loads), (p.name, loads)
+
+
+def run_core(script, dark=False, fault=False):
+    """Run `script` after site/js/core.js in node, with the few browser calls it makes on load faked.
+    `fault` is the S51 browser: any element's style other than the page's own gives the text colour."""
+    root = re.search(r"--k0:\s*(light-dark\([^;]+)", (ROOT / "site/css/map.css").read_text(encoding="utf-8")).group(1)
+    fake = f"""
+      const props = {{"--k0": {json.dumps(root)}, "--nested": "light-dark(rgb(1, 2, 3), light-dark(red, #abcdef))", "--plain": " #123456 "}};
+      const document = {{ documentElement: "root", body: "body", addEventListener() {{}},
+        createElement: () => ({{ style: {{}}, remove() {{}} }}) }};
+      const matchMedia = (q) => ({{ matches: q.includes("dark") && {json.dumps(dark)}, addEventListener() {{}} }});
+      const getComputedStyle = (el) => el === "root" ? {{ getPropertyValue: (v) => props[v] }}
+        : {{ color: {json.dumps("rgb(19, 36, 46)" if fault else "")}, fontFamily: "Overpass", getPropertyValue: () => "" }};
+    """
+    code = fake + (ROOT / "site/js/core.js").read_text(encoding="utf-8") + f"\nconsole.log(JSON.stringify({script}));"
+    done = subprocess.run(["node", "-"], input=code, capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+@pytest.mark.parametrize("dark,expected", [(False, ["#257de0", "rgb(1, 2, 3)", "#123456"]), (True, ["#338ced", "#abcdef", "#123456"])])
+def test_map_colours_come_from_the_pages_settings_not_a_helper_element(dark, expected):
+    # S51: read through a helper element, every colour was the text colour and the map turned white.
+    assert run_core('["--k0", "--nested", "--plain"].map(css)', dark=dark, fault=True) == expected
+
+
+def test_search_ranks_titles_then_tags_then_columns_and_says_which():
+    u = {"key": "k", "title": "Trees by Ward", "tags": ["urban forest", "parks"]}
+    cols = {"k": ["Species Name", "planted_date"]}
+    ask = lambda q, columns=cols: run_core(f"match({json.dumps(u)}, {json.dumps(q)}, {json.dumps(columns)})")
+    assert ask("") == ask("ward TREE") == {"rank": 0, "why": ""}
+    assert ask("forest") == {"rank": 1, "why": "Tag: urban forest"}
+    assert ask("trees species") == {"rank": 2, "why": "Column: Species Name"}
+    assert ask("planted") == {"rank": 2, "why": "Column: planted_date"}
+    assert ask("species planted") is None      # two columns, neither has both words
+    u["title"] = "Mayor's Expenses (Semi-Detached) 2015-2017"
+    for q in ("mayor's", "mayor’s", "semi-detached", "2015-2017", "2017 expenses"):
+        assert ask(q) == {"rank": 0, "why": ""}, q
+    u["title"] = "Trees by Ward"
+    assert ask("ree") is None                  # a word matches from its start
+    assert ask("species", None) is None        # before the column names have loaded
+
+
+def test_a_dataset_no_dot_stands_for_is_reported():
+    rows = [{"id": "aaaa-0001", "ids": ["aaaa-0002"]}]
+    snap = {i: {"type": t} for i, t in (("aaaa-0001", "dataset"), ("aaaa-0002", "dataset"), ("lost-0001", "dataset"), ("filt-0001", "filter"))}
+    assert sb.without_dot(rows, snap) == ["lost-0001"]
+
+
+def test_far_share_counts_near_dots_that_are_not_the_most_similar():
+    units = [{"unit": u} for u in "abcd"]
+    rows = [{"key": sb.unit_key(u), "x": float(x), "y": 0.0} for u, x in zip("abcd", (0, 1, 10, 11))]
+    pairs = np.array([[1, .9, .1, .1], [.9, 1, .1, .1], [.1, .1, 1, .9], [.1, .1, .9, 1]])
+    assert sb.far_share(rows, units, pairs, n=1) == 0
+    pairs[0] = [1, .1, .9, .1]
+    assert sb.far_share(rows[::-1], units, pairs, n=1) == .25
 
 
 def test_panels_fit_in_16_shard_files_and_each_unit_is_in_exactly_one():
@@ -159,9 +234,9 @@ def test_snapshots_after_the_build_date_are_ignored_and_a_missing_one_fails():
 
 
 def test_activity_reaches_the_map_rows():
-    units, coords, clusters, programmes, S = fixture()
+    units, coords, programmes, S = fixture()
     act = {"a": {"downloads": 5, "refreshed": "2026-01-01", "first_listed": None}}
-    rows, _, _ = sb.build(units, coords, clusters, programmes, S, act=act)
+    rows, _, _ = sb.build(units, coords, programmes, S, act=act)
     assert rows[0]["downloads"] == 5 and rows[0]["refreshed"] == "2026-01-01" and rows[0]["first_listed"] is None
 
 
@@ -183,16 +258,16 @@ def test_a_series_carries_every_members_id_tags_and_own_columns_once():
 
 
 def test_every_member_id_and_its_details_reach_the_output():
-    units, coords, clusters, programmes, S = fixture()
+    units, coords, programmes, S = fixture()
     info = {"Surveys|thing #": {"ids": ["aaaa-0014", "aaaa-0024"], "tags": ["thing"], "columns": ["Ward"]}}
-    rows, panels, _ = sb.build(units, coords, clusters, programmes, S, info=info)
+    rows, panels, _ = sb.build(units, coords, programmes, S, info=info)
     row = next(r for r in rows if r["title"] == "Thing 2020")
     assert {row["id"], *row["ids"]} == {"aaaa-0004", "aaaa-0014", "aaaa-0024"} and row["tags"] == ["thing"]
     assert panels[row["key"]]["columns"] == ["Ward"]
 
 
 def test_counterparts_show_on_both_sides_with_the_other_sides_source():
-    units, coords, clusters, programmes, S = fixture()
+    units, coords, programmes, S = fixture()
     for u in units:
         u["member_ids"] = u["representative_id"]
     units[3]["member_ids"] = "aaaa-0004;aaaa-0014"
@@ -200,7 +275,7 @@ def test_counterparts_show_on_both_sides_with_the_other_sides_source():
              {"unit_a": "zzzz-9999", "source_a": "City of Edmonton", "unit_b": "aaaa-0003", "source_b": "Statistics Canada", "look_for": ""}]
     lists, unknown = sb.counterpart_lists(units, pairs)
     assert unknown == ["zzzz-9999 / aaaa-0003"]
-    _, panels, _ = sb.build(units, coords, clusters, programmes, S, counterparts=lists)
+    _, panels, _ = sb.build(units, coords, programmes, S, counterparts=lists)
     series, c = sb.unit_key("Surveys|thing #"), sb.unit_key("c")
     assert panels[series]["counterparts"] == [{"key": c, "source": "Statistics Canada", "look_for": "Rent"}]
     assert panels[c]["counterparts"] == [{"key": series, "source": "City of Edmonton", "look_for": None}]

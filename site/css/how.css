@@ -1,0 +1,257 @@
+:root {
+  color-scheme: light dark;
+  --sea: light-dark(#bfe3ee, #17404f);
+  --map: light-dark(#e3f1f5, #12262f);
+  --bg: light-dark(#fbfbf2, #0d1c24);
+  --ink: light-dark(#13242e, #e6f0f3);
+  --muted: light-dark(#50646f, #9db3bd);
+  --line: light-dark(#b9d0d8, #2c4650);
+  --mark: light-dark(#13242e, #e6f0f3);
+  --link: light-dark(#0b57d0, #93bdff);
+  --k0: light-dark(#257de0, #338ced);
+  --k1: light-dark(#f47230, #e76624);
+  --k2: light-dark(#00b894, #00a888);
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    17px/1.55 Overpass,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+h1,
+h2,
+p,
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+}
+a {
+  color: var(--link);
+}
+:focus-visible {
+  outline: 3px solid var(--mark);
+  outline-offset: 2px;
+}
+.band {
+  padding-block: clamp(28px, 4vw, 56px);
+  padding-inline: max(5vw, 16px);
+}
+.in {
+  max-width: 1160px;
+  margin: auto;
+}
+.hero {
+  background: var(--sea);
+  padding-block: clamp(20px, 3vw, 36px);
+}
+.hero .in {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 24px 40px;
+  align-items: center;
+}
+h1 {
+  font-size: clamp(32px, 4.4vw, 52px);
+  line-height: 1.05;
+  font-weight: 800;
+  text-wrap: balance;
+  margin: 14px 0 16px;
+}
+h2 {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 800;
+  text-wrap: balance;
+  margin-bottom: 12px;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 14px;
+}
+.pick button {
+  font:
+    600 16px Overpass,
+    system-ui,
+    sans-serif;
+  color: inherit;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ink);
+  border-radius: 22px;
+  background: none;
+  cursor: pointer;
+}
+.pick [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+#near {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+#near li {
+  border-bottom: 1px solid light-dark(#8fc0cf, #2f6072);
+  padding: 6px 0;
+}
+#said {
+  font-size: 16px;
+  font-weight: 600;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--map);
+  border-radius: 6px;
+}
+svg line {
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  opacity: 0.65;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.key i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 56px;
+}
+.two p + p,
+.two ul {
+  margin-top: 12px;
+}
+.two ul {
+  padding-left: 20px;
+}
+.two li + li {
+  margin-top: 8px;
+}
+.two p + h2 {
+  margin-top: 32px;
+}
+.two blockquote {
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  background: var(--map);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin-top: 20px;
+}
+.steps b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+.steps li {
+  border-top: 3px solid var(--ink);
+  padding-top: 12px;
+  font-size: 16px;
+}
+.dark {
+  background: var(--map);
+}
+.foot {
+  font-size: 15px;
+  color: var(--muted);
+}
+.foot p {
+  max-width: 70ch;
+}
+.foot p + p {
+  margin-top: 10px;
+}
+@media (max-width: 800px) {
+  .hero .in,
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.why {
+  margin: 0 0 32px;
+  max-width: 480px;
+}
+.why svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.why .g {
+  fill: var(--map);
+  stroke: var(--line);
+}
+.why path {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  fill: none;
+}
+.why .d {
+  fill: var(--k0);
+  stroke: var(--ink);
+}
+.why .me {
+  fill: var(--mark);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.why text {
+  font-size: 14px;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.why .n {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.why figcaption {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--muted);
+}
