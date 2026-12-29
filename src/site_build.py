@@ -19,7 +19,7 @@ pages).
 Writes `<out>/`:
 - the pages, styles, scripts and font, copied from `site/`
 - `map.json`          one row per unit: key, id, title, x, y, category, programme, downloads, refreshed,
-                      first_listed (see `activity`), ids, tags (see `facts`)
+                      first_listed (see `activity`), ids, tags (see `facts`), source (see `source`)
 - `names.json`        the names drawn on the map: City categories and our topics (`data/topics.csv`)
 - `columns.json`      unit key -> column names, for the search box; surveys are left out
 - `removed.json`      id -> title, last snapshot and current type, for former datasets (see `removed`)
@@ -38,10 +38,12 @@ import json
 import logging
 import re
 import shutil
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
+from src.inventory import CITY_ATTRIBUTION, normalise_custom
 from src.stamp_site import clear
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,7 +51,7 @@ log = logging.getLogger("site_build")
 
 PORTAL = "https://data.edmonton.ca/d/{}"
 MAP_KEYS = ("key", "id", "title", "x", "y", "category", "programme", "n_members",
-            "downloads", "refreshed", "first_listed", "ids", "tags")
+            "downloads", "refreshed", "first_listed", "ids", "tags", "source")
 NAME_KEYS = ("name", "kind", "x", "y", "n")
 REMOVED_KEYS = ("title", "last_seen", "now")
 PANEL_KEYS = ("neighbours", "siblings", "n_siblings", "columns", "counterparts")
@@ -137,9 +139,23 @@ def activity(units, snaps, date, weeks=DOWNLOAD_WEEKS):
     return rows, start, problems
 
 
+def source(found):
+    """Who a unit's data comes from, if not the City alone: the attribution most of its members
+    carry, as the catalogue spells it. "not stated" if none carries one but most are marked as
+    not the City's own data. None for the City's, and when nothing says either way."""
+    named = Counter(a for m in found if (a := (m.get("attribution") or "").strip()))
+    if named:
+        top = named.most_common(1)[0][0]
+        joint = re.search(r"[&/]", top)  # "City of Edmonton & Edmonton Public School Board"
+        return None if CITY_ATTRIBUTION.search(top) and not joint else top
+    marks = [normalise_custom([{"key": k, "value": v} for k, v in (m.get("custom_fields") or {}).items()])["internal_or_external"] for m in found]
+    outside = sum(x in ("External", "Combined", "Crowdsourced") for x in marks)
+    return "not stated" if outside > len(marks) / 2 else None
+
+
 def facts(units, snap):
-    """Per unit, over all its members: the other members' ids, and the tags and column
-    names in first-seen order. Members missing from `snap` are reported by `activity`.
+    """Per unit, over all its members: the other members' ids, the source, and the tags and
+    column names in first-seen order. Members missing from `snap` are reported by `activity`.
     Fields starting with ":" are Socrata's own (`:@computed_region_*`, `data/DATA.md`): their
     names, such as "Edmonton Catholic School District Ward Boundaries", say nothing about the data."""
     out = {}
@@ -148,6 +164,7 @@ def facts(units, snap):
         found = [snap[m] for m in members if m in snap]
         out[u["unit"]] = {
             "ids": [m for m in members if m != u["representative_id"]],
+            "source": source(found),
             "tags": list(dict.fromkeys(t for a in found for t in a["domain_tags"])),
             "columns": list(dict.fromkeys(c for a in found
                                           for c, field in zip(a["columns_name"], a["columns_field_name"], strict=True)
@@ -265,7 +282,7 @@ def build(units, coords, programmes, S,
             "programme": PROGRAMME_NAMES.get(prog, UNNAMED_PROGRAMME) if prog else None,
             "n_members": int(u["n_members"]),
             **(act or {}).get(u["unit"], {}),
-            **{key: f[key] for key in ("ids", "tags") if f.get(key)},
+            **{key: f[key] for key in ("ids", "tags", "source") if f.get(key)},
         }, MAP_KEYS))
 
     panels = {}

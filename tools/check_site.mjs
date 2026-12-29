@@ -250,6 +250,14 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: the details' buttons and title are compact`, sizes[0] <= 36 && sizes[1] <= 32 && sizes[2] <= 20, sizes);
   }
 
+  // The source shows for another publisher's dataset and not for the City's.
+  for (const u of [units.find((u) => u.source), units.find((u) => !u.source)]) {
+    await open("#" + u.id);
+    await title();
+    const facts = await page.locator("#panel dl").innerText();
+    check(`${name}: ${u.source ? "another publisher is named as the source" : "a City dataset has no source line"}`, u.source ? facts.includes(`Source\n${u.source}`) : !facts.includes("Source\n"), facts);
+  }
+
   // Details: columns, tags and the counterpart line.
   const panels = Object.assign({}, ...(await Promise.all([..."0123456789abcdef"].map((h) => data(`panels/${h}.json`).catch(() => ({}))))));
   const twin = units.find((u) => panels[u.key].counterparts.some((c) => c.look_for)) ?? units.find((u) => panels[u.key].counterparts.length);
