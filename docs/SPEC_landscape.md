@@ -272,6 +272,11 @@ the plural fold, 2026-11-28).
   harvest of another source runs the same command. Embedding runs in batches of
   16: fastembed's default of 256 peaked at 10.2 GB RSS on a cold Edmonton embed,
   16 at 0.89 GB, in the same 3m20s, with vectors matching to 6e-4.
+  *Replies an agent can read (owner, 2026-12-29, T-48):* a tool reply stays under
+  45,000 characters by showing fewer hits, the same number for every query, and
+  says so under `shortened`. Column lists are cut at 3,000 characters, with the number
+  under `columns_left_out`. `--json` on the command line stays whole. `peek` cuts
+  long values, map shapes and extra columns, and fetches only the hits shown.
 
 Notebooks first; a shareable static site later. Keep outputs as data files so a
 site can read them.

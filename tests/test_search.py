@@ -1,5 +1,6 @@
 """Guards on catalogue search (`src/search.py`). Vectors are hand-made or come from
 a fake model, so no real model is needed."""
+import io
 import json
 import sys
 import types
@@ -122,3 +123,18 @@ def test_k_below_1_is_an_error(k, capsys):
         search.main(["water", "-k", k])
     assert e.value.code == 2
     assert "-k must be at least 1" in capsys.readouterr().err
+
+
+def test_peek_returns_the_rows_whole(monkeypatch):
+    """The command line's --json is whole; only the MCP reply cuts rows."""
+    rows = [{"the_geom": {"type": "Polygon", "coordinates": [[0.5] * 9000]}}]
+    monkeypatch.setattr(search.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(json.dumps(rows).encode()))
+    assert search.peek({"source": "edmonton", "id": "abcd-1234"}) == rows
+
+
+def test_peek_all_fetches_a_repeated_dataset_once(monkeypatch):
+    fetched = []
+    monkeypatch.setattr(search, "peek", lambda r: fetched.append(r["id"]) or f"rows of {r['id']}")
+    a, b = ({"source": "edmonton", "id": i} for i in "ab")
+    assert search.peek_all([a, b, dict(a)]) == {("edmonton", "a"): "rows of a", ("edmonton", "b"): "rows of b"}
+    assert sorted(fetched) == ["a", "b"]
