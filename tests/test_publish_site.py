@@ -230,10 +230,12 @@ def fields(folder):
             "summary.json": {"redraw", "member_titles"} & set(read("summary.json"))}
 
 
-@pytest.mark.skipif(not (ROOT / "data/site").exists(), reason="no site data committed before the launch")
-def test_the_committed_data_fits_the_pages_and_the_current_build(tmp_path):
+@pytest.mark.parametrize("folder", ["data/site", "data/site-next"])
+def test_the_committed_data_fits_the_pages_and_the_current_build(tmp_path, folder):
     """A change to the build's fields must rebuild data/site/ in the same pull request, or the live site breaks until Friday."""
-    data = ROOT / "data/site"
+    data = ROOT / folder
+    if folder == "data/site-next" and not data.exists():
+        pytest.skip("no redrawn map is waiting")
     ps.assemble(ROOT / "site", data, tmp_path / "out")
     assert fields(data) == {"map.json": {"date", "downloads_from", "history_from", "units"}, "map.json units": set(sb.MAP_KEYS),
                             "names.json": set(sb.NAME_KEYS), "removed.json": set(sb.REMOVED_KEYS), "panels": set(sb.PANEL_KEYS),

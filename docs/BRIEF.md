@@ -83,7 +83,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-25** — **Rule for hand-checking the map (written before any map pair is labelled or any existing label is matched to a map).**
 - **2026-12-25** — **Probe outcome under the rule locked on 2026-11-27 and 2026-12-24: embeddings stay the text signal for both the same-topic and the related line.**
 - **2026-12-25** — **Outcome of the map hand-check under the same-day rule: a map built from embeddings replaces the current one (TF-IDF plus column names).**
-- **2026-12-25** — **The map is drawn from embeddings, the same matrix the match list uses, and a change of signal forces a re-anchor.** … Rejected: `--reanchor` by hand (the cron runs unattended).
+- **2026-12-25** — PARTLY AMENDED 2026-12-29 (the switch was made on the 2026-12-25 data, see that row). … Rejected: `--reanchor` by hand (the cron runs unattended).
 - **2026-12-25** — **Nothing reminds the owner to press Sync unless they raise Claude web research** (owner, 2026-12-24; taken with the template update to `9358f60`).
 - **2026-12-25** — **The weekly job runs one version of the code, `origin/master`: the main clone's script updates the cron worktree, then hands over to the copy there.** … Rejected: pointing the crontab at the worktree (nothing would update it first); relying on sessions to keep the main clone pulled.
 - **2026-12-28** — **The site has no "nearest on the map" list; "Most similar datasets" is the only ranked list of matches.** … Rejected: showing both lists.
@@ -112,6 +112,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **The live site updates itself every Friday with nobody approving it, if the new data passes `src/publish_site.py`; otherwise it keeps last week's.** … Rejected: updating by hand.
 - **2026-12-29** — **A map redrawn from scratch waits in `data/site-next/` with a warning to the owner, then goes out by itself with the first good build at least 6 days later.** … Rejected: publishing at once; waiting for an approval.
 - **2026-12-29** — **The site's footer says "This copy hasn't been updated for N weeks" once the catalogue date is more than 3 weeks ago.**
+- **2026-12-29** — **The site launches on the 2026-12-25 data, redrawn from embeddings, instead of after the 2027-01-01 run.**
 
 ## Open work
 

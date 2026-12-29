@@ -63,7 +63,7 @@ Measured on the 2026-12-11 and 2026-12-25 data: the folder is 1.9 MB, and replac
 
 1. **Update every week with nobody approving it: yes, with an update each week.** The catalogue changes little (12 weeks: 10 datasets
    added, 2 removed), so approving each week would be a chore that mostly finds nothing. The update lists datasets added, removed and renamed, and names that came or went on the map.
-2. **A map redrawn from scratch: warn, wait, then publish by itself.** This happens about every 3 months; after 2027-01-01 the next is 2027-04-02. The new map goes to `data/site-next/` and an issue
+2. **A map redrawn from scratch: warn, wait, then publish by itself.** This happens about every 3 months; the next is 2027-03-26, 91 days after the launch map. The new map goes to `data/site-next/` and an issue
    says so. The first good build at least 6 days later goes out (6 days from when it was put up, and a second try at the redraw starts its own wait), so normally the next Friday's. Until then the site keeps the old map and the old data. The Pages workflow also publishes the waiting copy
    at `/next/`, so the owner can open it on a phone. To stop it, or publish it sooner, the owner says so in a session.
 3. **Tell visitors when the copy is old: yes.** When the catalogue date in the footer is more than 3 weeks ago, it adds "This copy hasn't been updated for N weeks."
@@ -84,11 +84,11 @@ The workflow only acts on what the owner's account posts, because anyone can com
 1. **Build and check** (written): `src/publish_site.py` runs the checks, copies only the data files into `data/site/`, holds a redraw back and writes the update. With the CI
    check and choice 3's line. It doesn't touch the weekly job.
 2. **Email** (can be written now): the workflow above, and its one test.
-3. **Launch** (after the 2027-01-01 run; PR 3 of `docs/PLAN_site_build.md`): makes the first `data/site/` with that module, and adds the Pages workflow, `/next/` included.
+3. **Launch** (2026-12-29, on the 2026-12-25 data; PR 3 of `docs/PLAN_site_build.md`): makes the first `data/site/` with that module, and adds the Pages workflow, `/next/` included.
    **Merging it publishes the site**, so the owner looks first.
 4. **Weekly job** (after the launch, before Friday 2027-01-08): the two steps and the update in `scripts/weekly_snapshot.sh`, and the region step comes out (T-33). It can't merge before the
    2027-01-01 run, because the job uses whatever is on `master`. If it misses 2027-01-08, the site is a week behind and nothing else happens.
-   **Also here, before the 2027-04-02 redraw:** `src/layout.py` writes the redraw's id and carries it forward. Today `redraw` in `src/site_build.py` reads the redrawn week's file as it is now, so if that week is
+   **Also here, before the 2027-03-26 redraw:** `src/layout.py` writes the redraw's id and carries it forward. Today `redraw` in `src/site_build.py` reads the redrawn week's file as it is now, so if that week is
    laid out again after a later week was, the later week gets the new id with the old dots, and the new map could go out without its own wait. Until then, lay out the later weeks again too, before building.
 
 ## Tests
