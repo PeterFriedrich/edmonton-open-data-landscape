@@ -811,7 +811,7 @@ legend {
     display: contents;
   }
   .stage .map {
-    order: -2;
+    order: -1;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -820,7 +820,7 @@ legend {
     border-bottom: 1px solid var(--line);
   }
   .tools {
-    order: -1;
+    order: -2;
   }
   .left {
     border: 0;
@@ -1058,7 +1058,7 @@ a:hover,
 :root {
   --topic: light-dark(#7a4a00, #f2c879);
 }
-/* The map's key: one row, bottom right, where the whole map has no dots (owner picked version 2, 2026-12-28). On a phone it sits under the map. */
+/* The map's key: one row, bottom right, where the whole map has no dots (owner picked version 2, 2026-12-28). On a phone it sits above the map, which puts the map nearer the thumb (owner, 2026-12-29). */
 .tools {
   left: auto;
   right: 12px;
