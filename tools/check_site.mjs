@@ -86,6 +86,20 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "building permit"), [word, hits]);
     const browse = await box("#browse h2");
     check(`${name}: "Show only" is above the key, and short`, bar.y + bar.height <= key.y + 1 && bar.height <= 150, [bar, key]);
+    // The lowest dot is where the details open: the map moves up only until its bottom edge clears them.
+    const low = await page.evaluate(() => {
+      const c = document.querySelector("#map"), r = c.getBoundingClientRect(), k = c.width / r.width, px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      const blue = [1, 3, 5].map((i) => parseInt(css("--k0").slice(i, i + 2), 16));
+      for (let i = px.length - 4; i > 0; i -= 4) if (blue.every((v, j) => px[i + j] === v)) return [r.left + ((i / 4) % c.width) / k, r.top + Math.floor(i / 4 / c.width) / k - 3];
+    });
+    await page.touchscreen.tap(...low);
+    await page.locator("#panel .title").waitFor();
+    await page.waitForTimeout(400);
+    const [seen, sheet] = [await box("#map"), await box("#panel")];
+    check(`${name}: with the lowest dot open, the map ends where the details start`, Math.abs(seen.y + seen.height - sheet.y) <= 2 && seen.y > 0, [seen, sheet]);
+    await shot("low");
+    await page.locator(".shut").click();
+    await page.evaluate(() => scrollTo(0, 0));
     check(`${name}: the title under the map is in view`, browse.y > map.y + map.height && browse.y + browse.height <= height, [browse, map]);
     check(`${name}: the key is above the map, and the whole map is in view`, key.y + key.height <= map.y + 1 && map.y + map.height <= height, [key, map]);
   } else {

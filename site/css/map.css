@@ -1186,7 +1186,7 @@ body:not(.topics) .shown-names,
   /* It overhangs its row, so the block doesn't jump when it appears. */
   #reset {
     grid-area: 1/2;
-    margin-block: -11px;
+    margin-block: -12px;
     font-size: 15px;
   }
 }
