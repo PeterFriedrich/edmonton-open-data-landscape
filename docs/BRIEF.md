@@ -97,7 +97,8 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-28** — AMENDED 2026-12-28 by the blue-links row (links are blue; the marks stand). … Rejected: pink, purple, blue links.
 - **2026-12-28** — **Links on the site are blue and underlined (`#0b57d0`, `#93bdff` in dark mode); marks on the map stay black, white in dark mode.** … Rejected: black, yellow and brown (topic names already use light yellow and brown), forest green.
 - **2026-12-28** — AMENDED 2026-12-29 by the "Colour by" row (the menu left the key; the rest stands). … Rejected: no box (dots and names run into the text once zoomed), a strip under the map (takes 45 px off its height), a folded button (hides what the colours mean).
-- **2026-12-29** — **"Colour by" is a menu in the last row of the site's "Show only" block, under the two filters; the key on the map only names what the colours show. … Rejected: the menu in the key, a "Colour" switch beside each filter, a two-column "Colour by / Show only" table, colours that follow the filter (some filters leave one colour).
+- **2026-12-29** — AMENDED 2026-12-29 by the "Reset" row (the button is now "Reset" and covers the colours; the rest stands). … Rejected: the menu in the key, a "Colour" switch beside each filter, a two-column "Colour by / Show only" table, colours that follow the filter (some filters leave one colour).
+- **2026-12-29** — **The button at the top of the site's "Show only" block is "Reset": it clears the search, the category and both filters, and puts the colours back to Type. … Rejected: "Clear filters" (the colours aren't a filter, so the label wouldn't cover them).
 
 ## Open work
 
