@@ -84,10 +84,14 @@ own copy; `copier update` keeps that edit.
      findings like the ones above, on the same `Code review:` line
      ("security: 0 findings"). Other diffs skip it. This repo's list: the
      template defaults above.
-     **Run it from the folder that has the branch checked out**, and first check
-     that `git diff --name-only origin/HEAD...` lists your files: from the main
-     clone it has nothing to review. "ambiguous argument" there means
-     `git remote set-head origin master` is needed once per clone.
+     **It can run on an empty diff**, which looks like a clean result:
+     - It only sees commits. Commit first, and run it in the folder that has the
+       branch checked out (the worktree, not the main clone).
+     - Check that `git diff --name-only origin/HEAD...` lists the PR's files. If git
+       says "ambiguous argument", run `git remote set-head origin -a` once per clone.
+     - Report the count: "security: 0 findings (7 files at `<short sha>`)". No files,
+       or not the PR's files, means it wasn't reviewed: say so, and say what was
+       checked by hand.
 8. **A kind of finding seen twice is fixed at the source**, not by hand a
    third time. When `/code-review` or an audit flags the same kind of problem
    on a second PR, fix it at the source in that PR, or tell the owner why not.
@@ -151,11 +155,10 @@ own copy; `copier update` keeps that edit.
 ## 3. Merging
 
 1. **Who merges.** A session may merge its own PR when every changed file is
-   markdown outside the project's published paths, no claude.ai-synced file
-   (`docs/CLAUDE_WEB.md` §"The synced set") changed, and CI is green: the
+   markdown outside the project's published paths and CI is green: the
    self-merge line in the user-level core (`~/.claude/CLAUDE.md`, §"Git and
-   PRs"; DECISIONS 2026-11-12). Every other PR waits for the owner. A project
-   narrows this or turns it off with a line in its own `CLAUDE.md` that starts
+   PRs"; DECISIONS 2026-11-12, amended 2026-12-25). Every other PR waits for
+   the owner. A project narrows this or turns it off with a line in its own `CLAUDE.md` that starts
    `overrides core: self-merge`, naming the paths it adds (a site's content
    folders, say). Without that line, the core rule applies as written. For a
    PR the owner merges, the `Risk:` tier asks:
