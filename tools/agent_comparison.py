@@ -42,7 +42,7 @@ from src.records import SOURCES, load_raw, snapshot_dirs  # noqa: E402
 
 PLAN = ROOT / "docs/PLAN_agent_comparison.md"
 PRIVATE = Path("/home/opc/research/edmonton-open-data-landscape")
-LOCKED = "agent_comparison_answers_LOCKED_2026-12-28.md"
+LOCKED = "agent_comparison_answers_LOCKED_2026-12-29.md"
 KEY = "agent_comparison_key.json"
 JUDGE_PAGE = ROOT / "tools/judging_page.html"
 RUNS = "agent-comparison"

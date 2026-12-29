@@ -1,6 +1,6 @@
 # Plan: finding datasets with and without our search (T-37)
 
-**Status 2026-12-29: questions and answers locked, pilot run (18 of 18 finished), judged and scored; main runs start after the 2027-01-01 snapshot, on Haiku, Sonnet and Opus.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
+**Status 2026-12-29: questions and answers locked, pilot run (18 of 18 finished), judged and scored; main runs on 2026-12-31, on Haiku, Sonnet and Opus.** Covers the agent half of T-37; the "people" half (the map beside data.edmonton.ca) needs its own
 plan. `open-data-scape-labels` does all of it with the owner: questions, answers, runs, judging and score (owner, 2026-12-28; the first version had
 `open-data-scape-main` run it).
 
@@ -60,7 +60,9 @@ reach our files and server, so testing that needs a separate sandbox.
 1. **Lock** questions, answers and the rules below (owner approves). Commit the hash.
    **Done for questions and answers, 2026-12-28:** `agent_comparison_answers_LOCKED_2026-12-28.md` in the private folder, SHA-256
    `5bd2f4781902b01b40b2d6298f5551f00f53330abdc59a88e00066b1e9d9255e`. A correction
-   after the 2027-01-01 re-check goes in a new dated file with its own hash.
+   goes in a new dated file with its own hash.
+   **Corrected 2026-12-29, before any main run:** one "also fine" dataset added, no needed one changed. The list in force is
+   `agent_comparison_answers_LOCKED_2026-12-29.md`, SHA-256 `ce84cbbc79971adac603987602389e1ba0c9d59c1aea0af25d30015376bb9309`.
 2. **Search-only check.** No agents and no Claude usage: a short search phrase per question, written at step 1, goes to the portal's own
    search (the catalogue API's `q`) and to ours, Edmonton only, top 5 each. It separates "better search" from "better agent".
 3. **Pilot:** 3 questions × 2 agents × 3 models (Haiku, Sonnet, Opus) = 18 runs (owner, 2026-12-28; was one model, 6 runs). Check isolation, that
@@ -71,11 +73,11 @@ reach our files and server, so testing that needs a separate sandbox.
    **Models, owner 2026-12-29:** `claude-haiku-5-5`, `claude-sonnet-5-6` and `claude-opus-5-6`; the headline is `claude-sonnet-5-6`.
    **Answer lists checked against the data, 2026-12-29:** a pilot answer scored 0 though it was right, because the lists were built from titles,
    descriptions and columns only. The category values inside every Edmonton dataset were then searched with word lists written first. No needed
-   dataset changed. The 2027-01-01 re-check covers datasets new since 2026-12-25.
+   dataset changed.
 4. **Main runs:** 14 × 2 agents × 2 repeats = 56 per model, 168 in all, one at a time, in shuffled order, 10-minute limit each. A run that hits the limit counts as
    no answer. A run that dies from a usage limit or outage is repeated and logged.
-   Finish within one week, between two Friday 08:00 UTC snapshots, so the catalogue doesn't change: the first window opens after the
-   2027-01-01 run. Run in batches, because the runs share the owner's Claude usage with the other sessions. Ask
+   Finish within one week, between two Friday 08:00 UTC snapshots, so the catalogue doesn't change: the owner chose 2026-12-31, on the
+   2026-12-25 snapshot the answers were built from, so no re-check is needed. All runs end before 2027-01-01 08:00 UTC. Run in batches, because the runs share the owner's Claude usage with the other sessions. Ask
    `open-data-scape-main` to hold search deploys before the first run, and tell it when the last one ends.
 5. **Judge.** A named dataset that isn't on the answer list goes to the owner on a page that hides which agent named it: fine or wrong. Fixed
    answers don't move. After `score`: `judge-page` writes the page into the private folder, the owner judges on the published private copy, and
