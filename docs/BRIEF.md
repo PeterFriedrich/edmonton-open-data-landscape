@@ -83,7 +83,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-25** — **Rule for hand-checking the map (written before any map pair is labelled or any existing label is matched to a map).**
 - **2026-12-25** — **Probe outcome under the rule locked on 2026-11-27 and 2026-12-24: embeddings stay the text signal for both the same-topic and the related line.**
 - **2026-12-25** — **Outcome of the map hand-check under the same-day rule: a map built from embeddings replaces the current one (TF-IDF plus column names).**
-- **2026-12-25** — **The map is drawn from embeddings, the same matrix the match list uses, and a change of signal forces a re-anchor.** … Rejected: `--reanchor` by hand (the cron runs unattended).
+- **2026-12-25** — PARTLY AMENDED 2026-12-29 (the switch was made on the 2026-12-25 data, see that row). … Rejected: `--reanchor` by hand (the cron runs unattended).
 - **2026-12-25** — **Nothing reminds the owner to press Sync unless they raise Claude web research** (owner, 2026-12-24; taken with the template update to `9358f60`).
 - **2026-12-25** — **The weekly job runs one version of the code, `origin/master`: the main clone's script updates the cron worktree, then hands over to the copy there.** … Rejected: pointing the crontab at the worktree (nothing would update it first); relying on sessions to keep the main clone pulled.
 - **2026-12-28** — **The site has no "nearest on the map" list; "Most similar datasets" is the only ranked list of matches.** … Rejected: showing both lists.
