@@ -136,6 +136,10 @@ def test_search_ranks_titles_then_tags_then_columns_and_says_which():
     assert ask("trees species") == {"rank": 2, "why": "Column: Species Name"}
     assert ask("planted") == {"rank": 2, "why": "Column: planted_date"}
     assert ask("species planted") is None      # two columns, neither has both words
+    u["title"] = "Mayor's Expenses (Semi-Detached) 2015-2017"
+    for q in ("mayor's", "mayor’s", "semi-detached", "2015-2017", "2017 expenses"):
+        assert ask(q) == {"rank": 0, "why": ""}, q
+    u["title"] = "Trees by Ward"
     assert ask("ree") is None                  # a word matches from its start
     assert ask("species", None) is None        # before the column names have loaded
 

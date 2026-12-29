@@ -1,4 +1,5 @@
 // The two tools on top of search and categories: the "Show only" menus, and the visitor's own list.
+let due = false; // the list and map are out of date, to be redone once no dataset is open
 const FEAT = (() => {
   let L = null;
   const plural = (n) => `${num(n)} ${n === 1 ? "dataset" : "datasets"}`;
@@ -81,11 +82,14 @@ const FEAT = (() => {
   }
   const has = (k) => keys.includes(k),
     items = () => keys.map((k) => L.byKey.get(k)).filter(Boolean);
-  const page = (u) => `https://data.edmonton.ca/d/${u.id}`;
+  const page = (id) => `https://data.edmonton.ca/d/${id}`;
   // The data link gives column names and sample rows. The City's page gives a program that only reads text little more than the title.
-  const linksFor = (u) =>
-    `${u.title}${u.n_members > 1 ? ` (one of ${num(u.n_members)} datasets in this series)` : ""}\nPage: ${page(u)}\nData: https://data.edmonton.ca/resource/${u.id}.json?$limit=5`;
-  const links = () => items().map(linksFor).join("\n\n");
+  const linksFor = (u, id = u.id) =>
+    `${id !== u.id ? `One of the ${num(u.n_members)} datasets in the series “${u.title}”` : u.title + (u.n_members > 1 ? ` (one of ${num(u.n_members)} datasets in this series)` : "")}\nPage: ${page(id)}\nData: https://data.edmonton.ca/resource/${id}.json?$limit=5`;
+  const links = () =>
+    items()
+      .map((u) => linksFor(u))
+      .join("\n\n");
   const saveBtn = (k) =>
     `<button class="save" data-save="${esc(k)}" aria-pressed="${has(k)}">${has(k) ? "Saved. Press to remove" : "Save to your list"}</button>`;
   const addBtn = (u) =>
@@ -94,7 +98,7 @@ const FEAT = (() => {
     const us = items(),
       el = $("mine"),
       y = el.querySelector(".mine")?.scrollTop || 0;
-    el.hidden = !us.length && !emptied;
+    el.hidden = !keys.length && !emptied;
     document.body.classList.toggle("only", only);
     if (emptied) {
       el.innerHTML = `<div class="undo"><span role="status">List emptied.</span><button data-act="undo">Undo</button></div>`;
@@ -104,6 +108,7 @@ const FEAT = (() => {
       `<button id="open" aria-expanded="${open}"><span>Your list: ${plural(us.length)}</span></button>` +
       (open
         ? `<ul class="mine">${us.map((u) => `<li><button data-key="${esc(u.key)}">${esc(u.title)}</button><button data-save="${esc(u.key)}" aria-label="Remove ${esc(u.title)}">×</button></li>`).join("")}</ul>
+      ${us.length < keys.length ? `<p class="hint">${plural(keys.length - us.length)} you saved ${keys.length - us.length === 1 ? "is" : "are"} no longer on the map.</p>` : ""}
       <div class="acts"><button data-act="links">Copy links</button><button data-act="only" aria-pressed="${only}">${only ? "Show everything again" : "Show only these on the map"}</button><button data-act="empty">Empty the list</button></div><div id="copied" role="status"></div>`
         : "");
     if (open) {
@@ -122,24 +127,32 @@ const FEAT = (() => {
     }
   }
   function setKeys(next) {
-    keys = next;
-    copied = emptied = null;
     try {
-      localStorage.setItem(KEY, JSON.stringify(keys));
+      localStorage.setItem(KEY, JSON.stringify(next));
     } catch {
       /* as above */
     }
+    showKeys(next);
+  }
+  function showKeys(next) {
+    keys = next;
+    copied = emptied = null;
     const was = only;
-    if (!keys.length) only = open = false;
+    if (!items().length) only = open = false;
     const b = document.querySelector("#panel [data-save]");
     if (b) b.outerHTML = saveBtn(b.dataset.save);
     document.querySelectorAll("#res .add").forEach((x) => {
       x.outerHTML = addBtn(L.byKey.get(x.dataset.save));
     });
     drawList();
-    if (was && $("panel").hidden) rerun();
-    else L.draw();
+    if (was && $("panel").hidden) return rerun();
+    due ||= was; // a dataset is open: the list catches up when it closes
+    L.draw();
   }
+  // Another tab changed the list. Without this, the next save here would undo that.
+  addEventListener("storage", (e) => {
+    if (L && (e.key === KEY || e.key === null)) showKeys(JSON.parse(e.newValue) || []);
+  });
   async function copy(text) {
     let ok = true;
     try {
@@ -152,7 +165,7 @@ const FEAT = (() => {
   }
   // One dataset, from its details. If the browser blocks copying, the text appears below the buttons to copy by hand.
   async function copyOne(b) {
-    const text = linksFor(L.byKey.get(b.dataset.one)),
+    const text = linksFor(L.byKey.get(b.dataset.one), asked(L.byKey.get(b.dataset.one))),
       out = b.closest(".pair").nextElementSibling;
     try {
       await navigator.clipboard.writeText(text);
@@ -324,16 +337,15 @@ const FEAT = (() => {
     $("notice").hidden = !text;
   };
   // Column names arrive after the first search. That mustn't close a dataset opened meanwhile, so the search then waits for the list.
-  let late = false;
   const catchUp = () => {
-    if (!late || open) return;
-    late = false;
-    if ($("q").value.trim()) L.run();
+    if (!due || open) return;
+    due = false;
+    L.run();
   };
   const columns = () =>
     L?.loadColumns().then(
       (first) => {
-        late ||= first;
+        due ||= first && !!$("q").value.trim();
         catchUp();
       },
       (e) => {
@@ -349,6 +361,8 @@ const FEAT = (() => {
 
   // The address follows the open dataset (#5nkz-hxik), so it can be copied, reloaded, and stepped through with Back.
   // A series is one dot, so the link of any of its datasets opens it, and the address keeps the id it came with.
+  let shown = null; // the id the open details lead to: a series has one dot but many ids
+  let failed = false; // the message about it must outlast the address change that closing causes
   let open = null,
     L = null,
     byId = new Map();
@@ -356,6 +370,8 @@ const FEAT = (() => {
   const onOpen = (u) => {
     open = u;
     if (!L) return;
+    // Set once the address is settled, below.
+    queueMicrotask(() => (shown = u && asked(u)));
     if (u) say("");
     else setTimeout(catchUp);
     if (u ? byId.get(inAddress()) === u : !byId.has(inAddress())) return;
@@ -371,9 +387,15 @@ const FEAT = (() => {
       gone = (await getJSON("removed.json"))[id];
     } catch (e) {
       console.error(e);
+      if (inAddress() === id)
+        say(
+          `Dataset ${id} has no dot on the map, and the list of former datasets didn't load. Reload the page to try again.`,
+        );
+      return;
     }
     if (inAddress() !== id) return;
     if (!gone) say(`There is no dataset ${id} in the catalogue as of ${L.meta.date}.`);
+    else if (gone.now === "dataset") say(`“${gone.title}” is in the City's catalogue, but it has no dot on this map.`);
     else if (gone.now)
       say(`“${gone.title}” is now a ${gone.now} on the City's portal, not a dataset, so it isn't on the map.`);
     else say(`“${gone.title}” has left the City's portal. We last saw it on ${gone.last_seen}.`);
@@ -381,9 +403,10 @@ const FEAT = (() => {
   const go = () => {
     const id = inAddress(),
       u = byId.get(id);
+    if (failed && !id) return (failed = false);
     say("");
     if (u) {
-      if (u !== open) L.select(u);
+      if (u !== open || shown !== asked(u)) L.select(u);
       return;
     }
     if (open) $("back") && !$("panel").hidden ? $("back").click() : L.select(null);
@@ -391,7 +414,10 @@ const FEAT = (() => {
   };
   mapPage({
     onOpen,
-    onFail: () => say("That dataset's details didn't load. Try again."),
+    onFail: () => {
+      failed = true;
+      say("That dataset's details didn't load. Try again.");
+    },
     ...FEAT.hooks,
     onPick: (u) => {
       if (u) $("left").scrollTop = 0;

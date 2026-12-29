@@ -23,6 +23,7 @@ Writes `<out>/`:
 - `names.json`        the names drawn on the map: City categories and our topics (`data/topics.csv`)
 - `columns.json`      unit key -> column names, for the search box; surveys are left out
 - `removed.json`      id -> title, last snapshot and current type, for former datasets (see `removed`)
+                      and any current one that has no dot (type `dataset`)
 - `panels/<h>.json`   unit key -> neighbours, siblings, columns and counterparts
 - `summary.json`      counts, every unit dropped for a missing input, topics not drawn
 
@@ -363,6 +364,9 @@ def main(argv=None):
     drawn, not_drawn = map_names(map_rows, read_csv(ROOT / "data/topics.csv"))
 
     out = Path(args.out)
+    # The page says "in the catalogue, but no dot" for these, not "there is no such dataset".
+    former = removed(snaps, d) | {i: only({"title": snaps[d][i]["name"], "last_seen": d, "now": "dataset"}, REMOVED_KEYS)
+                                  for i in dropped["dataset_without_dot"]}
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "site", out)
@@ -371,7 +375,7 @@ def main(argv=None):
     if not examples or not set(examples) <= set(panels):
         raise RuntimeError(f"an example dataset in site/js/how.js is not on the map: {examples}")
     (out / "map.json").write_text(json.dumps({"date": d, "downloads_from": start, "history_from": min(snaps), "units": map_rows}, separators=(",", ":")))
-    for name, data in (("names", drawn), ("columns", search_columns(map_rows, panels)), ("removed", removed(snaps, d))):
+    for name, data in (("names", drawn), ("columns", search_columns(map_rows, panels)), ("removed", former)):
         (out / f"{name}.json").write_text(json.dumps(data, separators=(",", ":")))
     for h, part in shard(panels).items():
         (out / "panels" / f"{h}.json").write_text(json.dumps(part, separators=(",", ":")))

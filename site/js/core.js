@@ -33,13 +33,15 @@ const getJSON = async (path) => {
 
 // How a dataset answers a search: 0 by its title, 1 with a tag, 2 with a column name, or null.
 // Words missing from the title must all be in one tag or one column, which `why` names.
+// A word counts from its start, so "tree" finds "Trees" but "ree" doesn't.
+const plain = (s) => s.toLowerCase().replaceAll("’", "'");
 const hasWord = (text, x) => {
-  const t = text.toLowerCase();
-  return t.split(/[^\p{L}\p{N}]+/u).some((p) => p.startsWith(x)) || t.includes(" " + x);
+  const t = plain(text);
+  for (let i = t.indexOf(x); i >= 0; i = t.indexOf(x, i + 1)) if (!i || !/[\p{L}\p{N}]/u.test(t[i - 1])) return true;
+  return false;
 };
 function match(u, q, columns) {
-  const missing = q
-    .toLowerCase()
+  const missing = plain(q)
     .split(/\s+/)
     .filter((x) => x && !hasWord(u.title, x));
   if (!missing.length) return { rank: 0, why: "" };
@@ -476,10 +478,10 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       ${c.look_for ? `<p class="hint">In that dataset, look for: ${esc(c.look_for)}</p>` : ""}${list([c])}`);
   const panel = (u, p) =>
     block(`<h2 class="title">${esc(u.title)}</h2>
-      <p><a class="go" href="https://data.edmonton.ca/d/${encodeURIComponent(u.id)}" target="_blank" rel="noopener">Open on data.edmonton.ca</a></p>${extra(u)}
-      <dl>${fact("Category", u.category || "none")}${u.n_members > 1 ? fact("Series", `${num(u.n_members)} datasets shown as one`) : ""}
+      <p><a class="go" href="https://data.edmonton.ca/d/${encodeURIComponent(asked(u))}" target="_blank" rel="noopener">Open on data.edmonton.ca</a></p>${extra(u)}
+      <dl>${fact("Category", u.category || "none")}${u.n_members > 1 ? fact("Series", `${num(u.n_members)} datasets shown as one${asked(u) === u.id ? "" : ". You followed a link to one of them, and the buttons above lead to it"}`) : ""}
       ${fact("Last refreshed", u.refreshed ?? "unknown")}
-      ${fact("Downloads", num(u.downloads) + (u.downloads == null ? "" : ` since ${isNew(u) ? u.first_listed : meta.downloads_from}`))}
+      ${fact("Downloads", num(u.downloads) + (u.downloads == null ? "" : ` since ${isNew(u) ? u.first_listed : meta.downloads_from}${u.n_members > 1 ? ", for the most downloaded of the series" : ""}`))}
       ${u.tags ? fact("Tags", u.tags.join(", ")) : ""}</dl>`) +
     p.counterparts.map(counterpart).join("") +
     block(`<h3>Most similar datasets</h3>
@@ -490,15 +492,21 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       : "") +
     (p.n_siblings
       ? block(
-          `<details><summary>${num(p.n_siblings)} more from the same programme</summary>${list(p.siblings)}</details>`,
+          `<details><summary>${num(p.n_siblings)} more from the same programme</summary>${p.n_siblings > p.siblings.length ? `<p class="hint">The ${num(p.siblings.length)} most similar are listed.</p>` : ""}${list(p.siblings)}</details>`,
         )
       : "");
   // Column names load when someone first searches. Until then, or if they fail, titles and tags are searched.
-  let columns = null;
-  const loadColumns = async () => {
-    if (columns) return false;
-    columns = await getJSON("columns.json");
-    return true;
+  let columns = null,
+    loading = null;
+  // One download however often this is called; after a failure the next call tries again. Resolves to true once, when they arrive.
+  const loadColumns = () => {
+    if (loading) return loading.then(() => false);
+    loading = getJSON("columns.json").then((c) => {
+      columns = c;
+      return true;
+    });
+    loading.catch(() => (loading = null));
+    return loading;
   };
   const legend = () =>
     MODES[mode].names
@@ -540,6 +548,11 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     },
   };
 }
+// The dataset to open for a dot: the one in the address when that is a member of the series, else its newest.
+const asked = (u) => {
+  const id = location.hash.slice(1);
+  return u.ids?.includes(id) ? id : u.id;
+};
 const catOf = (u) => u.category || "No category";
 // Category bars that double as filters. Counts follow the current search.
 function bars(hit, chosen, n) {
@@ -561,7 +574,8 @@ function bars(hit, chosen, n) {
 // Search, category filter and details.
 async function mapPage({ onRun, onPick, onFail, also, narrow, ...opts }) {
   let cat = null,
-    more = false;
+    more = false,
+    from = null; // the row a dataset was opened from, for keyboard users to return to
   const showList = () => {
     $("panel").hidden = true;
     $("list").hidden = false;
@@ -575,15 +589,18 @@ async function mapPage({ onRun, onPick, onFail, also, narrow, ...opts }) {
       onFail();
     },
     onSelect(u, p) {
+      if (!$("list").hidden) from = u.key;
       $("panel").innerHTML = `<button class="back" id="back">Back to the list</button>` + L.panel(u, p);
       $("panel").hidden = false;
       $("list").hidden = true;
       $("panel").scrollTop = 0;
       onPick(u);
+      $("back").focus({ preventScroll: true });
       $("back").onclick = () => {
         showList();
         L.select(null);
         onPick(null);
+        document.querySelector(`#list [data-key="${from}"]`)?.focus({ preventScroll: true });
       };
     },
   });
@@ -624,6 +641,7 @@ async function mapPage({ onRun, onPick, onFail, also, narrow, ...opts }) {
     L.setMode(e.target.value);
     showKey();
   };
+  L.setMode($("mode").value); // chosen before the data arrived, or put back by the browser on reload
   showKey();
   run();
   return Object.assign(L, { run });

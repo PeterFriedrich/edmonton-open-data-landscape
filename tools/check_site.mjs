@@ -50,6 +50,7 @@ const run = async ([name, width, height, colorScheme]) => {
     await page.goto(home + url);
     if (!url.startsWith("how")) await page.waitForFunction(() => document.querySelector("#asof").textContent !== "…");
   };
+  const soon = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 4000 }).then(() => true, () => false);
   const text = (s) => page.locator(s).first().innerText();
   const title = () => page.locator("#panel .title").innerText({ timeout: 5000 });
   const shot = async (s) => shots && (await mkdir(shots, { recursive: true }), await page.screenshot({ path: path.join(shots, `${name.replace(" ", "-")}-${s}.png`) }));
@@ -113,6 +114,11 @@ const run = async ([name, width, height, colorScheme]) => {
     await page.waitForFunction((t) => document.querySelector("#panel .title")?.innerText === t, series.title);
     check(`${name}: Back returns to it`, true);
   }
+  await open("#" + series.ids[0]);
+  await title();
+  check(`${name}: the City button leads to the dataset in the link`, (await page.locator("#panel .go").getAttribute("href")).endsWith(series.ids[0]));
+  await page.evaluate((id) => (location.hash = id), series.id);
+  check(`${name}: and follows the address to another member`, await soon((id) => document.querySelector("#panel .go").href.endsWith(id), series.id));
   for (const [id, r] of removed) {
     await open("#" + id);
     await page.locator("#notice").waitFor({ timeout: 5000 });
@@ -123,6 +129,70 @@ const run = async ([name, width, height, colorScheme]) => {
   await open("#zzzz-9999");
   await page.locator("#notice").waitFor({ timeout: 5000 });
   check(`${name}: an unknown id says so`, (await text("#notice")).includes("zzzz-9999"));
+
+  // The saved list, with a dataset removed from its own details while only the list is shown; and one that left the map.
+  const close = () => page.locator(phone ? ".shut" : "#back").click();
+  const lit = () => page.locator("#res li").count();
+  await page.evaluate((k) => localStorage.setItem("landscape-saved", JSON.stringify([k, "gone00000000"])), units[0].key);
+  await open("");
+  await page.click("#open");
+  check(`${name}: a saved dataset that left the map is mentioned`, (await text("#mine")).includes("no longer on the map"));
+  await page.click("[data-act=only]");
+  await page.locator("#mine .mine [data-key]").first().click();
+  await title();
+  await page.locator("#panel .save").first().click();
+  await close();
+  await page.waitForTimeout(150);
+  check(`${name}: removing the last saved dataset brings everything back`, (await page.locator("body.only").count()) === 0 && (await lit()) > 1, await lit());
+  const other = await context.newPage();
+  await other.goto(home);
+  await other.evaluate((k) => localStorage.setItem("landscape-saved", JSON.stringify([k])), units[1].key);
+  check(`${name}: a list changed in another tab is picked up`, await soon(() => document.querySelector("#open")?.innerText.includes("1 dataset")));
+  await other.close();
+  await page.evaluate(() => localStorage.clear());
+
+  // Failed loads say so, and the message stays.
+  await page.route("**/panels/*.json", (r) => r.abort());
+  await page.route("**/removed.json", (r) => r.abort());
+  const quiet = errors.length;
+  await open("");
+  await page.evaluate((id) => (location.hash = id), units[0].id);
+  await page.waitForTimeout(400);
+  check(`${name}: details that don't load say so`, (await page.locator("#notice").isVisible()) && (await text("#notice")).includes("didn't load"));
+  await open("#zzzz-9999");
+  await page.locator("#notice").waitFor({ timeout: 5000 });
+  check(`${name}: a missing list of former datasets isn't taken as "no such dataset"`, (await text("#notice")).includes("didn't load"), await text("#notice"));
+  await page.unroute("**/panels/*.json");
+  await page.unroute("**/removed.json");
+  errors.length = quiet;
+
+  // The colour menu can change before the data arrives.
+  await page.route("**/map.json", async (r) => (await new Promise((done) => setTimeout(done, 500)), r.continue()));
+  await page.goto("about:blank");
+  await page.goto(home, { waitUntil: "domcontentloaded" });
+  await page.selectOption("#mode", "downloads");
+  await page.waitForFunction(() => document.querySelector("#asof").textContent !== "…");
+  await page.unroute("**/map.json");
+  check(`${name}: colours chosen before the data loads are used`, (await text("#key")).includes("250 or more"), await text("#key"));
+
+  // One download of the column names however fast someone types.
+  let asks = 0;
+  page.on("request", (q) => q.url().endsWith("columns.json") && asks++);
+  slow = true;
+  await open("");
+  await page.locator("#q").pressSequentially("transit", { delay: 20 });
+  await page.waitForTimeout(1300);
+  slow = false;
+  check(`${name}: the column names are downloaded once`, asks === 1, asks);
+  if (!phone) {
+    const row = page.locator("#res [data-key]").nth(2), key = await row.getAttribute("data-key");
+    await row.focus();
+    await page.keyboard.press("Enter");
+    await title();
+    check(`${name}: keyboard focus moves to Back`, await page.evaluate(() => document.activeElement.id === "back"));
+    await page.keyboard.press("Enter");
+    check(`${name}: and returns to the row`, (await page.evaluate(() => document.activeElement.dataset.key)) === key);
+  }
 
   // Details: columns, tags and the counterpart line.
   const panels = Object.assign({}, ...(await Promise.all([..."0123456789abcdef"].map((h) => data(`panels/${h}.json`).catch(() => ({}))))));
