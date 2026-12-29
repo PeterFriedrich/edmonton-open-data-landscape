@@ -6,6 +6,8 @@
     python -m tools.agent_comparison schedule --phase pilot --models A,B,C [--repeats 2]
     python -m tools.agent_comparison run --phase pilot [--limit N]
     python -m tools.agent_comparison score --phase pilot
+    python -m tools.agent_comparison judge-page --phase pilot            # after score; publish the file it writes
+    python -m tools.agent_comparison verdicts --phase pilot --store F    # F: the page's `verdicts` collection
 
 Questions, answers and raw output are private until the runs end, so they live in
 PRIVATE, never in this repo; tests use made-up questions. The key file is a
@@ -42,6 +44,7 @@ PLAN = ROOT / "docs/PLAN_agent_comparison.md"
 PRIVATE = Path("/home/opc/research/edmonton-open-data-landscape")
 LOCKED = "agent_comparison_answers_LOCKED_2026-12-28.md"
 KEY = "agent_comparison_key.json"
+JUDGE_PAGE = ROOT / "tools/judging_page.html"
 RUNS = "agent-comparison"
 SERVER_CLONE = Path.home() / "edmonton-open-data-landscape-mcp"
 
@@ -314,6 +317,10 @@ def meets(alt, ids, links):
     return all(any(re.search(want[4:], u) for u in links) if want.startswith("url:") else want in ids for want in alt)
 
 
+def depends_on_wording(j):
+    return j.count("|") == 2
+
+
 def judging_id(question, item, answer=None):
     """The same item on the same question is judged once. When the wording decides, once per answer."""
     tail = "|" + hashlib.sha256(answer.encode()).hexdigest()[:12] if answer is not None else ""
@@ -436,8 +443,9 @@ def cmd_score(base, key):
     # No agent, model or run number: the judge must not see who answered.
     answers = {j: next(r["answer"] for r in rows if j in r["pending"]) for j in pending}
     (base / "to_judge.json").write_text(json.dumps(
-        [{"id": j, "question": key[j.split("|")[0]]["question"], "item": j.split("|")[1], "answer": answers[j]}
-         for j in pending], indent=1))
+        [{"id": j, "question": key[j.split("|")[0]]["question"], "item": j.split("|")[1],
+          # An answer's wording often gives its agent away, so it goes along only where the verdict depends on it.
+          "answer": answers[j] if depends_on_wording(j) else None} for j in pending], indent=1))
     print(f"{len(rows)} of {len(schedule)} runs scored, {missing} not run, {sum(r['excluded'] for r in rows)} left out "
           f"(opened our pages), {sum(r['status'] == 'timeout' for r in rows)} timed out, "
           f"{sum(r['no_list'] and r['status'] == 'ok' for r in rows)} without a final list, {len(pending)} items to judge")
@@ -463,6 +471,92 @@ def cmd_score(base, key):
                   f"{mean(lambda r: sum(r['tokens'].values())):,.0f} tokens, "
                   f"${mean(lambda r: r['list_price_usd'] or 0):.2f} at API list price; "
                   f"used our search in {sum(r['used_our_search'] for r in rs)}, reached the API in {sum(r['reached_api'] for r in rs)}")
+
+
+# ---- judging by the owner ----
+
+def choices(j, key):
+    n, item = j.split("|")[:2]
+    if item == "says-none":
+        return ["yes", "no"]
+    return ["fine", "wrong"] + (["needed"] if key[n].get("needed_by_link") else [])
+
+
+def live_view(i):
+    """What the portal says about an id our snapshot lacks, {} if it's missing or private. An outage stops the page:
+    the owner would judge a bare id, wrongly labelled as outside the catalogue."""
+    try:
+        with urllib.request.urlopen(f"https://data.edmonton.ca/api/views/{i}.json", timeout=20) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code in (403, 404):
+            return {}
+        raise
+
+
+def page_items(to_judge, key, assets, live=live_view):
+    """What the judging page shows: the question, what is already accepted, and the item from the catalogue.
+    Nothing about who named it."""
+    out = []
+    for t in to_judge:
+        (n, item), k = t["id"].split("|")[:2], key[t["id"].split("|")[0]]
+        row = {"id": t["id"], "doc": hashlib.sha256(t["id"].encode()).hexdigest()[:16], "question": t["question"],
+               "accepted": [{"id": i, "title": assets[i]["resource"]["name"] if i in assets else i}
+                            for i in sorted(group_ids(k["needed"])) + k["fine"]]
+               + [{"id": w, "title": f"a link matching {w[4:]}"} for g in k["needed"] for alt in g for w in alt if w.startswith("url:")],
+               "nothing": k["nothing"],
+               "choices": choices(t["id"], key), "answer": t["answer"], "url": None, "columns": []}
+        if item == "says-none":
+            row |= {"title": "Does this answer say that nothing is published?", "kind": ""}
+        elif item in assets:
+            r = assets[item]["resource"]
+            row |= {"title": r["name"], "kind": r["type"], "url": assets[item]["link"], "description": r["description"],
+                    "updated": (r.get("data_updated_at") or "")[:10],
+                    "columns": [c for c, f in zip(r["columns_name"], r["columns_field_name"]) if not f.startswith(":@")]}
+        elif item.startswith("http"):
+            row |= {"title": item, "kind": "web page or file", "url": item}
+        else:
+            v = live(item)
+            row |= {"title": v.get("name", item), "kind": "not in the public catalogue", "url": f"https://data.edmonton.ca/d/{item}",
+                    "description": v.get("description", "")}
+        out.append(row)
+    return out
+
+
+def cmd_judge_page(base, key):
+    assets = {a["resource"]["id"]: a for a in load_raw(run_snapshot(base))}
+    items = page_items(json.loads((base / "to_judge.json").read_text()), key, assets)
+    f = base / "judging_page.html"
+    f.write_text(JUDGE_PAGE.read_text().replace("__ITEMS__", json.dumps(items).replace("<", "\\u003c")))
+    print(f"{len(items)} items, saved {f}")
+
+
+def read_verdicts(docs, ids, key):
+    """({judging id: verdict, None if cleared}, ids that no longer wait for one) from the page's store."""
+    out, stale = {}, []
+    for d in docs:
+        if d["id"] not in ids:
+            stale.append(d["id"])
+        elif d["verdict"] is not None and d["verdict"] not in choices(d["id"], key):
+            raise SystemExit(f"verdict {d['verdict']!r} for {d['id']} isn't one of {choices(d['id'], key)}")
+        else:
+            out[d["id"]] = d["verdict"]
+    return out, stale
+
+
+def cmd_verdicts(base, key, store):
+    f, docs = base / "verdicts.json", [json.loads(line)["data"] for line in store.read_text().splitlines() if line.strip()]
+    waiting = {t["id"] for t in json.loads((base / "to_judge.json").read_text())}
+    before = json.loads(f.read_text()) if f.exists() else {}
+    new, stale = read_verdicts(docs, waiting | set(before), key)
+    got = {j: v for j, v in (before | new).items() if v is not None}  # an export of part of the store loses nothing
+    with open(base / f"verdicts_store_{now().replace(':', '')[:17]}.json", "x") as raw:  # with each verdict's time
+        json.dump(docs, raw, indent=1)
+    f.write_text(json.dumps(got, indent=1))
+    print(f"{len(got)} verdicts saved ({len(set(before) - set(new))} from before, not in this export), "
+          f"{len(waiting - set(got))} still waiting; now run score again")
+    if stale:
+        print(f"left out, no longer waiting for a verdict: {', '.join(stale)}")
 
 
 # ---- step 2: the two searches without an agent ----
@@ -501,13 +595,15 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     sub.add_parser("search-only")
-    for name in ("schedule", "run", "score"):
+    for name in ("schedule", "run", "score", "judge-page", "verdicts"):
         p = sub.add_parser(name)
         p.add_argument("--phase", choices=["pilot", "main"], required=True)
         if name == "schedule":
             p.add_argument("--models", required=True, help="full model ids, comma-separated")
             p.add_argument("--repeats", type=int, default=1)
             p.add_argument("--seed", type=int, default=37)
+        if name == "verdicts":
+            p.add_argument("--store", type=Path, required=True, help="the page's verdicts collection, one document per line")
         if name == "run":
             p.add_argument("--limit", type=int, help="at most this many runs, then stop")
     args = ap.parse_args(argv)
@@ -526,6 +622,10 @@ def main(argv=None):
             print(f"{len(runs)} runs scheduled in {base}")
         elif args.cmd == "run":
             cmd_run(base, key, args.limit)
+        elif args.cmd == "judge-page":
+            cmd_judge_page(base, key)
+        elif args.cmd == "verdicts":
+            cmd_verdicts(base, key, args.store)
         else:
             cmd_score(base, key)
 

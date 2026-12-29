@@ -294,3 +294,117 @@ def test_changed_locked_file_is_refused(tmp_path):
     (tmp_path / ac.KEY).write_text(json.dumps({"1": ONE}))
     with pytest.raises(SystemExit, match="changed after the lock"):
         ac.load_key(tmp_path)
+
+
+# ---- judging page ----
+
+def asset(i, name):
+    return {"link": f"https://data.edmonton.ca/x/{name}/{i}", "resource": {
+        "id": i, "name": name, "type": "dataset", "description": "About <b>it</b>", "data_updated_at": "2026-01-02T00:00:00Z",
+        "columns_name": ["Ward", "Hidden region"], "columns_field_name": ["ward", ":@computed_region_x"]}}
+
+
+ASSETS = {i: asset(i, n) for i, n in (("aaaa-1111", "Needed"), ("bbbb-2222", "Also fine"), ("eeee-5555", "Extra"))}
+KEY = {"1": ONE, "2": {**ONE, "needed_by_link": True}, "3": NONE}
+
+
+def waiting(j, answer=None):
+    return {"id": j, "question": "Q?", "item": j.split("|")[1], "answer": answer}
+
+
+def test_page_item_shows_the_catalogue_entry_and_what_is_already_accepted():
+    row, = ac.page_items([waiting("1|eeee-5555")], KEY, ASSETS)
+    assert (row["title"], row["columns"], row["choices"]) == ("Extra", ["Ward"], ["fine", "wrong"])
+    assert [a["title"] for a in row["accepted"]] == ["Needed", "Also fine"]
+
+
+def test_page_item_outside_the_snapshot_still_shows_up():
+    live = {"zz9z-zz9z": {"name": "Unlisted", "description": "d"}}
+    a, b, c = ac.page_items([waiting("1|zz9z-zz9z"), waiting("1|yy9y-yy9y"), waiting("1|https://a.example/f.pdf")], KEY, ASSETS,
+                            live=lambda i: live.get(i, {}))
+    assert (a["title"], b["title"], c["url"]) == ("Unlisted", "yy9y-yy9y", "https://a.example/f.pdf")
+
+
+def test_choices_follow_what_the_scorer_accepts():
+    assert ac.choices("2|eeee-5555", KEY) == ["fine", "wrong", "needed"]
+    assert ac.choices("3|says-none|0123", KEY) == ["yes", "no"]
+    for v in ac.choices("2|eeee-5555", KEY):
+        ac.score_answer("2", KEY["2"], "eeee-5555", KNOWN, {"2|eeee-5555": v}, set())
+
+
+@pytest.fixture
+def scored(tmp_path, monkeypatch):
+    """One finished run that names an unlisted dataset and one whose wording decides."""
+    monkeypatch.setattr(ac, "run_snapshot", lambda base: None)
+    monkeypatch.setattr(ac, "load_raw", lambda snap: list(ASSETS.values()) + [asset("dddd-4444", "Depends")])
+    monkeypatch.setattr(ac, "finished", lambda folder: (folder, {"status": "ok"}))
+    monkeypatch.setattr(ac, "events", lambda f: [None])
+    monkeypatch.setattr(ac, "exists_live", lambda i: True)
+    monkeypatch.setattr(ac, "read_run", lambda e: {
+        "answer": "Found with our search. Datasets: eeee-5555, dddd-4444", "opened_ours": [], "used_our_search": True, "reached_api": False,
+        "tokens": {}, "list_price_usd": 0, "minutes": 1, "n_calls": 1})
+    (tmp_path / "schedule.json").write_text(json.dumps([{"order": 1, "question": "1", "agent": "search", "model": "claude-x-1", "repeat": 1}]))
+    ac.cmd_score(tmp_path, KEY)
+    return tmp_path
+
+
+def test_the_page_does_not_say_who_answered(scored):
+    by = {t["item"]: t["answer"] for t in json.loads((scored / "to_judge.json").read_text())}
+    assert by["eeee-5555"] is None and by["dddd-4444"].startswith("Found")
+    (scored / "to_judge.json").write_text(json.dumps([waiting("1|eeee-5555")]))
+    ac.cmd_judge_page(scored, KEY)
+    page = (scored / "judging_page.html").read_text()
+    assert "Extra" in page and "__ITEMS__" not in page and "<b>it</b>" not in page
+    assert "claude-x-1" not in page and "Found with our search" not in page
+
+
+def store(folder, *docs):
+    f = folder / "store.jsonl"
+    f.write_text("\n".join(json.dumps({"id": str(n), "data": d}) for n, d in enumerate(docs)))
+    return f
+
+
+def test_verdicts_reach_the_score_and_keep_their_time(scored):
+    doc = {"id": "1|eeee-5555", "verdict": "wrong", "at": "2026-01-01T00:00:00Z"}
+    ac.cmd_verdicts(scored, KEY, store(scored, doc))
+    ac.cmd_score(scored, KEY)
+    row, = json.loads((scored / "scores.json").read_text())
+    assert row["wrong"] == ["eeee-5555"] and len(row["pending"]) == 1
+    raw, = scored.glob("verdicts_store_*.json")
+    assert json.loads(raw.read_text()) == [doc]
+
+
+def test_a_verdict_the_scorer_would_not_accept_is_refused():
+    with pytest.raises(SystemExit):
+        ac.read_verdicts([{"id": "1|eeee-5555", "verdict": "needed"}], {"1|eeee-5555"}, KEY)
+
+
+def test_a_verdict_no_longer_needed_is_reported_and_does_not_block_the_rest(scored, capsys):
+    ac.cmd_verdicts(scored, KEY, store(scored, {"id": "1|gone-gone", "verdict": "fine"}, {"id": "1|eeee-5555", "verdict": "fine"}))
+    assert json.loads((scored / "verdicts.json").read_text()) == {"1|eeee-5555": "fine"}
+    assert "left out, no longer waiting for a verdict: 1|gone-gone" in capsys.readouterr().out
+
+
+def test_a_partial_export_keeps_earlier_verdicts_and_a_cleared_one_goes(scored):
+    (scored / "verdicts.json").write_text(json.dumps({"1|aaaa-0000": "fine", "1|eeee-5555": "wrong"}))
+    ac.cmd_verdicts(scored, KEY, store(scored, {"id": "1|eeee-5555", "verdict": None}))
+    assert json.loads((scored / "verdicts.json").read_text()) == {"1|aaaa-0000": "fine"}
+
+
+def test_page_says_nothing_is_published_only_when_the_list_does():
+    by_link = {**BASE, "needed": [[["url:police"]]], "needed_by_link": True}
+    a, b = ac.page_items([waiting("4|eeee-5555"), waiting("3|eeee-5555")], {"3": NONE, "4": by_link}, ASSETS)
+    assert (a["nothing"], [x["title"] for x in a["accepted"]]) == (False, ["a link matching police"])
+    assert (b["nothing"], b["accepted"]) == (True, [])
+
+
+def test_an_outage_stops_the_page_but_a_missing_id_does_not(monkeypatch):
+    def answers(code):
+        def f(url, timeout):
+            raise ac.urllib.error.HTTPError(url, code, "", {}, None)
+        monkeypatch.setattr(ac.urllib.request, "urlopen", f)
+    answers(404)
+    assert ac.live_view("zz9z-zz9z") == {}
+    answers(503)
+    with pytest.raises(ac.urllib.error.HTTPError):
+        ac.live_view("zz9z-zz9z")
