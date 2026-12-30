@@ -174,6 +174,23 @@ const run = async ([name, width, height, colorScheme]) => {
   await page.waitForTimeout(200);
   check(`${name}: and the search then includes them`, parseInt(await text("#count")) > before, await text("#count"));
 
+  if (phone) {
+    // A linked dataset opens before the fonts arrive: the card is measured again once its title has re-wrapped.
+    await page.route("**/*.woff2", async (r) => (await new Promise((done) => setTimeout(done, 800)), r.continue()));
+    const room = async () => { const g = await box("#panel .go"); return height - g.y - g.height; };
+    const gaps = [];
+    for (const u of units.filter((u) => u.title.length > 60).slice(0, 8)) {
+      await page.goto("about:blank");
+      await page.goto(home + "#" + u.id, { waitUntil: "commit" });
+      await title();
+      await page.waitForFunction(() => document.fonts.status === "loaded" && document.fonts.check("800 18px Overpass"));
+      await page.waitForTimeout(400);
+      gaps.push(await room());
+    }
+    await page.unroute("**/*.woff2");
+    check(`${name}: a late font doesn't cut the card short or leave a gap`, gaps.every((g) => g >= 9 && g <= 12), gaps);
+  }
+
   // Links.
   const series = units.find((u) => u.ids);
   await open("#" + series.ids[0]);

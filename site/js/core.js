@@ -71,6 +71,7 @@ function makeSheet(el, onClose) {
     document.body.style.setProperty("--card", short + "px");
   };
   addEventListener("resize", fit);
+  document.fonts.addEventListener("loadingdone", fit); // the title can take a line more or less in the real font
   const full = (on) => {
     el.classList.toggle("full", on);
     const b = el.querySelector(".handle");
