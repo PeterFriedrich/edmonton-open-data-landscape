@@ -116,13 +116,13 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **On a computer a dataset's details are compact: the title is 19 px (was 22), the buttons 34 and 30 px high (were 44), and about 60 characters of tags show, with the rest behind "+N more".** … Rejected: a smaller title only when it is long (titles would change size from one dataset to the next).
 - **2026-12-29** — **Before you zoom in, the map's key says "Topic names (zoom in)" in the topic names' own colour; once they show, it says "Slanted names are ours, not the City's", as before.**
 - **2026-12-29** — **A dataset's details name its source when that isn't the City alone, as the catalogue spells it; both pages' footers say some datasets have other publishers' terms.** … Rejected: tidying the names ("EPSB" stays as published).
-- **2026-12-29** — AMENDED 2026-12-29 by the "Show only on a phone" row (the menus now sit between the search words and the key; the rest stands).
 - **2026-12-29** — **The top bar on a phone is 116 px high, was 160: the title is one line, the search box 36 px high, the word buttons 28 px.**
-- **2026-12-29** — AMENDED 2026-12-30 by the "short card" row (how far the page scrolls for a covered dot; the rest stands). … Rejected: the block kept under the map (on a 664 px screen the map stays where it was).
+- **2026-12-29** — AMENDED 2026-12-30 by the "short card" row (how far the page scrolls for a covered dot) and by the "key under the map" row (the menus sit right above the map, which starts at 263 px; the rest stands). … Rejected: the block kept under the map (on a 664 px screen the map stays where it was).
 - **2026-12-29** — **Dataset row counts may be collected by asking each dataset for `count(*)`; no rows are read. … Rejected for this: the full column statistics (T-1), which can carry personal information.
 - **2026-12-29** — **How similarity works gets its own page, `site/similarity.html`, linked from `site/how.html`. … Rejected: folding it into `how.html` (more technical than that page); showing the five description texts, as the private draft did (the 2026-10-02 rows keep them out of this repo).
 - **2026-12-29** — **A row count that fails is never shown as 0: the dataset keeps its old count, or shows no size, and the run and the build both list it.**
 - **2026-12-30** — **On a phone a dataset opens as a short card, just tall enough for its title and the City button; swipe up or tap the handle for the rest.
+- **2026-12-30** — **On a phone the map's key sits right under the map again, so a dataset's short card covers the key more than the map.**
 
 ## Open work
 

@@ -843,7 +843,7 @@ legend {
     border-bottom: 1px solid var(--line);
   }
   .tools {
-    order: -2;
+    order: -1;
   }
   .left {
     border: 0;
@@ -1099,7 +1099,7 @@ a:hover,
 :root {
   --topic: light-dark(#7a4a00, #f2c879);
 }
-/* The map's key: one row, bottom right, where the whole map has no dots (owner picked version 2, 2026-12-28). On a phone it sits above the map, which puts the map nearer the thumb (owner, 2026-12-29). */
+/* The map's key: one row, bottom right, where the whole map has no dots (owner picked version 2, 2026-12-28). On a phone it sits under the map, so a dataset's short card covers the key more than the map (owner, 2026-12-30). */
 .tools {
   left: auto;
   right: 12px;
@@ -1162,7 +1162,7 @@ body:not(.topics) .shown-names,
 .undo button:hover {
   background: var(--surface);
 }
-/* "Show only" and "Colour by": one bar above the map (owner, 2026-12-29), or on a phone three rows above the key, so that the map sits nearer the thumb. */
+/* "Show only" and "Colour by": one bar above the map (owner, 2026-12-29), or on a phone three rows above it, so that the map sits nearer the thumb. */
 #ticks {
   font-size: 15px;
 }
