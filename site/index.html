@@ -61,10 +61,12 @@
           </p>
           <section class="block" id="browse">
             <h2>Browse the datasets</h2>
-            <div class="swap" id="swap" role="group" aria-label="What to list">
-              <button data-view="cat" aria-pressed="true">What the City files it under</button
-              ><button data-view="top" aria-pressed="false">Most downloaded</button>
-            </div>
+            <select id="view" aria-label="What to list">
+              <option value="cat">What the City files it under</option>
+              <option value="downloads">Most downloaded</option>
+              <option value="rows">Largest (most rows)</option>
+              <option value="refreshed">Recently refreshed</option>
+            </select>
             <div id="cats">
               <div class="bars" id="bars"></div>
               <button class="plain" id="allcats">Show all categories</button>

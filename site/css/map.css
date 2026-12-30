@@ -487,30 +487,6 @@ h1 {
   display: grid;
   gap: 12px;
 }
-.swap {
-  display: grid;
-  grid-template-columns: auto auto;
-  border: 1px solid var(--ink);
-  border-radius: var(--r);
-  overflow: hidden;
-}
-.swap button {
-  min-height: 44px;
-  padding: 4px 10px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  font-size: 15px;
-  line-height: 1.2;
-}
-.swap [aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 600;
-}
-.swap button:focus-visible {
-  outline-offset: -4px;
-}
 .since {
   font-size: 14px;
   color: var(--muted);
@@ -727,7 +703,7 @@ legend {
   font-weight: 800;
 }
 .only #ticks > :not(.by),
-.only #swap,
+.only #view,
 .only #cats,
 .only #found {
   display: none;
@@ -968,7 +944,8 @@ legend {
 .rel li:last-child button {
   padding-bottom: 0;
 }
-#swap {
+#view {
+  width: 100%;
   margin-bottom: 12px;
 }
 #more {
@@ -1073,7 +1050,6 @@ legend {
 /* Marks on the map are black (white in dark mode), which stands apart from every dot colour, also for colour-blind people.
    Links are blue with an underline (owner, 2026-12-28); purple would read as "already visited".
    A pressed button is black too, so its focus ring is light. */
-.swap [aria-pressed="true"]:focus-visible,
 .chips [aria-pressed="true"]:focus-visible {
   outline-color: var(--bg);
 }

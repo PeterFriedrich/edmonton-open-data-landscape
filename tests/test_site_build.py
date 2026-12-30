@@ -166,6 +166,15 @@ def test_search_ranks_titles_then_tags_then_columns_and_says_which():
     assert ask("species", None) is None        # before the column names have loaded
 
 
+def test_the_list_puts_the_most_first_and_the_unknown_last():
+    us = [{"n": "none", "downloads": 9}, {"n": "empty", "rows": 0}, {"n": "big", "rows": 1000, "refreshed": "2026-01-31"},
+          {"n": "tie", "rows": 20, "downloads": 1, "refreshed": "2026-12-01"}, {"n": "tie, used more", "rows": 20, "downloads": 5}]
+    order = lambda key: run_core(f"{json.dumps(us)}.sort(byMost({json.dumps(key)})).map((u) => u.n)")
+    assert order("rows") == ["big", "tie, used more", "tie", "empty", "none"]
+    assert order("refreshed")[:3] == ["tie", "big", "none"]
+    assert order("downloads")[:3] == ["none", "tie, used more", "tie"]
+
+
 def test_a_dataset_no_dot_stands_for_is_reported():
     rows = [{"id": "aaaa-0001", "ids": ["aaaa-0002"]}]
     snap = {i: {"type": t} for i, t in (("aaaa-0001", "dataset"), ("aaaa-0002", "dataset"), ("lost-0001", "dataset"), ("filt-0001", "filter"))}

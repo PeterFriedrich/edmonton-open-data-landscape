@@ -282,30 +282,36 @@ const FEAT = (() => {
   const STEP = 15;
   let hits = [],
     n = STEP,
-    view = "cat",
     narrowed = false,
     how = null; // how each hit was found (match in core.js)
   const show = () => {
+    const view = $("view").value;
     $("cats").hidden = view !== "cat";
     $("found").hidden = view === "cat" && !narrowed;
-    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view));
+    // What the number in each row is.
+    if (L)
+      $("since").textContent =
+        view === "rows"
+          ? "Number of rows (for a series, its largest)"
+          : view === "refreshed"
+            ? "Date last refreshed"
+            : "Number of downloads since " + L.meta.downloads_from;
   };
   // Leaving the categories also clears the chosen one, so no hidden filter is left on.
-  $("swap").onclick = (e) => {
-    const b = e.target.closest("[data-view]");
-    if (!b) return;
-    view = b.dataset.view;
+  $("view").onchange = () => {
     const on = document.querySelector("#bars [aria-pressed=true]");
-    if (view !== "cat" && on) on.click();
-    show();
+    if ($("view").value !== "cat" && on) on.click();
+    else L?.run();
   };
   const rows = () => {
+    const view = $("view").value,
+      fact = (u) => (view === "refreshed" ? (u.refreshed ?? "unknown") : num(u[view === "rows" ? "rows" : "downloads"]));
     $("res").innerHTML =
       hits
         .slice(0, n)
         .map(
           (u) =>
-            `<li><button data-key="${esc(u.key)}"><span>${esc(u.title)}</span><b>${num(u.downloads)}</b><small>${esc(catOf(u))}, refreshed ${esc(u.refreshed ?? "unknown")}</small>${how.get(u).why ? `<small>${esc(how.get(u).why)}</small>` : ""}</button>${FEAT.add(u)}</li>`,
+            `<li><button data-key="${esc(u.key)}"><span>${esc(u.title)}</span><b>${esc(fact(u))}</b><small>${esc(catOf(u))}${view === "refreshed" ? "" : `, refreshed ${esc(u.refreshed ?? "unknown")}`}</small>${how.get(u).why ? `<small>${esc(how.get(u).why)}</small>` : ""}</button>${FEAT.add(u)}</li>`,
         )
         .join("") || "<li>No matching datasets. Try one word.</li>";
     $("more").hidden = hits.length <= n;
@@ -443,11 +449,11 @@ const FEAT = (() => {
   }).then(
     (l) => {
       FEAT.ready(l);
-      $("since").textContent = "Number of downloads since " + l.meta.downloads_from;
       $("asof").textContent = l.meta.date;
       $("stale").textContent = staleNote(l.meta.date);
       byId = new Map(l.units.flatMap((u) => [u.id, ...(u.ids ?? [])].map((id) => [id, u])));
       L = l;
+      show();
       addEventListener("hashchange", go);
       if ($("q").value.trim()) columns(); // typed before the map was ready
       go();
