@@ -1,0 +1,70 @@
+# Plan: better "Most similar datasets" lists for the surveys (T-53)
+
+**Status 2026-12-30: the owner approved the fix. This plan and its three choices are proposed. Build after the 2027-01-01 run.** Numbers are from the 2026-12-25 snapshot
+unless a line says otherwise.
+
+## In short
+
+285 of the 916 dots are Edmonton Insight Community surveys, and nearly all of them list the same few questionnaires as most similar. They get lists made another way, which
+name datasets on the survey's subject where the City has any. The other 631 lists and the map stay as they are.
+
+| Top five of the 285 surveys | Now | Proposed |
+|---|---|---|
+| Lists holding the most repeated dataset | 268 | 137 |
+| Different datasets used | 25 | 256 |
+| Places that changed from 2026-12-11 to 2026-12-25, of 5 | 0.56 | 0.06 |
+
+The third row may flatter the proposal: the 2026-12-11 lists on the "now" side were made before tags were sorted (2026-12-23), which moved lists by itself.
+
+## How a survey's list is made
+
+1. **Drop copied sentences.** A sentence that more than `RARE_TEXT_MAX_UNITS` dots share (numbers ignored) is left out of the text. For the surveys that leaves the title and the tags.
+2. **Compare again** with the same language model.
+3. **Mark down datasets that are close to everything** (CSLS, k=10, a standard correction for this; `docs/FINDINGS_text_length_2026-11-28.md`).
+4. **Leave out every other survey**, not only the Insight Community ones.
+
+**Found while planning:** the tested version recognised surveys by the City's category, which misses 8, such as "Edmontonians' Perception Survey - Park Usage" (in 60 lists).
+`is_survey` in `src/site_build.py` catches them. That is why this table says 137 and 256 where `TODO.md` says 122 and 250: the freed places went partly to SafeCityYEG Data.
+
+## What stays weak
+
+- **SafeCityYEG Data is in 137 of the 285 lists**, and "Annual Collision Report - Objects" in 82.
+- **A survey on a subject the City has no data on still gets five datasets** (Gift Shops). Choice 1.
+- **No labels.** One session read 10 random lists. The older hand check left these surveys out.
+
+## The build
+
+**PR 1: the lists**
+- **New module `src/survey_lists.py`:** reads the raw snapshot, the inventory, the unit list and the programmes; writes `data/processed/similarity/<date>/survey_lists.csv`
+  (unit, rank, neighbour, score). No description text in the output. It takes about 95 seconds and 0.9 GB of memory.
+- **`src/site_build.py`** uses that file for the 285 and the present matrix for everyone else. It stops if the file is missing, or if a survey has no list.
+- **Page text:** "How the map works" and "How similarity works" both say these lists say little. Both get the new method and its limits, and the panel of these surveys gets a line
+  saying their list is made differently.
+- **`data/site/` is rebuilt**, and the PR shows old and new lists for a sample.
+- `docs/DECISIONS.md` row, citing the tests below.
+
+**PR 2: the weekly job**, together with PR 4 of `docs/PLAN_site_updates.md`, before Friday 2027-01-08. The order is programmes, survey lists, site build. If the new step fails, the
+site keeps last week's data and an issue is filed, as for any other site step; the snapshot has already landed. PR 1 must be in first.
+
+## Tests
+
+Each is broken on purpose once to see it go red.
+
+| What could go wrong | Test |
+|---|---|
+| A survey appears in one of the 285 lists | made-up data with a survey filed under another category |
+| Another dataset's list changes | the 631 are identical with and without the new file |
+| The new file is missing, partial or from another snapshot | the build stops |
+| Copied sentences stay in | a sentence shared by many dots doesn't change the text; a rare one does |
+| The lists drift back to one dataset | the build notes it in the weekly update when one dataset is in more than 60% of the lists (now 48%) |
+
+## Choices for the owner
+
+1. **Surveys with no good match.** Proposed: show the five anyway, with the line in the panel. A cut-off ("no close match") needs a score limit, and nothing has been labelled to set one.
+2. **A hand check before it goes live.** Proposed: yes, a short one. 20 random surveys, old and new list side by side, and you say which is better. If the new one doesn't win on
+   at least 12, it doesn't ship.
+3. **The page text above.** Proposed: yes. The present sentences would be wrong once the lists change.
+
+## Not in this plan
+
+The other 631 lists, the map, search, and the "Text-length lean" item in `TODO.md`, which would apply the same method to every dataset and needs new labels first.
