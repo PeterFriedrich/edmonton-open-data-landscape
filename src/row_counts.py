@@ -6,7 +6,8 @@ Reasoning: docs/PLAN_dataset_facts.md; the API's limits: data/DATA.md, "Row coun
 
     python -m src.row_counts [--out data/row_counts.csv]
 
-Writes one row per counted dataset: id, rows, counted_on, data_updated_at (the snapshot's, when it was asked).
+Writes one row per counted dataset: id, rows, counted_on (the UTC date
+the run started), data_updated_at (the snapshot's, when it was asked).
 The file is saved after every answer. A dataset that fails is tried once more at the end; if that fails too
 it keeps its old count and date, or has no row, and is listed. Datasets that left the catalogue lose their row.
 

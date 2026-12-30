@@ -24,7 +24,7 @@ A dataset's details get three new facts, for people choosing a dataset for a pro
 
 ## PR B: row counts
 
-- **New module `src/row_counts.py`:** asks `/resource/{id}.json?$select=count(*)` for each of the 1,429 datasets, one request every 5 seconds (about 2 hours).
+- **New module `src/row_counts.py`:** asks `/resource/{id}.json?$select=count(*)` for each of the 1,429 datasets, one request every 5 seconds (planned as about 2 hours; the first run took 2 h 51 min and got 1,425).
 - **Output `data/row_counts.csv`:** id, rows, date counted, and the dataset's `data_updated_at` at that time. Only counts, so it can be public.
 - **Later runs** ask only for datasets whose `data_updated_at` moved: about 440 a week.
 - **No silent gaps:** a dataset that fails keeps its old count and date, or shows no size, and the run lists it. A run in which more than 5% of all datasets go unanswered is an error.
