@@ -1,6 +1,6 @@
 # Plan: draw each family as one dot (T-55)
 
-**Status 2026-12-30: proposed. The mock-up is approved; the three choices below are open.** Build after PR 1 of `docs/PLAN_survey_lists.md` (T-53).
+**Status 2026-12-30: the mock-up is approved and the owner made the three choices below.** Build after PR 1 of `docs/PLAN_survey_lists.md` (T-53).
 Numbers are from the 2026-12-25 data.
 
 ## In short
@@ -11,13 +11,13 @@ map goes from 916 dots to 771. No dataset leaves the map's data, the search or t
 Approved in the [mock-up](https://claude.ai/artifact/Wu9XgD3ecu3ZhZitLQfVS1) (private): one dot by default, the ring, the handling of near misses, and a second click to close. `TODO.md`
 T-55 has the sizes and distances.
 
-## Your choices
+## The owner's choices (2026-12-30: all three as proposed)
 
-1. **What do the counts say?** Proposed: as now, every member counts (916). The lists still name each member, so the numbers match what you can scroll through. Counting a family
+1. **What do the counts say?** As now: every member counts (916). The lists still name each member, so the numbers match what you can scroll through. Counting a family
    once gives 771, but then "4 datasets" could sit above 9 rows. Cost: a filter can say 12 and show 9 dots; the key's "Several versions or parts" explains it.
-2. **Does the "Families: one dot / separate" switch ship?** Proposed: no. It was for comparing. Search, the lists and a click reach every member, and with the switch each
+2. **Does the "Families: one dot / separate" switch ship?** No. It was for comparing. Search, the lists and a click reach every member, and with the switch each
    feature would need testing twice.
-3. **Another family in "Most similar": one line or several?** Proposed: one line, its best match. Today 214 of the 916 top fives name two or more members of one other family, such as
+3. **Another family in "Most similar": one line or several?** One line, its best match. Today 214 of the 916 top fives name two or more members of one other family, such as
    the same census table by ward and by neighbourhood. This wasn't in the mock-up.
 
 ## The data (PR 1)
