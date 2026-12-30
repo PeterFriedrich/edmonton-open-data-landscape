@@ -45,7 +45,7 @@ The count step joins the weekly job after `docs/PLAN_site_updates.md` PR 4, so n
 
 1. **Counting rows asks the dataset itself, not only the catalogue.** So far everything came from the catalogue. Proposed: yes, for counts only. It gets a `docs/DECISIONS.md` row.
 2. **A "Has locations" menu in "Show only"?** Proposed: not yet. It takes 37 px from a phone's screen, which was just freed for the map, and the computer's bar is full. The fact goes in the details first.
-3. **Colour or filter the map by size?** Proposed: later, once the counts are in and we know how they spread.
+3. **Colour or filter the map by size?** Proposed: later, once the counts are in and we know how they spread. **Colour: built 2026-12-30** (`docs/DECISIONS.md`). The filter is still open.
 
 ## Checks
 

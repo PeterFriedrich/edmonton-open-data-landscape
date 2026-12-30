@@ -19,7 +19,9 @@ pages).
 Writes `<out>/`:
 - the pages, styles, scripts and font, copied from `site/`
 - `map.json`          one row per unit: key, id, title, x, y, category, programme, downloads, refreshed,
-                      first_listed (see `activity`), ids, tags, geo (see `facts`), source (see `source`)
+                      first_listed (see `activity`), ids, tags, geo (see `facts`), source (see `source`),
+                      rows (its largest member's, for the colours; left out when any member is uncounted, as
+                      that one may be the largest, see `sizes`)
 - `names.json`        the names drawn on the map: City categories and our topics (`data/topics.csv`)
 - `columns.json`      unit key -> column names, for the search box; surveys are left out
 - `removed.json`      id -> title, last snapshot and current type, for former datasets (see `removed`)
@@ -52,7 +54,7 @@ log = logging.getLogger("site_build")
 
 PORTAL = "https://data.edmonton.ca/d/{}"
 MAP_KEYS = ("key", "id", "title", "x", "y", "category", "programme", "n_members",
-            "downloads", "refreshed", "first_listed", "ids", "tags", "geo", "source")
+            "downloads", "refreshed", "first_listed", "ids", "tags", "geo", "source", "rows")
 NAME_KEYS = ("name", "kind", "x", "y", "n")
 REMOVED_KEYS = ("title", "last_seen", "now")
 PANEL_KEYS = ("neighbours", "siblings", "n_siblings", "columns", "counterparts", "views", "rows")
@@ -324,6 +326,7 @@ def build(units, coords, programmes, S,
         f = (info or {}).get(u["unit"], {})
         x, y = coords[u["unit"]]
         prog = programmes.get(u["unit"])
+        size = (rows or {}).get(u["unit"])
         map_rows.append(only({
             "key": keys[u["unit"]],
             "id": u["representative_id"],
@@ -335,6 +338,7 @@ def build(units, coords, programmes, S,
             "n_members": int(u["n_members"]),
             **(act or {}).get(u["unit"], {}),
             **{key: f[key] for key in ("ids", "tags", "geo", "source") if f.get(key)},
+            **({"rows": size["high"]} if size and not size["uncounted"] else {}),
         }, MAP_KEYS))
 
     panels = {}
