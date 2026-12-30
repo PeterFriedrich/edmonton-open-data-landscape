@@ -146,6 +146,19 @@ const run = async ([name, width, height, colorScheme]) => {
   const unknown = units.some((u) => u.downloads == null);
   check(`${name}: "too new or unknown" is hollow in the key`, (await page.locator("#key .hollow").count()) === (unknown ? 1 : 0) || !unknown);
   await shot("downloads");
+  await page.selectOption("#mode", "rows");
+  const bands = [0, 100, 1e3, 1e4, 1e5].filter((b, i, all) => units.some((u) => u.rows >= b && !(u.rows >= all[i + 1]))).length;
+  check(`${name}: the key for size names every band in use, and "unknown" is hollow`, (await page.locator("#key li").count()) === bands + units.some((u) => u.rows == null) && (await page.locator("#key .hollow").count()) === +units.some((u) => u.rows == null), await text("#key"));
+  // A big dataset must not get the pale colour.
+  const colours = await page.evaluate(() => [...document.querySelectorAll("#key li")].map((li) => [li.textContent, li.firstChild.style.background]));
+  check(`${name}: 100,000 rows or more has the strongest colour`, colours.some(([t, c]) => t === "100,000 or more" && c.includes("--b4")), colours);
+  // Its bands have the longest names. The key may not grow a line for them.
+  const sizeKey = await box(".tools");
+  await page.selectOption("#mode", "refreshed");
+  check(`${name}: the key for size is no taller than the one for dates`, sizeKey.height <= (await box(".tools")).height, sizeKey);
+  await page.selectOption("#mode", "rows");
+  await shot("rows");
+  await page.selectOption("#mode", "downloads");
 
   // A word that is only a column name: found once the column names load, and the row says which.
   slow = true;

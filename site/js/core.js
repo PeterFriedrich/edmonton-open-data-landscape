@@ -157,7 +157,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     shards = new Map();
   const days = (d) => Math.round((Date.parse(meta.date) - Date.parse(d)) / 864e5);
   const isNew = (u) => u.first_listed != null && u.first_listed > meta.downloads_from;
-  // In the last two, the sixth value means "not known": a hollow dot, so it can't pass for a dot that is filtered out.
+  // In all but the first, the sixth value means "not known": a hollow dot, so it can't pass for a dot that is filtered out.
   const MODES = {
     kind: { names: KINDS, vars: ["--k0", "--k1", "--k2"], of: kind },
     downloads: {
@@ -169,6 +169,12 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       names: ["over 3 years ago", "1–3 years", "within a year", "within a month", "within a week", "unknown"],
       vars: ["--b0", "--b1", "--b2", "--b3", "--b4", "--map"],
       of: (u) => (u.refreshed == null ? 5 : [1095, 365, 31, 7].filter((d) => days(u.refreshed) <= d).length),
+    },
+    // A series counts its largest member. An empty dataset has 0 rows, which is a count.
+    rows: {
+      names: ["under 100", "100–999", "1,000–9,999", "10,000–99,999", "100,000 or more", "unknown"],
+      vars: ["--b0", "--b1", "--b2", "--b3", "--b4", "--map"],
+      of: (u) => (u.rows == null ? 5 : [100, 1e3, 1e4, 1e5].filter((b) => u.rows >= b).length),
     },
   };
   const ext = (k) => [Math.min(...units.map((u) => u[k])), Math.max(...units.map((u) => u[k]))];

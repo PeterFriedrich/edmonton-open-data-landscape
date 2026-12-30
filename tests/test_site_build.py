@@ -339,11 +339,12 @@ def test_a_dataset_without_a_count_is_reported_and_never_shown_as_empty():
         {"series": {"low": 402, "high": 402, "uncounted": 1}, "bbbb-0001": {"low": 0, "high": 0, "uncounted": 0}}, ["aaaa-0002"], [])
 
 
-def test_sizes_reach_the_panels():
+def test_sizes_reach_the_panels_and_a_dot_takes_its_largest_member():
     units, coords, programmes, S = fixture()
-    size = {"low": 1, "high": 2, "uncounted": 0}
-    rows, panels, _ = sb.build(units, coords, programmes, S, rows={"a": size})
-    assert [panels[r["key"]]["rows"] for r in rows] == [size, None, None, None]
+    size, empty = {"low": 1, "high": 2, "uncounted": 0}, {"low": 0, "high": 0, "uncounted": 0}
+    rows, panels, _ = sb.build(units, coords, programmes, S, rows={"a": size, "b": empty})
+    assert [panels[r["key"]]["rows"] for r in rows] == [size, empty, None, None]
+    assert [r.get("rows", "no count") for r in rows] == [2, 0, "no count", "no count"]
 
 
 OUTSIDE = {"General-Information_Internal-or-External": "Externally Sourced Data"}

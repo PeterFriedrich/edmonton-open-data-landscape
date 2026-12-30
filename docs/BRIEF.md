@@ -123,6 +123,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **A row count that fails is never shown as 0: the dataset keeps its old count, or shows no size, and the run and the build both list it.**
 - **2026-12-30** — **On a phone a dataset opens as a short card, just tall enough for its title and the City button; swipe up or tap the handle for the rest.
 - **2026-12-30** — **On a phone the map's key sits right under the map again, so a dataset's short card covers the key more than the map.**
+- **2026-12-30** — **The map can be coloured by size: "Size (rows)" in "Colour by", in five fixed bands (under 100, 100 to 999, 1,000 to 9,999, 10,000 to 99,999, 100,000 or more), with a hollow dot for "unknown".
 
 ## Open work
 
