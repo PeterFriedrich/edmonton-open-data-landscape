@@ -1,31 +1,47 @@
-# DATA_ISSUES — defects in data we do not control, and what we've told the publisher
+# DATA_ISSUES — where defects in other people's data are recorded
 
-**What belongs here:** a defect in a source we consume — plus the evidence, what
-it breaks on our side, and **whether anyone has been told**. One row per defect,
-newest first.
+**No rows here.** Every project's upstream defects are GitHub issues in one
+register, `PeterFriedrich/data-issues`, with whether the publisher has been told
+as a label: https://github.com/PeterFriedrich/data-issues/issues
 
-**What does NOT belong here:**
+- **This project's defects:** filter that list by the label `project:<this repo>`.
+- **A private repo's defects, and every data request** (data we want that isn't
+  open), are in the private `PeterFriedrich/data-issues-data` instead.
 
-| this file | where it goes instead |
-|---|---|
-| how a source is shaped, its columns, its quirks | `data/DATA.md` |
-| our own build work and backlog | `TODO.md` |
-| a locked decision + its reasoning | `docs/DECISIONS.md` |
-| an audit we ran over our own pipeline | `docs/AUDIT_LEDGER.md` |
+## Reporting a new one
 
-⚠️ **The point of the file is the last column.** Findings that never leave the
-repo are the standing failure mode: a measured upstream defect can be archived
-unsent as a sub-item of a closed parent and go invisible. Status must be one of
-**NOT SENT · SENT (date) · ACKNOWLEDGED (date) · FIXED (date) · WONTFIX**, and
-"the artifact exists" is **not** sent.
+Send it to the `data-issues` session as soon as you find it. Don't create the issue
+yourself: the owner approves the text first, because a public issue can't be
+recalled. If you can't message that session (a cloud VM, or it isn't running), open
+a `TODO.md` item with the same text and tell the owner. A finding that never leaves
+the repo is the standing failure mode.
 
----
+Say:
+- the source or dataset, with its id, and the date you found it;
+- the defect, and what it breaks here;
+- the evidence as `<repo>@<sha>:<path>`, on a pushed commit;
+- whether this repo is private. A private repo's name, paths and data never go in
+  the public register.
 
-| Date found | Source / dataset | Defect | Evidence | What it breaks here | Status |
-|------------|------------------|--------|----------|---------------------|--------|
-| 2026-12-30 | data.edmonton.ca `hygp-5fnr` "Rental Booking Information" | The dataset is listed but its data can't be read: the API answers 404, "Dataset '_rufy-phwm' was not found". | Asked 3 times 2026-12-30 (`count(*)` twice, one row once); its catalogue page data still answers. | It shows no size. Anyone who opens it through the API gets an error. | NOT SENT |
-| 2026-12-30 | data.edmonton.ca, 11 datasets with no rows: `39my-9n5c`, `epqc-y5cq`, `vfki-xv3i` (photo enforcement zones), `4ud2-zy2w`, `66mx-uik9`, `bbsh-6tw8`, `m3jv-he7w`, `pndv-73xw`, `pver-59ev` (Speed Check Signs DFS725, 286, 708, 726, 285, 701), `6d7m-rasa` and `s682-uxi2` (both marked deprecated) | They are listed like any other dataset but are empty. The two deprecated ones look empty on purpose: their descriptions say they will be deleted and name a replacement. The other nine give no reason (read by the `data-issues` session, 2026-12-30). | `count(*)` gave 0 and a request for one row returned none, 2026-12-29 and 30. | Their details say "0 rows", and the speed-sign series starts at 0. | NOT SENT |
-| 2026-12-29 | data.edmonton.ca `bcen-sjmi` "Continuing Care Accommodation Standards Compliance Reporting - Map View" | The map's name and description are about continuing care, but the catalogue says it is made from `bqps-zc8y` "Mosquito Application by Helicopter (2019)". | `parent_fxf` in the 2026-12-25 snapshot; name and description also read from the public API 2026-12-29. What the map itself draws was not looked at. The only clear mismatch found by comparing the titles of all 459 maps and charts with their dataset's title and tags. | A dataset's details list the City's maps of it, so the mosquito series ("Mosquito Application by Helicopter") lists this one. We show what the catalogue says. | NOT SENT |
-| 2026-12-25 | data.edmonton.ca `wh44-4bkz` "Edmonton Business Census - Neighbourhood Aggregation" | Nearly every row is repeated six times. The copies agree on the business count, but in 56 neighbourhood-years a copy has a blank employee count and in 20 the boundary shape differs. **Low priority** (owner). | All 3,275 rows, read 2026-12-25 through the public API: 548 neighbourhood-years, of which 543 appear 6 times, 3 appear 5 times and 2 once. Found by `open-data-scape-labels`, reproduced here. Its parent `8c4b-u4a4` needs a login, so where the repeats start is unknown. | Nothing: we use catalogue metadata only. Anyone who sums the rows gets about six times too many businesses (311,179 against 52,031 counted once, all years). | NOT SENT · [data-issues#21](https://github.com/PeterFriedrich/data-issues/issues/21) |
-| 2026-12-24 | data.edmonton.ca, whole catalogue | The portal's Department field isn't public, so nobody outside the City can list datasets by department. The fix is to publish the field. | No department field in the 2,096 assets of the 2026-12-18 snapshot or in the public facets API (both checked 2026-12-25). S40 found the public API returns no datasets for any department. | We can't group, filter or colour by department. `attribution` is not a substitute: 1,397 of 2,096 assets say only "City of Edmonton" and 469 are blank. | NOT SENT · [data-issues#19](https://github.com/PeterFriedrich/data-issues/issues/19) |
-| 2026-12-24 | data.edmonton.ca `7afh-aawr` "Recreation Facilities_Drop-in Swimming" and `y7pw-4xyu` "Recreation Facilities_Drop-in Swimming Detail" | The titles don't say how the two differ. The first holds lane swimming only; the second holds every aquatic activity except lane swimming. "Detail" reads as a fuller version of the first. | Both descriptions, 2026-12-18 snapshot | Someone who takes one by its title misses the other half. Our search ranks the non-lane dataset first for "lane swimming schedule" (0.4787 against 0.4681, k=4). | NOT SENT · [data-issues#20](https://github.com/PeterFriedrich/data-issues/issues/20) |
+## What stays in this repo
+
+How the project reads around a defect goes in `data/DATA.md`, with a link to the
+issue. A number that rests on that workaround may need a row in
+`docs/ASSUMPTIONS.md`.
+
+## Old rows and their issues
+
+The table moved to the register on 2026-12-30. Its last version, with the evidence for
+each row, is at [`b0b9a46`](https://github.com/PeterFriedrich/edmonton-open-data-landscape/blob/b0b9a4647db21cdbaab6892bee90cda3ac68b890/docs/DATA_ISSUES.md).
+
+| Old row | Dataset | Issue |
+|---|---|---|
+| 2026-12-30 | `hygp-5fnr` Rental Booking Information: its data can't be read | [#25](https://github.com/PeterFriedrich/data-issues/issues/25) |
+| 2026-12-30 | Datasets with no rows | [#26](https://github.com/PeterFriedrich/data-issues/issues/26), which covers nine of the 11 |
+| 2026-12-29 | `bcen-sjmi` continuing care map, tied to a mosquito dataset | [#24](https://github.com/PeterFriedrich/data-issues/issues/24) |
+| 2026-12-25 | `wh44-4bkz` business census: rows repeated six times | [#21](https://github.com/PeterFriedrich/data-issues/issues/21) |
+| 2026-12-24 | Whole catalogue: the Department field isn't public | [#19](https://github.com/PeterFriedrich/data-issues/issues/19) |
+| 2026-12-24 | `7afh-aawr` and `y7pw-4xyu` drop-in swimming: unclear titles | [#20](https://github.com/PeterFriedrich/data-issues/issues/20) |
+
+The other two empty datasets, `6d7m-rasa` and `s682-uxi2`, have no issue on purpose: the
+City marked them deprecated and names their replacements.

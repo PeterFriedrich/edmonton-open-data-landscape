@@ -2,8 +2,9 @@
 
 Reference for raw input files. Update this file when you discover column name
 quirks, encoding issues, or anything unexpected. Do not rely on memory — write it
-down here. A defect in the *publisher's* data goes in `docs/DATA_ISSUES.md`,
-with a status saying whether they have been told.
+down here. A defect in the *publisher's* data goes to the central register
+(`docs/DATA_ISSUES.md` says how); how we read around it stays here, with a link
+to the issue.
 
 **Download completeness:** an API that pages or caps (`$limit` on Socrata, for
 instance) truncates *silently* — it returns exactly that many rows with no
@@ -253,7 +254,7 @@ read live yet.
 - **Our counts are in `data/row_counts.csv`**, written by `src/row_counts.py`: `id`, `rows`, `counted_on` (UTC date the run started), `data_updated_at` (the snapshot's value
   when it was asked; a dataset is asked again only when that moves). A dataset with no answer has no row, never a 0.
 - **First full run, 2026-12-29 22:52 to 2026-12-30 01:43 UTC:** 1,425 of 1,429 answered, no "slow down". It took 2 h 51 min, because the speed-sign tables have about
-  3 million rows each. Without a count: `2xsv-ny7e`, `9amg-7r7p` and `h2v4-zkmj` gave nothing in 60 s, twice; `hygp-5fnr` is broken (`docs/DATA_ISSUES.md`).
+  3 million rows each. Without a count: `2xsv-ny7e`, `9amg-7r7p` and `h2v4-zkmj` gave nothing in 60 s, twice; `hygp-5fnr` is broken (data-issues [#25](https://github.com/PeterFriedrich/data-issues/issues/25)).
   11 datasets really have 0 rows: asked again for one row, the portal returned none.
 
 ### data.calgary.ca catalogue metadata (Socrata)

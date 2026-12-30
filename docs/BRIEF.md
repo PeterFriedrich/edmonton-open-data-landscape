@@ -185,12 +185,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 
 ## Known upstream data defects
 
-- 2026-12-30 · data.edmonton.ca `hygp-5fnr` "Rental Booking Information": The dataset is listed but its data can't be read: the API answers 404, "Dataset '_rufy-phwm' was not found". — status: NOT SENT
-- 2026-12-30 · data.edmonton.ca, 11 datasets with no rows: `39my-9n5c`, `epqc-y5cq`, `vfki-xv3i` (photo enforcement zones), `4ud2-zy2w`, `66mx-uik9`, `bbsh-6tw8`, `m3jv-he7w`, `pndv-73xw`, `pver-59ev` (Speed Check Signs DFS725, 286, 708, 726, 285, 701), `6d7m-rasa` and `s682-uxi2` (both marked deprecated): They are listed like any other dataset but are empty. The two deprecated ones look empty on purpose: their descriptions say they will be deleted and name a replacement. The other nine give no reason (read by the `data-issues` session, 2026-12-30). — status: NOT SENT
-- 2026-12-29 · data.edmonton.ca `bcen-sjmi` "Continuing Care Accommodation Standards Compliance Reporting - Map View": The map's name and description are about continuing care, but the catalogue says it is made from `bqps-zc8y` "Mosquito Application by Helicopter (2019)". — status: NOT SENT
-- 2026-12-25 · data.edmonton.ca `wh44-4bkz` "Edmonton Business Census - Neighbourhood Aggregation": Nearly every row is repeated six times. The copies agree on the business count, but in 56 neighbourhood-years a copy has a blank employee count and in 20 the boundary shape differs. **Low priority** (owner). — status: NOT SENT · [data-issues#21](https://github.com/PeterFriedrich/data-issues/issues/21)
-- 2026-12-24 · data.edmonton.ca, whole catalogue: The portal's Department field isn't public, so nobody outside the City can list datasets by department. The fix is to publish the field. — status: NOT SENT · [data-issues#19](https://github.com/PeterFriedrich/data-issues/issues/19)
-- 2026-12-24 · data.edmonton.ca `7afh-aawr` "Recreation Facilities_Drop-in Swimming" and `y7pw-4xyu` "Recreation Facilities_Drop-in Swimming Detail": The titles don't say how the two differ. The first holds lane swimming only; the second holds every aquatic activity except lane swimming. "Detail" reads as a fuller version of the first. — status: NOT SENT · [data-issues#20](https://github.com/PeterFriedrich/data-issues/issues/20)
+(no rows in the six-column table of `docs/DATA_ISSUES.md`)
 
 ## Where things live
 
