@@ -86,17 +86,34 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "building permit"), [word, hits]);
     const browse = await box("#browse h2");
     check(`${name}: "Show only" is above the key, and short`, bar.y + bar.height <= key.y + 1 && bar.height <= 150, [bar, key]);
-    // The lowest dot is where the details open: the map moves up only until its bottom edge clears them.
-    const low = await page.evaluate(() => {
+    // The short card leaves the map where it is, unless it would cover the dot. Then the page slides, no further than that takes.
+    const blueDot = (from, to) => page.evaluate(([from, to]) => {
       const c = document.querySelector("#map"), r = c.getBoundingClientRect(), k = c.width / r.width, px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
       const blue = [1, 3, 5].map((i) => parseInt(css("--k0").slice(i, i + 2), 16));
-      for (let i = px.length - 4; i > 0; i -= 4) if (blue.every((v, j) => px[i + j] === v)) return [r.left + ((i / 4) % c.width) / k, r.top + Math.floor(i / 4 / c.width) / k - 3];
-    });
-    await page.touchscreen.tap(...low);
-    await page.locator("#panel .title").waitFor();
+      for (let i = 4 * c.width * Math.floor(c.height * to) - 4; i > 4 * c.width * c.height * from; i -= 4) if (blue.every((v, j) => px[i + j] === v)) return [r.left + ((i / 4) % c.width) / k, r.top + Math.floor(i / 4 / c.width) / k - 3];
+    }, [from, to]);
+    const tapDot = async (dot) => {
+      await page.touchscreen.tap(...dot);
+      await page.locator("#panel .title").waitFor();
+      await page.waitForTimeout(700); // the card and the page both slide
+      return [await box("#map"), await box("#panel"), await box("#panel .go")];
+    };
+    const [mapAt, cardAt, go] = await tapDot(await blueDot(0.5, 0.6));
+    check(`${name}: a dot the card doesn't cover leaves the map where it was`, mapAt.y === map.y, [map, mapAt, cardAt]);
+    check(`${name}: the card is short, with the whole City button in it`, cardAt.height <= 170 && go.y + go.height <= height - 8, [cardAt, go]);
+    await shot("card");
+    await page.locator(".handle").click();
     await page.waitForTimeout(400);
-    const [seen, sheet] = [await box("#map"), await box("#panel")];
-    check(`${name}: with the lowest dot open, the map ends where the details start`, Math.abs(seen.y + seen.height - sheet.y) <= 2 && seen.y > 0, [seen, sheet]);
+    check(`${name}: tapping its handle opens the rest`, (await box("#panel")).height > height * 0.85, await box("#panel"));
+    // From the full card, a similar dataset opens as a short card, and the map makes room for that one, not the full one.
+    await page.locator("#panel .rel [data-key]").first().click();
+    await page.waitForTimeout(700);
+    const [mapNext, cardNext] = [await box("#map"), await box("#panel")];
+    check(`${name}: a similar dataset opens in a short card, and the map moves no further than that needs`, cardNext.height <= 170 && map.y - mapNext.y <= Math.max(0, map.y + map.height - cardNext.y) + 1, [mapNext, cardNext]);
+    await page.locator(".shut").click();
+    await page.evaluate(() => scrollTo(0, 0));
+    const low = await blueDot(0, 1), [seen, sheet] = await tapDot(low), moved = map.y - seen.y, gap = sheet.y - (low[1] - moved);
+    check(`${name}: the lowest dot ends just above the card`, moved > 0 && gap >= 18 && gap <= 32, [low, seen, sheet]);
     await shot("low");
     await page.locator(".shut").click();
     await page.evaluate(() => scrollTo(0, 0));

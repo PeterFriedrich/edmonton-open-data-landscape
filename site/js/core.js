@@ -59,17 +59,25 @@ function match(u, q, columns) {
 }
 
 const phone = matchMedia("(max-width:800px)");
-// Phone only: a dataset's details slide up over the bottom third and the map stays in view.
+// Phone only: a dataset's title and City button slide up in a card just tall enough for them, and the map stays in view.
 // Swipe up (or tap the handle) for the rest, swipe down to shrink or close.
 function makeSheet(el, onClose) {
   let grab = null,
-    dragged = false;
+    dragged = false,
+    short = 0; // the short card's height; offsetHeight lags behind it while the card grows or shrinks
+  const fit = () => {
+    if (!el.classList.contains("sheet") || el.matches(".full, .drag")) return;
+    short = Math.ceil(el.querySelector(".go").getBoundingClientRect().bottom - el.getBoundingClientRect().top + 10);
+    document.body.style.setProperty("--card", short + "px");
+  };
+  addEventListener("resize", fit);
   const full = (on) => {
     el.classList.toggle("full", on);
     const b = el.querySelector(".handle");
     b.setAttribute("aria-expanded", on);
     b.setAttribute("aria-label", on ? "Show less" : "Show more");
     if (!on) el.querySelector(".body").scrollTop = 0;
+    fit();
   };
   const close = () => {
     if (!el.classList.contains("sheet")) return;
@@ -139,7 +147,7 @@ function makeSheet(el, onClose) {
   el.addEventListener("focusin", (e) => {
     if (el.classList.contains("sheet") && e.target.closest(".body") && e.target.matches(":focus-visible")) full(true);
   });
-  return { open, close };
+  return { open, close, height: () => short };
 }
 
 async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen }) {
@@ -412,16 +420,17 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   );
 
   const sheet = makeSheet($("panel"), () => select(null));
-  // Bring the chosen dot into the part of the map that is not covered.
+  // Bring the chosen dot into the part of the map that is not covered. On a phone the page slides, no further than that takes.
   function reveal() {
     const pad = 24,
-      free = innerHeight - (phone.matches ? $("panel").offsetHeight : 0),
+      free = innerHeight - (phone.matches ? sheet.height() : 0),
       r = canvas.getBoundingClientRect(),
       y = r.top + px(selected)[1];
     cover = 0;
-    if (phone.matches && (y < pad || y > free - pad)) {
-      scrollBy({ top: Math.min(r.top, Math.max(0, r.bottom - free)), behavior: "instant" }); // no further than it takes: a low map is easier to reach
-      cover = Math.max(0, canvas.getBoundingClientRect().bottom - free);
+    if (phone.matches) {
+      const by = Math.max(0, Math.min(r.top, r.bottom - free, Math.ceil(y - free + pad)));
+      if (by) scrollBy({ top: by, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      cover = Math.max(0, r.bottom - by - free);
     }
     const [sx, sy] = px(selected),
       low = H - cover;
