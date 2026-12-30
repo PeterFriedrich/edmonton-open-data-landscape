@@ -48,7 +48,7 @@ surveys then judges T-53's change alone.
 - **From the mock-up, rewritten and reviewed:** the ring, opening and closing, the near-miss rule, the family's list in the details, "Back to the ...", and the key's extra entry. Its
   code still fits the page after the "More filters" change (all 38 edits find their place). The switch, the second look and the test hook stay out.
 - **Colours with a filter on** (new): the mock-up colours a family by its largest member even when only a small one passes. In 47 of the 81 families the members fall in different size
-  bands, so "Under 100 rows" could show a dot in the 100,000 colour. Proposed: only the members that pass set the colour.
+  bands, so "Under 100 rows" could show a dot in the 100,000 colour. The owner chose (2026-12-30): only the members that pass set the colour.
 - **Type colour:** two families mix types (the Climate Perception Surveys and a federal census pair). They take the colour of their first dot.
 - **A link to any member** opens the family with that member chosen, as search does.
 - **The saved list:** a saved member marks its family's dot; "Show only these" shows the family if any member is saved.
