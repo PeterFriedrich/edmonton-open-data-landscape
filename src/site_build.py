@@ -2,7 +2,7 @@
 
 Reads only derived files (unit ids, titles, categories, coordinates,
 programmes, the embedding similarity matrix) and the public reduced snapshots
-(download counts, refresh dates), never the raw catalogue, so no description text
+(download counts, refresh dates) and the row counts (`src/row_counts.py`), never the raw catalogue, so no description text
 can reach the output. Every record written goes through an
 allow-list of keys (`MAP_KEYS`, `PANEL_KEYS`, `NEIGHBOUR_KEYS`), the same idea as
 `src/reduce_snapshot.py`.
@@ -24,7 +24,8 @@ Writes `<out>/`:
 - `columns.json`      unit key -> column names, for the search box; surveys are left out
 - `removed.json`      id -> title, last snapshot and current type, for former datasets (see `removed`)
                       and any current one that has no dot (type `dataset`)
-- `panels/<h>.json`   unit key -> neighbours, siblings, columns, counterparts and the City's maps and charts (see `city_views`)
+- `panels/<h>.json`   unit key -> neighbours, siblings, columns, counterparts, the City's maps and charts (see `city_views`)
+                      and rows (see `sizes`)
 - `summary.json`      counts, every unit dropped for a missing input, topics not drawn
 
     python -m src.site_build DATE [--out output/site] [--k 10] [--max-siblings 20]
@@ -54,10 +55,11 @@ MAP_KEYS = ("key", "id", "title", "x", "y", "category", "programme", "n_members"
             "downloads", "refreshed", "first_listed", "ids", "tags", "geo", "source")
 NAME_KEYS = ("name", "kind", "x", "y", "n")
 REMOVED_KEYS = ("title", "last_seen", "now")
-PANEL_KEYS = ("neighbours", "siblings", "n_siblings", "columns", "counterparts", "views")
+PANEL_KEYS = ("neighbours", "siblings", "n_siblings", "columns", "counterparts", "views", "rows")
 COUNTERPART_KEYS = ("key", "source", "look_for")
 NEIGHBOUR_KEYS = ("key", "score")
 VIEW_KEYS = ("id", "title", "kind")
+ROW_KEYS = ("low", "high", "uncounted")
 GEO = {"points": ("Point", "MultiPoint", "Location"), "lines": ("Line", "MultiLine"), "areas": ("Polygon", "MultiPolygon")}
 DOWNLOAD_WEEKS = 12
 # The only programme names the site shows. The `label` in families.csv is the shared evidence
@@ -208,6 +210,21 @@ def city_views(units, snap):
     return out, sorted(lost)
 
 
+def sizes(units, snap, counts):
+    """unit -> the row counts of its smallest and largest member, and how many members have none. A unit
+    with no counted member is left out, never shown as 0. `counts` is data/row_counts.csv by id.
+    Returns (sizes, datasets without a count, datasets whose data moved since they were counted)."""
+    out, missing, stale = {}, [], []
+    for u in units:
+        members = [m for m in u["member_ids"].split(";") if m in snap]
+        rows = [int(counts[m]["rows"]) for m in members if m in counts]
+        missing += [m for m in members if m not in counts]
+        stale += [m for m in members if m in counts and counts[m]["data_updated_at"] != snap[m]["data_updated_at"]]
+        if rows:
+            out[u["unit"]] = only({"low": min(rows), "high": max(rows), "uncounted": len(members) - len(rows)}, ROW_KEYS)
+    return out, sorted(missing), sorted(stale)
+
+
 def counterpart_lists(units, pairs):
     """unit -> its counterparts, from both sides of each approved pair. A pair names a unit
     by its key or by a member's id. `look_for` is the question to find in unit_b, so only the
@@ -289,7 +306,7 @@ def map_names(map_rows, topics):
 
 
 def build(units, coords, programmes, S,
-          k=10, max_siblings=20, act=None, info=None, counterparts=None, views=None):
+          k=10, max_siblings=20, act=None, info=None, counterparts=None, views=None, rows=None):
     """units: units.csv rows in matrix order. Returns (map_rows, panels, dropped)."""
     idx = {u["unit"]: i for i, u in enumerate(units)}
     dropped = {
@@ -341,7 +358,7 @@ def build(units, coords, programmes, S,
         panels[keys[u["unit"]]] = only(
             {"neighbours": neigh, "siblings": sib[:max_siblings], "n_siblings": len(sib),
              "columns": (info or {}).get(u["unit"], {}).get("columns", []), "counterparts": same,
-             "views": (views or {}).get(u["unit"], [])},
+             "views": (views or {}).get(u["unit"], []), "rows": (rows or {}).get(u["unit"])},
             PANEL_KEYS)
     return map_rows, panels, dropped
 
@@ -425,9 +442,11 @@ def main(argv=None):
     act, start, problems = activity(units, snaps, d)
     pairs, problems["counterpart_unknown"] = counterpart_lists(units, read_csv(ROOT / "data/families/counterparts.csv"))
     views, problems["view_without_dataset"] = city_views(units, snaps[d])
+    counts = {r["id"]: r for r in read_csv(ROOT / "data/row_counts.csv")}
+    rows, problems["row_count_missing"], problems["row_count_out_of_date"] = sizes(units, snaps[d], counts)
     map_rows, panels, dropped = build(units, coords, programmes, S,
                                       k=args.k, max_siblings=args.max_siblings, act=act,
-                                      info=facts(units, snaps[d]), counterparts=pairs, views=views)
+                                      info=facts(units, snaps[d]), counterparts=pairs, views=views, rows=rows)
     dropped.update(problems, dataset_without_dot=without_dot(map_rows, snaps[d]))
     drawn, not_drawn = map_names(map_rows, read_csv(ROOT / "data/topics.csv"))
 
