@@ -143,6 +143,70 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: "Reset" puts everything back`, (await page.locator("#reset").isHidden()) && (await page.inputValue("#mode")) === "kind" && (await page.inputValue("#f-downloads")) === "0");
     await page.selectOption("#mode", "downloads");
   }
+  // "More filters": two more rows on a phone, a box over the map on a computer. Closed, it takes no height (the bar's own checks are above).
+  await open("");
+  {
+    const shut = () => page.locator("#extra").isHidden(), still = await box("#map"), thin = await box("#ticks");
+    check(`${name}: "More filters" starts closed`, (await shut()) && (await text("#morebtn")).startsWith("More filters") && (await page.getAttribute("#morebtn", "aria-expanded")) === "false");
+    await page.click("#morebtn");
+    const opened = await box("#extra"), pushed = (await box("#map")).y - still.y;
+    check(`${name}: it opens, and ${phone ? "adds two rows" : "the map stays where it was"}`, opened.x >= 0 && opened.x + opened.width <= width && (await page.getAttribute("#morebtn", "aria-expanded")) === "true" && (phone ? pushed > 60 && pushed <= 80 : pushed === 0 && opened.y >= thin.y + thin.height), [opened, pushed]);
+    const said = async (s) => (await page.locator(`${s} option`).allTextContents()).map((o) => +o.match(/\(([\d,]+)\)$/)[1].replace(/,/g, ""));
+    const count = (ok) => units.filter(ok).length, big = (n) => (u) => u.rows != null && u.rows >= n, has = (g) => (u) => u.geo?.includes(g);
+    const sizesSaid = await said("#f-rows"), placesSaid = await said("#f-geo");
+    const sizesAre = [units.length, count((u) => u.rows != null && u.rows < 100), ...[100, 1e3, 1e4, 1e5].map((n) => count(big(n)))];
+    const placesAre = [units.length, count((u) => u.geo?.length), ...["points", "lines", "areas"].map((g) => count(has(g)))];
+    check(`${name}: the size menu counts are right, and an unknown size is in none`, `${sizesSaid}` === `${sizesAre}` && sizesSaid[1] + sizesSaid[2] === units.length - count((u) => u.rows == null), [sizesSaid, sizesAre]);
+    check(`${name}: so are the location menu's`, `${placesSaid}` === `${placesAre}`, [placesSaid, placesAre]);
+    await page.selectOption("#f-rows", { index: 3 });
+    await page.selectOption("#f-geo", { index: 1 });
+    const both = count((u) => big(1000)(u) && u.geo), line2 = await text("#count");
+    check(`${name}: both together leave the right datasets, and the list says so`, both > 0 && line2.startsWith(`${both} datasets`) && line2.includes("with 1,000 rows or more, with locations"), [both, line2]);
+    check(`${name}: the button says how many are on, and "Reset" shows without changing the bar`, (await text("#morebtn")).startsWith("More filters (2)") && (await page.locator("#reset").isVisible()) && (phone || (await box("#ticks")).height === thin.height), await box("#ticks"));
+    check(`${name}: "More filters" causes no sideways scroll`, (await sideways()) <= 0, await sideways());
+    await shot("more-filters");
+    if (phone) {
+      await page.touchscreen.tap(still.x + 20, still.y + 200);
+      check(`${name}: a tap on the map leaves its rows open`, !(await shut()));
+      await page.evaluate(() => scrollTo(0, 0));
+      if (await page.locator(".shut").isVisible()) await page.locator(".shut").click();
+      await page.click("#morebtn");
+      check(`${name}: the button closes them, and the map goes back`, (await shut()) && (await box("#map")).y === still.y, await box("#map"));
+    } else {
+      await page.focus("#f-geo");
+      await page.keyboard.press("Escape");
+      check(`${name}: Escape closes it and goes back to the button`, (await shut()) && (await page.evaluate(() => document.activeElement.id)) === "morebtn");
+      await page.keyboard.press("Enter");
+      for (const id of ["f-rows", "f-geo"]) {
+        await page.keyboard.press("Tab");
+        check(`${name}: Tab goes to ${id} in the open box`, !(await shut()) && (await page.evaluate(() => document.activeElement.id)) === id);
+      }
+      await page.keyboard.press("Tab");
+      check(`${name}: and the next one leaves it and closes it`, await shut(), await page.evaluate(() => document.activeElement.id));
+      if (await shut()) await page.click("#morebtn");
+      const wasOpen = !(await shut());
+      await page.mouse.click(still.x + 30, still.y + still.height - 30);
+      check(`${name}: so does a click on the map`, wasOpen && (await shut()));
+    }
+    check(`${name}: closed, the filters stay on and the button still says so`, (await text("#morebtn")).startsWith("More filters (2)") && (await page.inputValue("#f-rows")) === "3");
+    await page.click("#reset");
+    check(`${name}: "Reset" clears them too`, !(await text("#morebtn")).includes("(") && (await page.inputValue("#f-rows")) === "0" && (await page.inputValue("#f-geo")) === "0" && (await page.locator("#reset").isHidden()));
+    if (!phone) {
+      // "Reset" may not wrap to a second line. This one choice makes the bar its widest (976 px), which fits beside the list from 1326 px up.
+      // Under 900 px the bar may take two rows, but the same number before and after, so the map doesn't move (measured: all but 892 to 897 px).
+      for (const w of [801, 820, 870, 890, 900, 975, 1000, 1270, 1320, 1331]) {
+        await page.setViewportSize({ width: w, height });
+        const before = await box("#ticks");
+        await page.click("#morebtn");
+        await page.selectOption("#f-rows", { index: 2 });
+        const after = await box("#ticks"), menu = await box("#extra");
+        check(`${name}: at ${w} px the bar ${w < 900 ? "keeps its height" : "stays one row"} and the box is in the window`, (w < 900 || before.height <= 40) && after.height === before.height && menu.x + menu.width <= w, [before, after, menu]);
+        await page.click("#reset");
+      }
+      await page.setViewportSize({ width, height });
+    }
+  }
+  await page.selectOption("#mode", "downloads");
   const unknown = units.some((u) => u.downloads == null);
   check(`${name}: "too new or unknown" is hollow in the key`, (await page.locator("#key .hollow").count()) === (unknown ? 1 : 0) || !unknown);
   await shot("downloads");
