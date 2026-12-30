@@ -313,6 +313,13 @@ const run = async ([name, width, height, colorScheme]) => {
     await page.waitForFunction((t) => document.querySelector("#panel .title")?.innerText === t, series.title);
     check(`${name}: Back returns to it`, true);
   }
+  const survey = units.find((u) => u.programme === "Edmonton Insight Community"), loner = units.find((u) => !u.programme);
+  await open("#" + survey.id);
+  await title();
+  const note = await page.locator("#surveylist").count(), listed = await page.locator("#surveylist ~ .rel [data-key]").count();
+  await open("#" + loner.id);
+  await title();
+  check(`${name}: an Insight Community survey says its list is made another way, and another dataset doesn't`, note === 1 && listed === 10 && (await page.locator("#surveylist").count()) === 0, [note, listed]);
   await open("#" + series.ids[0]);
   await title();
   check(`${name}: the City button leads to the dataset in the link`, (await page.locator("#panel .go").getAttribute("href")).endsWith(series.ids[0]));

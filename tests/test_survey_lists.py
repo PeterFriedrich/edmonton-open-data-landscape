@@ -1,0 +1,124 @@
+"""Guards for the Insight Community surveys' lists (src/survey_lists.py, and how src/site_build.py uses them)."""
+import csv
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from src import site_build as sb
+from src import survey_lists as sl
+
+ROOT = Path(__file__).resolve().parents[1]
+COPIED = "The Edmonton Insight Community answered {} questions."
+
+
+def unit(name, category="Surveys"):
+    return {"unit": name, "representative_id": name, "name": name, "category": category, "n_members": "1", "member_ids": name}
+
+
+def catalogue():
+    units = [unit("Golf"), unit("Parks"), unit("Park Usage Survey", "Recreation"), unit("Golf Courses", "Recreation"), unit("Trees", "Environment")]
+    programmes = {"Golf": sb.INSIGHT, "Parks": sb.INSIGHT}
+    S = np.array([[0, .9, .8, .7, .3],
+                  [.9, 0, .8, .4, .6],
+                  [.8, .8, 0, .2, .2],
+                  [.7, .4, .2, 0, .2],
+                  [.3, .6, .2, .2, 0]], dtype=np.float32)
+    return units, programmes, S
+
+
+def test_no_survey_is_listed_whatever_its_category():
+    units, programmes, S = catalogue()
+    got = {}
+    for r in sl.lists(units, programmes, S, k=5):
+        got.setdefault(r["unit"], []).append(r["neighbour"])
+    assert got == {"Golf": ["Golf Courses", "Trees"], "Parks": ["Trees", "Golf Courses"]}
+
+
+def test_no_insight_survey_at_all_is_an_error_not_an_empty_file():
+    units, _, S = catalogue()
+    with pytest.raises(RuntimeError, match="no unit is in the programme"):
+        sl.lists(units, {}, S, k=5)
+
+
+def asset(i, description, tags=()):
+    return {"resource": {"id": i, "description": description}, "classification": {"domain_tags": list(tags)}}
+
+
+def test_copied_sentences_leave_the_text_and_rare_ones_stay():
+    names = ["a", "b", "c", "d"]
+    raw = [asset(n, COPIED.format(i) + (" Only about golf." if n == "a" else ""), ["z", "y"]) for i, n in enumerate(names)]
+    texts = sl.own_texts([unit(n) for n in names], raw)
+    # The numbers differ, so only a key that ignores them sees four copies.
+    assert texts == ["a y z Only about golf.", "b y z", "c y z", "d y z"]
+    # Three is still rare, and a sentence one dataset repeats counts once.
+    three = [asset(n, COPIED.format(1) + " " + COPIED.format(2)) for n in names[:3]]
+    assert all("Insight Community" in t for t in sl.own_texts([unit(n) for n in names[:3]], three))
+
+
+def test_a_dataset_close_to_everything_is_marked_down():
+    # Column 0 is near all; column 3 is near row 1 only, and slightly less so.
+    S = np.array([[0, .80, .80, .80], [.80, 0, .10, .78], [.80, .10, 0, .10], [.80, .78, .10, 0]], dtype=np.float32)
+    C = sl.csls(S, k=3)
+    assert S[1, 0] > S[1, 3] and C[1, 3] > C[1, 0]
+
+
+def built(survey_lists, k=2):
+    units, programmes, S = catalogue()
+    coords = {u["unit"]: (i, i) for i, u in enumerate(units)}
+    return sb.build(units, coords, programmes, S, k=k, survey_lists=survey_lists)
+
+
+LISTS = {"Golf": [("Golf Courses", .5), ("Trees", .1)], "Parks": [("Trees", .4), ("Golf Courses", .2)]}
+
+
+def test_only_the_surveys_named_in_the_file_change():
+    before, after = built(None)[1], built(LISTS)[1]
+    mine = {sb.unit_key(u) for u in LISTS}
+    assert {k: v for k, v in before.items() if k not in mine} == {k: v for k, v in after.items() if k not in mine}
+    golf = sb.unit_key("Golf")
+    assert after[golf]["neighbours"] == [{"key": sb.unit_key("Golf Courses"), "score": .5}, {"key": sb.unit_key("Trees"), "score": .1}]
+    assert before[golf]["neighbours"] != after[golf]["neighbours"] and before[golf]["siblings"] == after[golf]["siblings"]
+
+
+def test_a_list_too_short_for_the_page_stops_the_build():
+    with pytest.raises(RuntimeError, match="only 2 of its survey list"):
+        built(LISTS, k=3)
+
+
+def write(path, rows):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=sl.FIELDS)
+        w.writeheader()
+        w.writerows({"unit": u, "rank": rank, "neighbour": n, "score": s} for u, own in rows.items() for rank, (n, s) in reversed(list(enumerate(own, 1))))
+    return path
+
+
+def test_the_file_is_read_in_rank_order_and_stops_the_build_when_it_does_not_fit(tmp_path):
+    units, programmes, _ = catalogue()
+    f = tmp_path / "survey_lists.csv"
+    with pytest.raises(RuntimeError, match="is missing"):
+        sb.read_survey_lists(f, units, programmes)
+    assert sb.read_survey_lists(write(f, LISTS), units, programmes) == LISTS
+    for bad in ({"Golf": LISTS["Golf"]}, {**LISTS, "Trees": [("Golf", .1)]}, {**LISTS, "Golf": [("Gone", .1)]}):
+        with pytest.raises(RuntimeError, match="not from this snapshot"):
+            sb.read_survey_lists(write(f, bad), units, programmes)
+
+
+def test_the_committed_lists_name_no_survey_and_the_page_states_their_numbers():
+    rows = json.loads((ROOT / "data/site/map.json").read_text(encoding="utf-8"))["units"]
+    panels = {k: p for f in (ROOT / "data/site/panels").glob("*.json") for k, p in json.loads(f.read_text(encoding="utf-8")).items()}
+    by = {m["key"]: m for m in rows}
+    surveys = [m["key"] for m in rows if m["programme"] == sb.PROGRAMME_NAMES[sb.INSIGHT]]
+    assert surveys and all(len(panels[k]["neighbours"]) == 10 for k in surveys)
+    assert not [by[n["key"]]["title"] for k in surveys for n in panels[k]["neighbours"] if sb.is_survey(by[n["key"]])]
+    top = sb.most_repeated(rows, panels)
+    count = Counter(n["key"] for k in surveys for n in panels[k]["neighbours"][:5]).most_common(1)[0][1]
+    assert top["share"] == round(count / len(surveys), 3)
+    assert f'u.programme === "{sb.PROGRAMME_NAMES[sb.INSIGHT]}"' in (ROOT / "site/js/core.js").read_text(encoding="utf-8")
+    # The page's figures are dated, so they are held to the data only while it is from that date.
+    text = (ROOT / "site/similarity.html").read_text(encoding="utf-8")
+    if json.loads((ROOT / "data/site/map.json").read_text(encoding="utf-8"))["date"] == "2026-12-25":
+        assert f"“{top['title']}”, is still in {count} of the {len(surveys)}" in text

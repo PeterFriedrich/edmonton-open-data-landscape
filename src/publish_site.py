@@ -27,6 +27,8 @@ from src.stamp_site import DATA_FILES, assemble, clear
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_LOSS = .05
+# One dataset was in 94% of the surveys' lists before T-53, and in 48% after it.
+MAX_REPEAT = .6
 # A week, less a day: a Friday run that failed and was repeated on Saturday still goes out the next Friday.
 GRACE_DAYS = 6
 # `site/how.html` says "about four in ten".
@@ -78,6 +80,13 @@ def looks(new, old):
            for what in UNKNOWN if (ids := fresh(new, old, what))]
     if off(new) and not (old and off(old)):
         out.append(f"\"about four in ten\" in site/how.html is now {100 * new['summary']['near_dots_not_most_similar']:.0f}%")
+
+    def repeated(x):
+        # None in a build from before it was reported.
+        top = x["summary"].get("most_repeated_in_survey_lists")
+        return top if top and top["share"] > MAX_REPEAT else None
+    if (top := repeated(new)) and not (old and repeated(old)):
+        out.append(f"{top['title']} is in {100 * top['share']:.0f}% of the Insight Community surveys' lists")
     return out
 
 
