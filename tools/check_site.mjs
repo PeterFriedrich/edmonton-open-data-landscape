@@ -75,7 +75,7 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: the footer gives the catalogue date`, (await text(".foot")).includes(`as of ${date}`));
   check(`${name}: no sideways scroll`, (await sideways()) <= 0, await sideways());
 
-  // "Show only" is a thin bar above the map on a computer and three rows above the key on a phone. "Reset" doesn't change its size.
+  // "Show only" is a thin bar above the map on a computer and three rows above it on a phone. "Reset" doesn't change its size.
   const box = (s) => page.locator(s).boundingBox();
   const bar = await box("#ticks"), map = await box("#map");
   if (phone) {
@@ -85,7 +85,7 @@ const run = async ([name, width, height, colorScheme]) => {
     const hits = await page.evaluate(({ x, y, height }) => [y - 5, y + height + 5].map((at) => document.elementFromPoint(x + 20, at)?.dataset.q), word);
     check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "building permit"), [word, hits]);
     const browse = await box("#browse h2");
-    check(`${name}: "Show only" is above the key, and short`, bar.y + bar.height <= key.y + 1 && bar.height <= 150, [bar, key]);
+    check(`${name}: "Show only" is above the map, and short`, bar.y + bar.height <= map.y + 1 && bar.height <= 150, [bar, map]);
     // The short card leaves the map where it is, unless it would cover the dot. Then the page slides, no further than that takes.
     const blueDot = (from, to) => page.evaluate(([from, to]) => {
       const c = document.querySelector("#map"), r = c.getBoundingClientRect(), k = c.width / r.width, px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
@@ -118,7 +118,7 @@ const run = async ([name, width, height, colorScheme]) => {
     await page.locator(".shut").click();
     await page.evaluate(() => scrollTo(0, 0));
     check(`${name}: the title under the map is in view`, browse.y > map.y + map.height && browse.y + browse.height <= height, [browse, map]);
-    check(`${name}: the key is above the map, and the whole map is in view`, key.y + key.height <= map.y + 1 && map.y + map.height <= height, [key, map]);
+    check(`${name}: the key is right under the map, and all of both is in view`, Math.abs(key.y - map.y - map.height) <= 1 && key.y + key.height <= height, [key, map]);
   } else {
     check(`${name}: "Show only" is one row above the map`, bar.y + bar.height <= map.y + 1 && bar.height <= 40, bar);
     check(`${name}: the blue bar is thin`, (await box(".top")).height <= 44, await box(".top"));
