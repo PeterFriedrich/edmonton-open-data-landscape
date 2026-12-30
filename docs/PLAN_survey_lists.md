@@ -4,6 +4,10 @@
 2027-01-01 run, as this plan first said: the weekly job doesn't run `src/site_build.py`. Numbers are from the 2026-12-25 snapshot
 unless a line says otherwise.
 
+**Changed while building (2026-12-30, from the code review):** step 1 now also drops the panel's name ("Edmonton Insight Community"), its tags and month variants of standard sentences. With a
+median of 14 words left, they still steered the lists. **Built figures: 41 lists hold the most repeated dataset ("Rooflines") and 310 datasets are used, not 137 and 256.** So the weekly update
+speaks up at 30% of the lists, not 60%. The table and "What stays weak" below describe the version before this.
+
 ## In short
 
 285 of the 916 dots are Edmonton Insight Community surveys, and nearly all of them list the same few questionnaires as most similar. They get lists made another way, which

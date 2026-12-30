@@ -3,7 +3,8 @@
 Their descriptions are nearly all copied wording, so by the ordinary embeddings 268 of the 285 list
 the same questionnaire. These lists are made from what is each survey's own (`docs/PLAN_survey_lists.md`):
 
-1. a sentence that more than RARE_TEXT_MAX_UNITS units share (numbers ignored) is left out of the text
+1. a sentence that more than RARE_TEXT_MAX_UNITS units share (numbers and months ignored) is left out of
+   the text, and so are the panel's name and its tags: in a text this short they outweigh the subject
 2. every unit's text is embedded again, with the same model
 3. a dataset close to everything is marked down (CSLS)
 4. no survey is listed, whatever category the City files it under
@@ -37,19 +38,29 @@ ROOT = Path(__file__).resolve().parents[1]
 FIELDS = ("unit", "rank", "neighbour", "score")
 CSLS_K = 10
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+# "Open from November 3-10, 2020." is one standard sentence, whatever the dates.
+DATE_WORD = re.compile(r"\d+|\b(january|february|march|april|may|june|july|august|september|october|november|december)\b")
+PANEL_NAME = re.compile(r"\s*-?\s*\bedmonton insight community\b", re.I)
+PANEL_TAGS = {"edmonton insight community", "insight community", "insight", "survey", "surveys", "edmonton"}
 
 
-def own_texts(units, raw):
-    """Title, tags and the description's sentences that at most RARE_TEXT_MAX_UNITS units use."""
+def own_texts(units, raw, programmes):
+    """Title, tags and the description's sentences that at most RARE_TEXT_MAX_UNITS units use, without
+    what an Insight Community survey carries for being one."""
     by_id = {a["resource"]["id"]: a for a in raw}
 
     def key(sentence):
-        return re.sub(r"\d+", "#", sentence.lower()).strip(" .")
+        return DATE_WORD.sub("#", sentence.lower()).strip(" .")
+
+    def heading(u, asset):
+        if programmes.get(u["unit"]) != INSIGHT:
+            return [u["name"], *sorted_tags(asset)]
+        return [PANEL_NAME.sub("", u["name"]), *(t for t in sorted_tags(asset) if t.lower() not in PANEL_TAGS)]
 
     assets = [by_id[u["representative_id"]] for u in units]
     sentences = [SENTENCE_END.split(clean_text(a["resource"].get("description"))) for a in assets]
     used_by = Counter(k for own in sentences for k in {key(s) for s in own})
-    return [clean_text(" ".join([u["name"], *sorted_tags(a), *(s for s in own if used_by[key(s)] <= RARE_TEXT_MAX_UNITS)]))
+    return [clean_text(" ".join([*heading(u, a), *(s for s in own if used_by[key(s)] <= RARE_TEXT_MAX_UNITS)]))
             for u, a, own in zip(units, assets, sentences, strict=True)]
 
 
@@ -74,7 +85,8 @@ def lists(units, programmes, S, k):
         rows += [{"unit": u["unit"], "rank": rank, "neighbour": units[j]["unit"], "score": round(float(scores[i, j]), 4)}
                  for rank, j in enumerate(order, start=1)]
     if not rows:
-        raise RuntimeError(f"no unit is in the programme {INSIGHT!r}")
+        # Not a stop: src/publish_site.py holds a site whose group is empty, and a person can overrule it.
+        log.warning("no unit is in the programme %r, so there are no lists", INSIGHT)
     return rows
 
 
@@ -101,7 +113,7 @@ def main(argv=None):
                   read_csv(args.programmes or ROOT / f"data/processed/programmes/{date}/assignments.csv")}
 
     model = TextEmbedding(DEFAULT_MODEL, cache_dir=str(Path.home() / ".cache/fastembed"))
-    S = cosine_dense(np.asarray(list(model.embed(own_texts(units, raw), batch_size=EMBED_BATCH)), dtype=np.float32))
+    S = cosine_dense(np.asarray(list(model.embed(own_texts(units, raw, programmes), batch_size=EMBED_BATCH)), dtype=np.float32))
     rows = lists(units, programmes, S, args.k)
     with open(sim_dir / "survey_lists.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)

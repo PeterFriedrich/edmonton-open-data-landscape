@@ -216,8 +216,8 @@ def test_survey_lists_drifting_back_to_one_dataset_are_reported_once(run):
     def repeat(share):
         return lambda units, summary: summary.update(most_repeated_in_survey_lists={"title": "Trees", "share": share})
     assert "Look at" not in run("usual", edit=repeat(ps.MAX_REPEAT))[1]
-    result, report, _ = run("drifted", edit=repeat(.61))
-    assert result == "published" and "Look at: Trees is in 61% of" in report
+    result, report, _ = run("drifted", edit=repeat(.31))
+    assert result == "published" and "Look at: Trees is in 31% of" in report
     assert "Look at" not in run("still", edit=repeat(.7))[1]
 
 

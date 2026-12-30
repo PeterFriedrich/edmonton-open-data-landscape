@@ -1,6 +1,7 @@
 """Guards for the Insight Community surveys' lists (src/survey_lists.py, and how src/site_build.py uses them)."""
 import csv
 import json
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -37,10 +38,11 @@ def test_no_survey_is_listed_whatever_its_category():
     assert got == {"Golf": ["Golf Courses", "Trees"], "Parks": ["Trees", "Golf Courses"]}
 
 
-def test_no_insight_survey_at_all_is_an_error_not_an_empty_file():
+def test_a_renamed_panel_still_builds_so_the_publish_check_can_hold_it(tmp_path):
     units, _, S = catalogue()
-    with pytest.raises(RuntimeError, match="no unit is in the programme"):
-        sl.lists(units, {}, S, k=5)
+    assert sl.lists(units, {}, S, k=5) == []
+    (tmp_path / "units.csv").touch()
+    assert sb.read_survey_lists(write(tmp_path / "survey_lists.csv", {}), units, {}) == {}
 
 
 def asset(i, description, tags=()):
@@ -50,12 +52,24 @@ def asset(i, description, tags=()):
 def test_copied_sentences_leave_the_text_and_rare_ones_stay():
     names = ["a", "b", "c", "d"]
     raw = [asset(n, COPIED.format(i) + (" Only about golf." if n == "a" else ""), ["z", "y"]) for i, n in enumerate(names)]
-    texts = sl.own_texts([unit(n) for n in names], raw)
+    texts = sl.own_texts([unit(n) for n in names], raw, {})
     # The numbers differ, so only a key that ignores them sees four copies.
     assert texts == ["a y z Only about golf.", "b y z", "c y z", "d y z"]
     # Three is still rare, and a sentence one dataset repeats counts once.
     three = [asset(n, COPIED.format(1) + " " + COPIED.format(2)) for n in names[:3]]
-    assert all("Insight Community" in t for t in sl.own_texts([unit(n) for n in names[:3]], three))
+    assert all("Insight Community" in t for t in sl.own_texts([unit(n) for n in names[:3]], three, {}))
+
+
+def test_a_standard_sentence_is_copied_whatever_its_month():
+    raw = [asset(n, f"Open from {m} 3-10.") for n, m in zip("abcd", ("March", "May", "June", "July"))]
+    assert sl.own_texts([unit(n) for n in "abcd"], raw, {}) == ["a", "b", "c", "d"]
+
+
+def test_the_panels_name_and_tags_leave_its_surveys_and_nobody_elses():
+    names = ["Dog Parks - Edmonton Insight Community", "Survey List - Edmonton Insight Community"]
+    raw = [asset(n, "", ["insight community", "Survey", "dogs"]) for n in names]
+    assert sl.own_texts([unit(n) for n in names], raw, {names[0]: sb.INSIGHT}) == [
+        "Dog Parks dogs", "Survey List - Edmonton Insight Community Survey dogs insight community"]
 
 
 def test_a_dataset_close_to_everything_is_marked_down():
@@ -99,12 +113,17 @@ def write(path, rows):
 def test_the_file_is_read_in_rank_order_and_stops_the_build_when_it_does_not_fit(tmp_path):
     units, programmes, _ = catalogue()
     f = tmp_path / "survey_lists.csv"
+    (tmp_path / "units.csv").touch()
     with pytest.raises(RuntimeError, match="is missing"):
         sb.read_survey_lists(f, units, programmes)
     assert sb.read_survey_lists(write(f, LISTS), units, programmes) == LISTS
     for bad in ({"Golf": LISTS["Golf"]}, {**LISTS, "Trees": [("Golf", .1)]}, {**LISTS, "Golf": [("Gone", .1)]}):
         with pytest.raises(RuntimeError, match="not from this snapshot"):
             sb.read_survey_lists(write(f, bad), units, programmes)
+    write(f, LISTS)
+    os.utime(f, (1, 1))
+    with pytest.raises(RuntimeError, match="older than units.csv"):
+        sb.read_survey_lists(f, units, programmes)
 
 
 def test_the_committed_lists_name_no_survey_and_the_page_states_their_numbers():
@@ -121,4 +140,4 @@ def test_the_committed_lists_name_no_survey_and_the_page_states_their_numbers():
     # The page's figures are dated, so they are held to the data only while it is from that date.
     text = (ROOT / "site/similarity.html").read_text(encoding="utf-8")
     if json.loads((ROOT / "data/site/map.json").read_text(encoding="utf-8"))["date"] == "2026-12-25":
-        assert f"“{top['title']}”, is still in {count} of the {len(surveys)}" in text
+        assert f"“{top['title']}”, is now in {count} of the {len(surveys)}" in text

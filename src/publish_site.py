@@ -27,8 +27,8 @@ from src.stamp_site import DATA_FILES, assemble, clear
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_LOSS = .05
-# One dataset was in 94% of the surveys' lists before T-53, and in 48% after it.
-MAX_REPEAT = .6
+# One dataset was in 94% of the surveys' lists before T-53, and in 14% after it.
+MAX_REPEAT = .3
 # A week, less a day: a Friday run that failed and was repeated on Saturday still goes out the next Friday.
 GRACE_DAYS = 6
 # `site/how.html` says "about four in ten".

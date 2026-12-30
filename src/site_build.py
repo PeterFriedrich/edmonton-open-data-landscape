@@ -315,6 +315,9 @@ def read_survey_lists(path, units, programmes):
     exactly this snapshot's Insight Community surveys: the ordinary matrix would fill a gap with the same few questionnaires."""
     if not Path(path).exists():
         raise RuntimeError(f"{path} is missing; run src.survey_lists on the same snapshot first")
+    # A re-run of src.similarity can change the texts and keep every unit's name.
+    if Path(path).stat().st_mtime < Path(path).with_name("units.csv").stat().st_mtime:
+        raise RuntimeError(f"{path} is older than units.csv beside it; run src.survey_lists again")
     out = {}
     for r in sorted(read_csv(path), key=lambda r: int(r["rank"])):
         out.setdefault(r["unit"], []).append((r["neighbour"], float(r["score"])))
