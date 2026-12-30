@@ -342,8 +342,9 @@ def test_a_dataset_without_a_count_is_reported_and_never_shown_as_empty():
 def test_sizes_reach_the_panels_and_a_dot_takes_its_largest_member():
     units, coords, programmes, S = fixture()
     size, empty = {"low": 1, "high": 2, "uncounted": 0}, {"low": 0, "high": 0, "uncounted": 0}
-    rows, panels, _ = sb.build(units, coords, programmes, S, rows={"a": size, "b": empty})
-    assert [panels[r["key"]]["rows"] for r in rows] == [size, empty, None, None]
+    partial = {"low": 40, "high": 80, "uncounted": 1}  # the uncounted member may be the largest: no colour
+    rows, panels, _ = sb.build(units, coords, programmes, S, rows={"a": size, "b": empty, "c": partial})
+    assert [panels[r["key"]]["rows"] for r in rows] == [size, empty, partial, None]
     assert [r.get("rows", "no count") for r in rows] == [2, 0, "no count", "no count"]
 
 

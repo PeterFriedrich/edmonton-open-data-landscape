@@ -20,7 +20,8 @@ Writes `<out>/`:
 - the pages, styles, scripts and font, copied from `site/`
 - `map.json`          one row per unit: key, id, title, x, y, category, programme, downloads, refreshed,
                       first_listed (see `activity`), ids, tags, geo (see `facts`), source (see `source`),
-                      rows (its largest member's, for the colours; left out when none is counted, see `sizes`)
+                      rows (its largest member's, for the colours; left out when any member is uncounted, as
+                      that one may be the largest, see `sizes`)
 - `names.json`        the names drawn on the map: City categories and our topics (`data/topics.csv`)
 - `columns.json`      unit key -> column names, for the search box; surveys are left out
 - `removed.json`      id -> title, last snapshot and current type, for former datasets (see `removed`)
@@ -325,6 +326,7 @@ def build(units, coords, programmes, S,
         f = (info or {}).get(u["unit"], {})
         x, y = coords[u["unit"]]
         prog = programmes.get(u["unit"])
+        size = (rows or {}).get(u["unit"])
         map_rows.append(only({
             "key": keys[u["unit"]],
             "id": u["representative_id"],
@@ -336,7 +338,7 @@ def build(units, coords, programmes, S,
             "n_members": int(u["n_members"]),
             **(act or {}).get(u["unit"], {}),
             **{key: f[key] for key in ("ids", "tags", "geo", "source") if f.get(key)},
-            **({"rows": rows[u["unit"]]["high"]} if u["unit"] in (rows or {}) else {}),
+            **({"rows": size["high"]} if size and not size["uncounted"] else {}),
         }, MAP_KEYS))
 
     panels = {}
