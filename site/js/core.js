@@ -76,7 +76,7 @@ function makeSheet(el, onClose) {
     el.classList.toggle("full", on);
     const b = el.querySelector(".handle");
     b.setAttribute("aria-expanded", on);
-    b.setAttribute("aria-label", on ? "Show less" : "Show more");
+    b.textContent = on ? "Show less" : "Drag up for more";
     if (!on) el.querySelector(".body").scrollTop = 0;
     fit();
   };
