@@ -85,7 +85,9 @@ const run = async ([name, width, height, colorScheme]) => {
     const hits = await page.evaluate(({ x, y, height }) => [y - 5, y + height + 5].map((at) => document.elementFromPoint(x + 20, at)?.dataset.q), word);
     check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "building permit"), [word, hits]);
     const browse = await box("#browse h2");
-    check(`${name}: "Show only" is above the map, and short`, bar.y + bar.height <= map.y + 1 && bar.height <= 150, [bar, map]);
+    check(`${name}: "Show only" is above the map, and short`, bar.y + bar.height <= map.y + 1 && bar.height <= 155, [bar, map]);
+    const button = await box("#morebtn"), first = await box("#f-refreshed");
+    check(`${name}: "More filters" has space under it`, first.y - button.y - button.height >= 5, [button, first]);
     // The short card leaves the map where it is, unless it would cover the dot. Then the page slides, no further than that takes.
     const blueDot = (from, to) => page.evaluate(([from, to]) => {
       const c = document.querySelector("#map"), r = c.getBoundingClientRect(), k = c.width / r.width, px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
