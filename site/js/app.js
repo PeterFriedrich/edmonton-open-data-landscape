@@ -28,6 +28,23 @@ const FEAT = (() => {
       unit: " times",
       choices: [25, 50, 100, 250].map((n) => [`${n} or more`, (u) => u.downloads != null && u.downloads >= n]),
     },
+    // The two behind "More filters". The sizes are the bands of the map's colours. An unknown size matches no choice.
+    rows: {
+      all: "Any size",
+      say: "with ",
+      choices: [
+        ["Under 100 rows", (u) => u.rows != null && u.rows < 100],
+        ...[100, 1e3, 1e4, 1e5].map((n) => [`${num(n)} rows or more`, (u) => u.rows != null && u.rows >= n]),
+      ],
+    },
+    geo: {
+      all: "With or without",
+      say: "",
+      choices: [
+        ["Has locations", (u) => !!u.geo],
+        ...["points", "lines", "areas"].map((g) => [`Has ${g}`, (u) => !!u.geo?.includes(g)]),
+      ],
+    },
   };
   const age = (u) => (u.refreshed ? L.days(u.refreshed) : NaN); // NaN: an unknown date matches no choice, only "Any time"
   const DIMS = Object.keys(MENUS),
@@ -38,6 +55,9 @@ const FEAT = (() => {
     const c = document.querySelector("#bars [aria-pressed=true]")?.dataset.c,
       found = L.units.filter((u) => L.how(u, $("q").value.trim()) && (!c || catOf(u) === c));
     $("reset").hidden = !($("q").value.trim() || c || DIMS.some(chosen) || $("mode").value !== "kind");
+    const more = ["rows", "geo"].filter(chosen).length;
+    $("morebtn").textContent = more ? `More filters (${more})` : "More filters";
+    $("morebtn").classList.toggle("on", more > 0);
     for (const d of DIMS) {
       const us = found.filter((u) => pass(u, d)),
         o = $("f-" + d).options;
@@ -54,6 +74,20 @@ const FEAT = (() => {
       .join("");
     $("f-" + d).onchange = rerun;
   }
+  // "More filters" opens two more rows on a phone. On a computer it is a box over the map, so it closes when you go elsewhere.
+  const more = (open) => {
+    $("extra").hidden = !open;
+    $("morebtn").setAttribute("aria-expanded", open);
+  };
+  const away = (e) => !phone.matches && !e.target.closest?.(".extra") && more(false);
+  $("morebtn").onclick = () => more($("extra").hidden);
+  document.addEventListener("pointerdown", away);
+  document.addEventListener("focusin", away);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || phone.matches || $("extra").hidden) return;
+    more(false);
+    $("morebtn").focus();
+  });
   // Back to how the page starts: no search, category or filter, and colours by type. The zoom (its "All" button) and your list stay.
   $("mode").addEventListener("change", drawMenus);
   $("reset").onclick = () => {
@@ -241,7 +275,10 @@ const FEAT = (() => {
       DIMS.filter(chosen)
         .map(
           (d) =>
-            ", " + MENUS[d].say + chosen(d)[0].toLowerCase().replace(/^past/, "in the past") + (MENUS[d].unit || ""),
+            ", " +
+            MENUS[d].say +
+            chosen(d)[0].toLowerCase().replace(/^past/, "in the past").replace(/^has/, "with") +
+            (MENUS[d].unit || ""),
         )
         .join(""),
     hooks: {
