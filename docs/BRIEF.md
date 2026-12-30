@@ -121,12 +121,13 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — AMENDED 2026-12-30 by the "More filters" row (size and locations can now be filtered; the rest stands). … Rejected for this: the full column statistics (T-1), which can carry personal information.
 - **2026-12-29** — **How similarity works gets its own page, `site/similarity.html`, linked from `site/how.html`. … Rejected: folding it into `how.html` (more technical than that page); showing the five description texts, as the private draft did (the 2026-10-02 rows keep them out of this repo).
 - **2026-12-29** — **A row count that fails is never shown as 0: the dataset keeps its old count, or shows no size, and the run and the build both list it.**
-- **2026-12-30** — **On a phone a dataset opens as a short card, just tall enough for its title and the City button; swipe up or tap the handle for the rest.
+- **2026-12-30** — AMENDED 2026-12-30 by the "Drag up for more" row (the handle has words; the rest stands).
 - **2026-12-30** — **On a phone the map's key sits right under the map again, so a dataset's short card covers the key more than the map.**
 - **2026-12-30** — AMENDED 2026-12-30 by the "More filters" row (the two filters it left open; the rest stands).
 - **2026-12-30** — **"Browse the datasets" is a menu: "What the City files it under", "Most downloaded", "Largest (most rows)" and "Recently refreshed". … Rejected: "A to Z" (the search box covers it), "New in the catalogue" (5 dots so far), "Who collected it" (803 of 916 dots would be one row).
 - **2026-12-30** — AMENDED 2026-12-30 by the "space under More filters" row (closed, it now takes 5 px on a phone; the rest stands). … Rejected: a second row in the bar (the map moves down 34 px each time it opens).
 - **2026-12-30** — **On a phone there is space under "More filters": 6 px to the first menu, was 1.**
+- **2026-12-30** — **On a phone the short card says "Drag up for more" under its handle, and the full card says "Show less".**
 
 ## Open work
 

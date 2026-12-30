@@ -103,10 +103,13 @@ const run = async ([name, width, height, colorScheme]) => {
     const [mapAt, cardAt, go] = await tapDot(await blueDot(0.5, 0.6));
     check(`${name}: a dot the card doesn't cover leaves the map where it was`, mapAt.y === map.y, [map, mapAt, cardAt]);
     check(`${name}: the card is short, with the whole City button in it`, cardAt.height <= 170 && go.y + go.height <= height - 8, [cardAt, go]);
+    const words = () => page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector(".handle")); const { left, right, top, bottom } = r.getBoundingClientRect(); return { left, right, top, bottom }; });
+    const hint = await words(), shut = await box(".shut"), under = await box("#panel .title");
+    check(`${name}: the card says "Drag up for more", clear of its title and "Close"`, (await text(".handle")) === "Drag up for more" && hint.right < shut.x && hint.bottom + 5 <= under.y, [hint, shut, under]);
     await shot("card");
     await page.locator(".handle").click();
     await page.waitForTimeout(400);
-    check(`${name}: tapping its handle opens the rest`, (await box("#panel")).height > height * 0.85, await box("#panel"));
+    check(`${name}: tapping its handle opens the rest, and it then says "Show less"`, (await box("#panel")).height > height * 0.85 && (await text(".handle")) === "Show less", await box("#panel"));
     // From the full card, a similar dataset opens as a short card, and the map makes room for that one, not the full one.
     await page.locator("#panel .rel [data-key]").first().click();
     await page.waitForTimeout(700);
