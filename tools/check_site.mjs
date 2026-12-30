@@ -160,6 +160,33 @@ const run = async ([name, width, height, colorScheme]) => {
   await shot("rows");
   await page.selectOption("#mode", "downloads");
 
+  // The "Browse" menu: each order puts its most first, its number is the one in the row, and a search keeps title matches first.
+  await open("");
+  await page.locator("#bars [data-c]").nth(1).click();
+  const inCategory = await text("#count");
+  const line = {};
+  for (const by of ["downloads", "rows", "refreshed"]) {
+    await page.selectOption("#view", by);
+    const shown = await page.locator("#res [data-key]").evaluateAll((l) => l.map((x) => [x.dataset.key, x.querySelector("b").textContent]));
+    const of = (key) => units.find((u) => u.key === key)[by], best = units.map((u) => u[by]).filter((v) => v != null).sort((a, b) => (a < b) - (a > b));
+    check(`${name}: "${by}" lists the most first, with that number in the row`, shown.length === 15 && shown.every(([key, b], i) => of(key) === best[i] && b === (by === "refreshed" ? best[i] : best[i].toLocaleString("en-CA"))), shown);
+    line[by] = await text("#since");
+    await page.evaluate(() => document.querySelector("#browse").scrollIntoView());
+    await shot(`by-${by}`);
+  }
+  check(`${name}: the line above the list says what the number is`, /downloads/.test(line.downloads) && /rows/.test(line.rows) && /refreshed/.test(line.refreshed), line);
+  check(`${name}: leaving the categories clears the chosen one`, inCategory.includes(" in ") && (await page.locator("#count").isHidden()) && (await page.locator("#cats").isHidden()), inCategory);
+  await page.selectOption("#view", "rows");
+  await page.fill("#q", "tree"); // its titles differ in order by size and by downloads
+  await page.waitForTimeout(300);
+  const trees = await page.locator("#res li").evaluateAll((l) => l.map((x) => [/^(Tag|Column): /m.test(x.innerText), x.querySelector("[data-key]").dataset.key]));
+  const sizes = (other) => trees.filter(([o]) => o === other).map(([, key]) => units.find((u) => u.key === key).rows ?? -1);
+  check(`${name}: a search lists title matches first, the largest at the top`, !trees[0][0] && trees.every(([o], i) => !i || o >= trees[i - 1][0]) && sizes(false).length > 1 && sizes(false).every((n, i, all) => !i || n <= all[i - 1]), [trees, sizes(false)]);
+  await shot("search-rows");
+  await page.selectOption("#view", "cat");
+  check(`${name}: and going back to the categories keeps the search`, (await page.locator("#cats").isVisible()) && (await page.inputValue("#q")) === "tree");
+  check(`${name}: the menu causes no sideways scroll`, (await sideways()) <= 0, await sideways());
+
   // A word that is only a column name: found once the column names load, and the row says which.
   slow = true;
   await open("");

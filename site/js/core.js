@@ -612,6 +612,9 @@ const asked = (u) => {
   const id = location.hash.slice(1);
   return u.ids?.includes(id) ? id : u.id;
 };
+// Largest (or newest) first by one fact about a dataset. Those without it come last, and the more downloaded wins a tie.
+const byMost = (key) => (a, b) =>
+  (a[key] == null) - (b[key] == null) || (b[key] > a[key]) - (b[key] < a[key]) || (b.downloads ?? 0) - (a.downloads ?? 0);
 const catOf = (u) => u.category || "No category";
 // Category bars that double as filters. Counts follow the current search.
 function bars(hit, chosen, n) {
@@ -663,14 +666,15 @@ async function mapPage({ onRun, onPick, onFail, also, narrow, ...opts }) {
       };
     },
   });
-  // Titles that match come first, then tags, then column names; the most downloaded first within each.
+  // Titles that match come first, then tags, then column names, each in the order the "Browse" menu gives.
   function run() {
     const q = $("q").value.trim(),
       how = new Map(L.units.map((u) => [u, L.how(u, q)])),
+      order = byMost($("view").value === "cat" ? "downloads" : $("view").value),
       found = L.units.filter((u) => how.get(u) && also(u, L)),
       hit = found
         .filter((u) => !cat || catOf(u) === cat)
-        .sort((a, b) => how.get(a).rank - how.get(b).rank || (b.downloads ?? 0) - (a.downloads ?? 0)),
+        .sort((a, b) => how.get(a).rank - how.get(b).rank || order(a, b)),
       s = new Set(hit);
     showList();
     L.select(null);

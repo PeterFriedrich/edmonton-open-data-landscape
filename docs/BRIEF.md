@@ -104,7 +104,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **The site launches without the City's page in a frame; the button in the details opens it in a new tab.**
 - **2026-12-29** — **The site's search box matches titles, tags and column names, but not survey questions, which are the surveys' column names.** … Rejected: all column names; no column names.
 - **2026-12-29** — **On the map a dataset whose downloads are "too new or unknown" is a hollow dot.**
-- **2026-12-29** — **In the site's search a dataset matches when the words missing from its title are all in one tag or all in one column name. … Rejected: words spread over any columns.
+- **2026-12-29** — AMENDED 2026-12-30 by the "Browse menu" row (the order within each group). … Rejected: words spread over any columns.
 - **2026-12-29** — **The agent comparison's main runs use Haiku 5.5, Sonnet 5.6 and Opus 5.6 (168 runs), and Sonnet 5.6 is the headline.**
 - **2026-12-29** — **Every script, style and font link of the published site carries its file's content hash; the data files don't, and the scripts fetch them with `cache: "no-cache"` instead.** … Rejected: hashes on the data files too.
 - **2026-12-29** — AMENDED 2026-12-29 by the "top bar on a phone" row (its buttons are under 44 px on a phone too) and by the "Show only on a phone" row (above the map there too, with 32 px menus); the rest stands. … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
@@ -124,13 +124,13 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-30** — **On a phone a dataset opens as a short card, just tall enough for its title and the City button; swipe up or tap the handle for the rest.
 - **2026-12-30** — **On a phone the map's key sits right under the map again, so a dataset's short card covers the key more than the map.**
 - **2026-12-30** — **The map can be coloured by size: "Size (rows)" in "Colour by", in five fixed bands (under 100, 100 to 999, 1,000 to 9,999, 10,000 to 99,999, 100,000 or more), with a hollow dot for "unknown".
+- **2026-12-30** — **"Browse the datasets" is a menu: "What the City files it under", "Most downloaded", "Largest (most rows)" and "Recently refreshed". … Rejected: "A to Z" (the search box covers it), "New in the catalogue" (5 dots so far), "Who collected it" (803 of 916 dots would be one row).
 
 ## Open work
 
 **Waiting on the owner**
 
 **Launch the site**
-- **T-54. "Browse the datasets": a menu in place of the two buttons, with more ways to list** (owner, 2026-12-30: **next up**; size is a must). Today it offers "What the City files it under" and "Most downloaded" (`#swap` in `site/index.html`, `view` in `site/js/app.js`). Use a …
 - **T-9. M4 — Graph and landscape visualisation.** **Stack research back 2026-10-13** (`research/edmonton-open-data-landscape/stack_reply_2026-10-13.md`, checked by the `edmonton-civic-map` session). Spec, Review log 2026-10-13 has what was accepted. **Owner decides first:** (1) …
 - **T-50. Decide how the live site stays current** (2026-12-29). The built data will be committed (T-10), but no script or workflow runs `src/site_build.py`: the weekly job stops at the snapshot, the layout and the search cache. Without this the public map goes stale after launch. …
 
