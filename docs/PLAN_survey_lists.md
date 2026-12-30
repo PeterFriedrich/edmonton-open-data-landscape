@@ -1,6 +1,6 @@
 # Plan: better "Most similar datasets" lists for the surveys (T-53)
 
-**Status 2026-12-30: the owner approved the fix. This plan and its three choices are proposed. Build after the 2027-01-01 run.** Numbers are from the 2026-12-25 snapshot
+**Status 2026-12-30: approved by the owner, with the three choices as proposed. Build after the 2027-01-01 run.** Numbers are from the 2026-12-25 snapshot
 unless a line says otherwise.
 
 ## In short
@@ -58,7 +58,7 @@ Each is broken on purpose once to see it go red.
 | Copied sentences stay in | a sentence shared by many dots doesn't change the text; a rare one does |
 | The lists drift back to one dataset | the build notes it in the weekly update when one dataset is in more than 60% of the lists (now 48%) |
 
-## Choices for the owner
+## The owner's choices (all as proposed, 2026-12-30)
 
 1. **Surveys with no good match.** Proposed: show the five anyway, with the line in the panel. A cut-off ("no close match") needs a score limit, and nothing has been labelled to set one.
 2. **A hand check before it goes live.** Proposed: yes, a short one. 20 random surveys, old and new list side by side, and you say which is better. If the new one doesn't win on
