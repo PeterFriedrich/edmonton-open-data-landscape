@@ -1,7 +1,28 @@
 # Plan: better "Most similar datasets" lists for the surveys (T-53)
 
-**Status 2026-12-30: approved by the owner, with the three choices as proposed. Build after the 2027-01-01 run.** Numbers are from the 2026-12-25 snapshot
+**Status 2026-12-30: approved by the owner, with the three choices as proposed. PR 1 is built. It ships before the owner's 20-survey comparison, which comes later (owner, 2026-12-31).** It didn't have to wait for the
+2027-01-01 run, as this plan first said: the weekly job doesn't run `src/site_build.py`. Numbers are from the 2026-12-25 snapshot
 unless a line says otherwise.
+
+**Changed while building (2026-12-30, from the code review):** step 1 now also drops the panel's name ("Edmonton Insight Community"), its tags and month variants of standard sentences. With a
+median of 14 words left, they still steered the lists. **Built figures: 41 lists hold the most repeated dataset ("Rooflines") and 310 datasets are used, not 137 and 256.** So the weekly update
+speaks up at 30% of the lists, not 60%.
+
+**Changed again 2026-12-31, from the owner's first comparison (Cat Strategy: both lists were poor): the survey's own questions are added, from its column names.** The plan had missed them; there was
+no reason on record. The earlier reason for leaving column names out was the background questions nearly every survey repeats (age, income), and the same more-than-three rule drops those.
+- **What is used:** each part of a column name between underscores with 3 words or more, asked by at most three surveys, in question order, up to 80 words. A series uses all its surveys' columns, and columns about the browser are left out. 221 of the 285 surveys gain some; the rest have only codes
+  such as `Q4_CigLitter`. No request to the portal: the weekly snapshot has the column names.
+- **Figures:** the most repeated dataset ("SafeCityYEG Data") is in 32 lists, 320 datasets are used, 288 are in nobody's top five. A dataset's typical text is 30 words; a survey's was 6 and is now 59.
+- **Tried:** 40, 80, 150 words and no cap give 30, 34, 41 and 38 lists for the most repeated dataset (before the code review's four fixes, which took 80 words from 34 to 32). Averaging the title's score with the questions' was no clear gain: of 23 lists one session read, 6 were
+  better without it, 5 with it.
+- **It costs some lists:** "Illegal Cabs" keeps one vehicle-for-hire dataset of three, and "Liquor Store Separation Distances" loses Alcohol Sales Licences, because their answers are about signs and places.
+- **Column descriptions too, 2026-12-31 (the owner asked, about Ad Awareness Survey).** The weekly snapshot has them and nothing read them. For about half the surveys they hold the full question, where the column name is a code. The
+  instructions and answer choices around it are dropped, then the same rules apply. They only fill what the column names leave of the 80 words. **Figures now: 37 lists, 320 datasets, 286 in nobody's top five, typical text 75 words; 259 of the 285 surveys gain wording,
+  was 221.** The code review found six ways the wording was cut wrong or instructions got through; all fixed, and 15 more lists changed. Putting descriptions first, or in column order, gave 40 and 38 lists and changed about 145. One session read 30 of the 90 lists a near-identical trial changed: better where there was only a title (Communal Waste Collection, Aquatics Programming, both on encampments, two on property assessment), worse for On Street Parking, which loses the parkade data,
+  and Commercial Vehicle Enforcement Unit. Ad Awareness Survey still gets bike datasets, because its questions are about a bike safety ad.
+- **The comparison starts over again** with 20 other surveys and a "both are bad" choice, which is recorded but isn't a win.
+
+The table and "What stays weak" below describe the version before this.
 
 ## In short
 
@@ -62,7 +83,7 @@ Each is broken on purpose once to see it go red.
 
 1. **Surveys with no good match.** Proposed: show the five anyway, with the line in the panel. A cut-off ("no close match") needs a score limit, and nothing has been labelled to set one.
 2. **A hand check before it goes live.** Proposed: yes, a short one. 20 random surveys, old and new list side by side, and you say which is better. If the new one doesn't win on
-   at least 12, it doesn't ship.
+   at least 12, it doesn't ship. **Changed 2026-12-31 (owner): it ships first and the check comes later.** The page holds fixed copies of both lists, so later changes don't affect it. Under 12 wins reopens the question.
 3. **The page text above.** Proposed: yes. The present sentences would be wrong once the lists change.
 
 ## Not in this plan

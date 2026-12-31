@@ -537,7 +537,11 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     views(p.views) +
     p.counterparts.map(counterpart).join("") +
     block(`<h3>Most similar datasets</h3>
-      <p class="hint">The lines on the map lead to these. Some are far away: <a href="how.html#exceptions">flat maps like this have exceptions</a>.</p>${list(p.neighbours)}`) +
+      <p class="hint">The lines on the map lead to these. Some are far away: <a href="how.html#exceptions">flat maps like this have exceptions</a>.</p>${
+        u.programme === "Edmonton Insight Community"
+          ? `<p class="hint" id="surveylist">For these surveys the list <a href="similarity.html#surveys">is made another way</a> and leaves out other surveys. Where the City has little on the subject, the matches are loose.</p>`
+          : ""
+      }${list(p.neighbours)}`) +
     (p.columns.length
       ? block(`<details><summary>${num(p.columns.length)} ${p.columns.length === 1 ? "column" : "columns"}</summary>
           <ul class="columns">${p.columns.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></details>`)

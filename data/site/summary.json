@@ -744,5 +744,9 @@
       "together": 1.0,
       "pure": 0.38
     }
-  ]
+  ],
+  "most_repeated_in_survey_lists": {
+    "title": "SafeCityYEG Data",
+    "share": 0.13
+  }
 }

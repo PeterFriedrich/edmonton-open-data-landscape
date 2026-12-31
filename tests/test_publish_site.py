@@ -212,6 +212,15 @@ def test_an_oddity_is_published_and_reported_once(run):
     assert "Look at" not in run("odd again", edit=edit)[1]
 
 
+def test_survey_lists_drifting_back_to_one_dataset_are_reported_once(run):
+    def repeat(share):
+        return lambda units, summary: summary.update(most_repeated_in_survey_lists={"title": "Trees", "share": share})
+    assert "Look at" not in run("usual", edit=repeat(ps.MAX_REPEAT))[1]
+    result, report, _ = run("drifted", edit=repeat(.31))
+    assert result == "published" and "Look at: Trees is in 31% of" in report
+    assert "Look at" not in run("still", edit=repeat(.7))[1]
+
+
 def test_held_exits_1_and_the_report_mentions_nobody(tmp_path, capsys):
     def edit(units, summary):
         units[70]["title"] = "Ask @someone"

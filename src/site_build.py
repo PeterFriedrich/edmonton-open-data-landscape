@@ -9,7 +9,8 @@ allow-list of keys (`MAP_KEYS`, `PANEL_KEYS`, `NEIGHBOUR_KEYS`), the same idea a
 
 Neighbours follow `docs/DECISIONS.md`: embeddings only (2026-11-20 outcome), and
 same-programme siblings never appear in the neighbour list; the panel lists them
-separately, ranked by the same similarity (2026-11-20).
+separately, ranked by the same similarity (2026-11-20). The Edmonton Insight Community
+surveys take their list from `src/survey_lists.py` instead (T-53); their siblings don't.
 
 Panels are written in 16 shards keyed by the first hex digit of the unit's file
 key, not one file per unit: an artifact publish takes at most 255 files, and 16
@@ -28,7 +29,8 @@ Writes `<out>/`:
                       and any current one that has no dot (type `dataset`)
 - `panels/<h>.json`   unit key -> neighbours, siblings, columns, counterparts, the City's maps and charts (see `city_views`)
                       and rows (see `sizes`)
-- `summary.json`      counts, every unit dropped for a missing input, topics not drawn
+- `summary.json`      counts, every unit dropped for a missing input, topics not drawn, and the dataset most
+                      repeated in the surveys' lists (see `most_repeated`)
 
     python -m src.site_build DATE [--out output/site] [--k 10] [--max-siblings 20]
 """
@@ -66,7 +68,8 @@ GEO = {"points": ("Point", "MultiPoint", "Location"), "lines": ("Line", "MultiLi
 DOWNLOAD_WEEKS = 12
 # The only programme names the site shows. The `label` in families.csv is the shared evidence
 # itself: for a `purpose:` family it is the City's Purpose text, which stays private.
-PROGRAMME_NAMES = {"suffix:edmonton insight community": "Edmonton Insight Community",
+INSIGHT = "suffix:edmonton insight community"
+PROGRAMME_NAMES = {INSIGHT: "Edmonton Insight Community",
                    "purpose:f0a008b3": "Edmonton census"}
 UNNAMED_PROGRAMME = "Unnamed programme"
 
@@ -307,9 +310,40 @@ def map_names(map_rows, topics):
     return [n for kind in (city, ours) for n in sorted(kind, key=lambda n: -n["n"])], left
 
 
+def read_survey_lists(path, units, programmes):
+    """survey unit -> [(neighbour unit, score), ...], closest first (`src/survey_lists.py`). Stops unless it covers
+    exactly this snapshot's Insight Community surveys: the ordinary matrix would fill a gap with the same few questionnaires."""
+    if not Path(path).exists():
+        raise RuntimeError(f"{path} is missing; run src.survey_lists on the same snapshot first")
+    # A re-run of src.similarity can change the texts and keep every unit's name.
+    if Path(path).stat().st_mtime < Path(path).with_name("units.csv").stat().st_mtime:
+        raise RuntimeError(f"{path} is older than units.csv beside it; run src.survey_lists again")
+    out = {}
+    for r in sorted(read_csv(path), key=lambda r: int(r["rank"])):
+        out.setdefault(r["unit"], []).append((r["neighbour"], float(r["score"])))
+    known = {u["unit"] for u in units}
+    surveys = {u for u in known if programmes.get(u) == INSIGHT}
+    strangers = {n for own in out.values() for n, _ in own} - known
+    if set(out) != surveys or strangers:
+        raise RuntimeError(f"{path} is not from this snapshot: {len(surveys - set(out))} surveys without a list, "
+                           f"{len(set(out) - surveys)} lists for no survey, {len(strangers)} unknown neighbours")
+    return out
+
+
+def most_repeated(map_rows, panels, n=5):
+    """The dataset in the most of the Insight Community surveys' first `n`, and the share of those lists holding it.
+    None without such surveys. `src/publish_site.py` reports it when the lists drift back to one dataset."""
+    firsts = [[x["key"] for x in panels[m["key"]]["neighbours"][:n]] for m in map_rows if m["programme"] == PROGRAMME_NAMES[INSIGHT]]
+    if not firsts:
+        return None
+    key, count = Counter(x for own in firsts for x in own).most_common(1)[0]
+    return {"title": next(m["title"] for m in map_rows if m["key"] == key), "share": round(count / len(firsts), 3)}
+
+
 def build(units, coords, programmes, S,
-          k=10, max_siblings=20, act=None, info=None, counterparts=None, views=None, rows=None):
-    """units: units.csv rows in matrix order. Returns (map_rows, panels, dropped)."""
+          k=10, max_siblings=20, act=None, info=None, counterparts=None, views=None, rows=None, survey_lists=None):
+    """units: units.csv rows in matrix order. `survey_lists` (`read_survey_lists`) replaces the neighbours
+    of the units it names. Returns (map_rows, panels, dropped)."""
     idx = {u["unit"]: i for i, u in enumerate(units)}
     dropped = {
         "no_coords": sorted(u["unit"] for u in units if u["unit"] not in coords),
@@ -357,6 +391,10 @@ def build(units, coords, programmes, S,
                 sib.append(item)
             elif len(neigh) < k:
                 neigh.append(item)
+        if u["unit"] in (survey_lists or {}):
+            neigh = [only({"key": keys[n], "score": score}, NEIGHBOUR_KEYS) for n, score in survey_lists[u["unit"]] if n in keys][:k]
+            if len(neigh) < k:
+                raise RuntimeError(f"{u['unit']}: only {len(neigh)} of its survey list are on the map, {k} needed; raise src.survey_lists --k")
         same = [only({"key": keys[c["unit"]], "source": c["source"], "look_for": c["look_for"]}, COUNTERPART_KEYS)
                 for c in (counterparts or {}).get(u["unit"], []) if c["unit"] in keys]
         panels[keys[u["unit"]]] = only(
@@ -450,7 +488,8 @@ def main(argv=None):
     rows, problems["row_count_missing"], problems["row_count_out_of_date"] = sizes(units, snaps[d], counts)
     map_rows, panels, dropped = build(units, coords, programmes, S,
                                       k=args.k, max_siblings=args.max_siblings, act=act,
-                                      info=facts(units, snaps[d]), counterparts=pairs, views=views, rows=rows)
+                                      info=facts(units, snaps[d]), counterparts=pairs, views=views, rows=rows,
+                                      survey_lists=read_survey_lists(sim / "survey_lists.csv", units, programmes))
     dropped.update(problems, dataset_without_dot=without_dot(map_rows, snaps[d]))
     drawn, not_drawn = map_names(map_rows, read_csv(ROOT / "data/topics.csv"))
 
@@ -477,7 +516,8 @@ def main(argv=None):
     summary = {"date": d, "redraw": redraw(ROOT / "data/layout", d), "member_titles": member_titles(units, snaps[d]),
                "n_units": len(units), "n_mapped": len(map_rows),
                "dropped": {k: {"n": len(v), "units": v} for k, v in dropped.items()},
-               "k": args.k, "max_siblings": args.max_siblings, "near_dots_not_most_similar": round(far, 3), "topics_not_drawn": not_drawn}
+               "k": args.k, "max_siblings": args.max_siblings, "near_dots_not_most_similar": round(far, 3), "topics_not_drawn": not_drawn,
+               "most_repeated_in_survey_lists": most_repeated(map_rows, panels)}
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     for k_, v in dropped.items():
         if v:
