@@ -178,7 +178,7 @@ def search_datasets(queries: list[str], sources: str = "all", k: int = 5,
                 meta[name], indexes[name] = _index(name, include_hidden)
                 if name == "edmonton":
                     meta[name], indexes[name] = search.add_outside(meta[name], indexes[name], _model, embed=False)
-                    if "skipped" in meta[name].get("outside", {}):
+                    if "ColdCache" in meta[name].get("outside", {}).get("skipped", ""):
                         meta[name]["outside"]["warm_with"] = WARM.format(name)
         except Exception as e:  # the SDK hides an unexpected error's text from the caller
             traceback.print_exc(file=sys.stderr)

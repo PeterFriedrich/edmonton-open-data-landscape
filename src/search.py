@@ -23,13 +23,13 @@ pulling the dataset; open.alberta.ca has no working row API.
 import argparse
 import hashlib
 import json
+import os
 import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from scipy.sparse import vstack
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from src.records import SOURCES, build_records, load_raw, outside_records, search_text, snapshot_dirs
@@ -163,30 +163,55 @@ def build_index(name, snap, model, include_hidden, embed=True):
     return meta, index
 
 
-def add_outside(meta, index, model, embed=True):
-    """Edmonton's (meta, index) with the outside datasets added to the ones it ranks.
+def outside_vectors(texts, model, embed):
+    """The outside list's vectors, from one file per version of the list. The service and the
+    weekly warm run can read different versions, so neither may replace the other's."""
+    path = CACHE / "outside" / (text_hash(json.dumps([MODEL, texts])) + ".npy")
+    if path.exists():
+        return np.load(path)
+    if not embed:
+        raise ColdCache(f"the {len(texts)} datasets from other publishers have no cached vectors")
+    V = np.asarray(list(model.embed(texts, batch_size=EMBED_BATCH)), dtype=np.float32)
+    V /= np.linalg.norm(V, axis=1, keepdims=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(f"{os.getpid()}.part.npy")
+    np.save(part, V)
+    os.replace(part, path)  # the service reads this folder on every call
+    return V
 
-    Word weights stay fitted on the City's records alone, so those keep their scores and
-    order. The vectors have a cache of their own: the MCP server never embeds, and in one
-    shared cache an edit to the list would leave it with no Edmonton search at all. Here
-    it only loses the outside entries, and `meta` says so."""
+
+def add_outside(meta, index, model, embed=True):
+    """Edmonton's (meta, index) with the outside datasets to rank beside the City's.
+
+    They have word weights of their own, fitted on both, so a word only they use ("arson")
+    counts for them; the City's records keep theirs, and so their scores and order. With
+    embed=False (the MCP server) a list that is uncached or won't load costs only its own
+    entries, and `meta` says so. The command line and the weekly run stop instead."""
     if index is None:
         return meta, index
-    outside, (records, E, tfidf, X) = outside_records(), index
-    texts = [search_text(r) for r in outside]
     try:
-        V = embed_cached(texts, "outside", "list",
-                         (lambda ts: list(model.embed(ts, batch_size=EMBED_BATCH))) if embed else None)
-    except ColdCache as e:
-        return {**meta, "outside": {"skipped": f"cache cold: {e}"}}, index
-    return ({**meta, "outside": {"n_records": len(outside)}},
-            (records + outside, np.vstack([E, V]), tfidf, vstack([X, tfidf.transform(texts)], format="csr")))
+        outside = outside_records()
+        if not outside:
+            return {**meta, "outside": {"n_records": 0}}, index
+        texts = [search_text(r) for r in outside]
+        V = outside_vectors(texts, model, embed)
+    except Exception as e:
+        if embed:
+            raise
+        return {**meta, "outside": {"skipped": f"{type(e).__name__}: {e}"}}, index
+    tfidf = TfidfVectorizer(stop_words="english", sublinear_tf=True).fit([search_text(r) for r in index[0]] + texts)
+    return {**meta, "outside": {"n_records": len(outside)}}, (*index, (outside, V, tfidf, tfidf.transform(texts)))
 
 
 def query_hits(q, indexes, model, k):
     qe = np.asarray(list(model.query_embed([q]))[0], dtype=np.float32)
     qe /= np.linalg.norm(qe)
-    return {name: rank(q, ix[0], ix[1], qe, ix[2], ix[3], k) if ix else [] for name, ix in indexes.items()}
+    out = {}
+    for name, ix in indexes.items():
+        parts = [ix[:4], *ix[4:]] if ix else []  # a fifth item is the outside datasets' own index
+        hits = [h for records, E, tfidf, X in parts for h in rank(q, records, E, qe, tfidf, X, k)]
+        out[name] = sorted(hits, key=lambda h: -h[0])[:k]
+    return out
 
 
 def hits_json(hits, rows=None):

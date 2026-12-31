@@ -110,9 +110,13 @@ def load_outside():
         name = f"{OUTSIDE.name} entry {i + 1} ({e.get('id')})"
         if set(e) - {"note"} != OUTSIDE_FIELDS:
             raise ValueError(f"{name}: missing or unknown fields {sorted((set(e) - {'note'}) ^ OUTSIDE_FIELDS)}")
-        blank = sorted(k for k in OUTSIDE_FIELDS - {"columns"} if not str(e[k]).strip())
+        blank = sorted(k for k in OUTSIDE_FIELDS - {"columns", "n_datasets"} if not (isinstance(e[k], str) and e[k].strip()))
         if blank:
-            raise ValueError(f"{name}: nothing in {blank}")
+            raise ValueError(f"{name}: no text in {blank}")
+        if type(e["n_datasets"]) is not int or e["n_datasets"] < 1:
+            raise ValueError(f"{name}: n_datasets must be a whole number from 1")
+        if not isinstance(e["columns"], list) or not all(isinstance(c, str) for c in e["columns"]):
+            raise ValueError(f"{name}: columns must be a list of names")
         if e["id"] in seen:
             raise ValueError(f"{name}: that id is used twice")
         seen.add(e["id"])

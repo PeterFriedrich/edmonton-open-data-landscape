@@ -36,13 +36,21 @@ def test_the_committed_list_loads_and_names_whose_each_entry_is():
 
 @pytest.mark.parametrize("field", ["publisher", "url", "terms"])
 def test_an_entry_without_publisher_link_or_terms_stops_the_build(listed, field):
-    listed(entry(**{field: " "}))
-    with pytest.raises(ValueError, match=rf"entry 1 \(eps\): nothing in \['{field}'\]"):
-        records.outside_records()
+    for nothing in (" ", None):
+        listed(entry(**{field: nothing}))
+        with pytest.raises(ValueError, match=rf"entry 1 \(eps\): no text in \['{field}'\]"):
+            records.outside_records()
     e = entry()
     del e[field]
     listed(e)
     with pytest.raises(ValueError, match=rf"missing or unknown fields \['{field}'\]"):
+        records.outside_records()
+
+
+@pytest.mark.parametrize("bad", [{"columns": None}, {"columns": "date"}, {"n_datasets": None}, {"n_datasets": 0}, {"n_datasets": "5"}])
+def test_columns_and_n_datasets_of_the_wrong_kind_stop_the_build(listed, bad):
+    listed(entry(**bad))
+    with pytest.raises(ValueError, match=next(iter(bad))):
         records.outside_records()
 
 
@@ -66,9 +74,19 @@ def test_the_citys_results_keep_their_order_and_scores(listed, monkeypatch, tmp_
         hits = search.query_hits(q, {"city": city, "both": both}, model, 10)
         assert len(hits["both"]) == 6
         assert [(s, r["id"]) for s, r in hits["both"] if r["source"] == "edmonton"] == [(s, r["id"]) for s, r in hits["city"]]
-    # Each outside entry is scored on its own text.
-    for q, first in (("crime", "b"), ("police", "eps")):
-        assert search.rank(q, *both[:2], np.zeros(2, np.float32), *both[2:], 1)[0][1]["id"] == first
+        assert [s for s, _ in hits["both"]] == sorted((s for s, _ in hits["both"]), reverse=True)
+
+
+def test_a_word_only_the_outside_list_uses_counts(listed, monkeypatch, tmp_path):
+    """With the City's word list, "arson" and "assault" were worth nothing for the police entry."""
+    monkeypatch.setattr(search, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(search, "load_raw", lambda snap: [asset("c1")])
+    listed(entry(), entry(id="b", description="Arson."))
+    model = FakeModel()
+    _, both = search.add_outside(*search.build_index("edmonton", tmp_path / "2026-12-25", model, False), model)
+    rs, V, tfidf, X = both[4]
+    (best, r), (second, _) = search.rank("arson", rs, V, np.zeros(2, np.float32), tfidf, X, 2)
+    assert r["id"] == "b" and best > 0 and second == 0
 
 
 @pytest.fixture
@@ -105,7 +123,7 @@ def test_an_uncached_list_leaves_the_citys_results_and_says_what_is_missing(edmo
     err, text = call({"queries": ["police"], "sources": "edmonton"})
     out = json.loads(text)
     assert not err and {h["id"] for h in out["queries"][0]["hits"]["edmonton"]} == {"d1", "d2"}
-    assert "1 of 1 outside records" in out["sources"]["edmonton"]["outside"]["skipped"]
+    assert "1 datasets from other publishers have no cached vectors" in out["sources"]["edmonton"]["outside"]["skipped"]
     assert out["sources"]["edmonton"]["outside"]["warm_with"] == mcp_server.WARM.format("edmonton")
     assert FakeModel.calls == []  # the server never embeds
 
@@ -113,6 +131,37 @@ def test_an_uncached_list_leaves_the_citys_results_and_says_what_is_missing(edmo
     out = json.loads(call({"queries": ["police"], "sources": "edmonton"})[1])
     assert "eps" in {h["id"] for h in out["queries"][0]["hits"]["edmonton"]}
     assert out["sources"]["edmonton"]["outside"] == {"n_records": 1}
+
+
+def test_warming_an_edited_list_leaves_the_deployed_one_warm(edmonton, listed):
+    """The service reads its own checkout's list; the weekly run warms master's."""
+    warm("edmonton")
+    listed(entry(description="Edited on master, not deployed yet."))
+    warm("edmonton")
+    listed(entry())
+    out = json.loads(call({"queries": ["police"], "sources": "edmonton"})[1])
+    assert out["sources"]["edmonton"]["outside"] == {"n_records": 1}
+
+
+def test_a_broken_list_costs_the_server_only_its_own_entries(edmonton, listed):
+    warm("edmonton")
+    listed(entry(terms=""))
+    err, text = call({"queries": ["police"], "sources": "edmonton,alberta"})
+    out = json.loads(text)
+    assert not err and len(out["queries"][0]["hits"]["alberta"]) == 5
+    assert {h["id"] for h in out["queries"][0]["hits"]["edmonton"]} == {"d1", "d2"}
+    assert "no text in ['terms']" in out["sources"]["edmonton"]["outside"]["skipped"]
+    assert "warm_with" not in out["sources"]["edmonton"]["outside"]
+    with pytest.raises(ValueError, match="no text"):  # the weekly run stops, so someone hears of it
+        warm("edmonton")
+
+
+def test_an_empty_list_is_edmonton_alone(edmonton, listed):
+    listed()
+    warm("edmonton")
+    out = json.loads(call({"queries": ["police"], "sources": "edmonton"})[1])
+    assert out["sources"]["edmonton"]["outside"] == {"n_records": 0}
+    assert {h["id"] for h in out["queries"][0]["hits"]["edmonton"]} == {"d1", "d2"}
 
 
 def test_a_warm_list_does_not_hide_that_edmonton_is_cold(edmonton, tmp_path):
