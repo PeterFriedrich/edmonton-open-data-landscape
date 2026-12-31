@@ -24,7 +24,7 @@ const server = createServer(async (q, r) => {
 await new Promise((done) => server.once("listening", done));
 const home = `http://127.0.0.1:${server.address().port}/`;
 const data = async (f) => JSON.parse(await readFile(path.join(root, f), "utf-8"));
-const { units, date } = await data("map.json"),
+const { units, families, date } = await data("map.json"),
   removed = Object.entries(await data("removed.json")),
   columns = await data("columns.json");
 
@@ -39,6 +39,7 @@ const check = (what, ok, saw = "") => {
 };
 const browser = await chromium.launch();
 const run = async ([name, width, height, colorScheme]) => {
+  if (!name.includes(process.env.ONLY ?? "")) return; // ONLY="390 light" runs one window
   const phone = width < 800,
     context = await browser.newContext({ viewport: { width, height }, colorScheme, hasTouch: phone }),
     page = await context.newPage(),
@@ -71,7 +72,7 @@ const run = async ([name, width, height, colorScheme]) => {
     for (let i = 0; i < px.length; i += 4) { const k = px.slice(i, i + 3).join(); seen[k] = (seen[k] ?? 0) + 1; }
     return ["--k0", "--k1", "--k2"].map((v) => seen[[1, 3, 5].map((i) => parseInt(css(v).slice(i, i + 2), 16)).join()] ?? 0);
   });
-  check(`${name}: all three dot colours are on the map`, drawn.every((n) => n > 500), drawn);
+  check(`${name}: all three dot colours are on the map`, drawn.every((n) => n > 300), drawn); // a phone has about 460 of the census green, most of it in families
   check(`${name}: the footer gives the catalogue date`, (await text(".foot")).includes(`as of ${date}`));
   check(`${name}: no sideways scroll`, (await sideways()) <= 0, await sideways());
 
@@ -111,7 +112,7 @@ const run = async ([name, width, height, colorScheme]) => {
     await page.waitForTimeout(400);
     check(`${name}: tapping its handle opens the rest, and it then says "Show less"`, (await box("#panel")).height > height * 0.85 && (await text(".handle")) === "Show less", await box("#panel"));
     // From the full card, a similar dataset opens as a short card, and the map makes room for that one, not the full one.
-    await page.locator("#panel .rel [data-key]").first().click();
+    await page.locator("#panel .rel:not(.fam) [data-key]").first().click();
     await page.waitForTimeout(700);
     const [mapNext, cardNext] = [await box("#map"), await box("#panel")];
     check(`${name}: a similar dataset opens in a short card, and the map moves no further than that needs`, cardNext.height <= 170 && map.y - mapNext.y <= Math.max(0, map.y + map.height - cardNext.y) + 1, [mapNext, cardNext]);
@@ -306,7 +307,7 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: a series member's link opens its dot`, (await title()) === series.title);
   check(`${name}: and the address keeps the member's id`, page.url().endsWith("#" + series.ids[0]), page.url());
   if (!phone) {
-    const next = page.locator("#panel .rel [data-key]").first(), to = await next.innerText();
+    const next = page.locator("#panel .rel:not(.fam) [data-key]").first(), to = await next.innerText();
     await next.click();
     await page.waitForFunction((t) => document.querySelector("#panel .title")?.innerText === t, to);
     await page.goBack();
@@ -485,6 +486,220 @@ const run = async ([name, width, height, colorScheme]) => {
   await title();
   const bare = await page.locator("#panel").innerText();
   check(`${name}: a dataset without them says nothing`, !bare.includes("The City has") && !bare.includes("Has locations"), bare);
+
+  // Families: one ringed dot each until opened (docs/PLAN_family_dots.md). Only `landscape` knows where the dots are, and it hands
+  // that to its `over` hook at every draw, so app.js gets a line in front here that keeps a copy. Nothing for tests ships.
+  await page.route("**/js/app.js*", async (r) => {
+    const res = await r.fetch(), body = await res.text();
+    await r.fulfill({ response: res, body: `const plainMap = landscape; landscape = async (o) => (self.L = await plainMap({ ...o, over: (d) => ((self.D = d), o.over(d)) }));\n${body}` });
+  });
+  const byKey = new Map(units.map((u) => [u.key, u])), kin = (id) => families.find((f) => f.dots.some((k) => byKey.get(k).id === id));
+  await open("");
+  const closedAll = await page.evaluate((fams) => ({ dots: L.units.filter((u) => D.rep(u) === u).length, rep: fams.every((f) => f.dots.every((k) => D.rep(L.byKey.get(k)).key === f.dots[0])) }), families);
+  const underKey = () => page.evaluate(() => {
+    const m = document.querySelector("#map").getBoundingClientRect(), key = document.querySelector(".tools").getBoundingClientRect();
+    return L.units.filter((u) => { const [x, y] = D.px(D.rep(u)); return x + m.left > key.left - 8 && x + m.left < key.right + 8 && y + m.top > key.top - 8 && y + m.top < key.bottom + 8; }).map((u) => u.title);
+  });
+  const folded = units.length - families.reduce((n, f) => n + f.dots.length - 1, 0);
+  check(`${name}: each family is one dot`, families.length > 0 && closedAll.dots === folded && closedAll.rep, [closedAll, folded]);
+  check(`${name}: the key names the ring and covers no dot`, (await text(".ringed")) === (phone ? "Several datasets" : "Several versions or parts") && !(await underKey()).length, await underKey());
+  const keyHeights = {};
+  for (const mode of ["kind", "downloads", "refreshed", "rows"]) {
+    await page.selectOption("#mode", mode);
+    const tall = (await box(".tools")).height;
+    const without = await page.evaluate(() => { const li = document.querySelector(".ringed"); li.style.display = "none"; const h = document.querySelector(".tools").getBoundingClientRect().height; li.style.display = ""; return h; });
+    keyHeights[mode] = [without, tall];
+  }
+  check(`${name}: the ring's entry doesn't make the key taller`, Object.values(keyHeights).every(([a, b]) => a === b), keyHeights);
+  await page.selectOption("#mode", "kind");
+
+  // Every member opens from its link, chosen, with all of its family listed once.
+  const wrong = [];
+  for (const f of families)
+    for (const k of f.dots) {
+      const u = byKey.get(k);
+      await page.evaluate((id) => (location.hash = id), u.id);
+      const good = await soon(([title, k, n]) => {
+        const rows = [...document.querySelectorAll("#panel .fam [data-key]")];
+        return document.querySelector("#panel .title")?.textContent === title && rows.length === n && rows.filter((b) => b.ariaCurrent === "true").map((b) => b.dataset.key).join() === k;
+      }, [u.title, k, f.dots.length]);
+      const keys = await page.locator("#panel .fam [data-key]").evaluateAll((l) => l.map((b) => b.dataset.key));
+      if (!good || `${keys}` !== `${f.dots}`) wrong.push(u.title);
+    }
+  check(`${name}: every family member opens from its link with its family listed`, !wrong.length, wrong);
+
+  // Where dots end up, and clicks 12 px off them, in 8 directions, for every family.
+  await page.emulateMedia({ reducedMotion: "reduce" }); // opens at once, so 81 families don't wait for 81 animations
+  await open("");
+  const near = await page.evaluate(async (fams) => {
+    const c = document.querySelector("#map"), out = { clicks: 0, left: [], overlap: [], off: [] };
+    for (const f of fams) {
+      const us = f.dots.map((k) => L.byKey.get(k));
+      await L.select(us[0]);
+      const r = c.getBoundingClientRect();
+      us.forEach((u, i) => {
+        const [x, y] = D.px(u);
+        if (x < 0 || y < 0 || x > r.width || y > r.height) out.off.push(u.title);
+        for (const v of us.slice(i + 1)) if (Math.hypot(x - D.px(v)[0], y - D.px(v)[1]) < 15) out.overlap.push(u.title);
+      });
+      for (const u of us)
+        for (let a = 0; a < 8; a++) {
+          const [x, y] = D.px(u), b = c.getBoundingClientRect();
+          c.dispatchEvent(new MouseEvent("click", { clientX: b.left + x + 12 * Math.cos((a * Math.PI) / 4), clientY: b.top + y + 12 * Math.sin((a * Math.PI) / 4), bubbles: true }));
+          out.clicks++;
+          if (!us.some((m) => m.id === location.hash.slice(1))) (out.left.push(u.title), L.select(u));
+        }
+    }
+    L.select(null);
+    return out;
+  }, families);
+  check(`${name}: an open family's dots don't overlap and stay on the map`, !near.overlap.length && !near.off.length, near);
+  check(`${name}: a click 12 px off a member's dot never opens another dataset`, near.clicks > 1000 && !near.left.length, near);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  // By mouse or touch: open, choose another, a near miss, close, a double-click.
+  const hit = ([x, y]) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  const spot = (k, dx = 0, dy = 0) => page.evaluate(([k, dx, dy]) => { const r = document.querySelector("#map").getBoundingClientRect(), [x, y] = D.px(L.byKey.get(k)); return [x + r.left + dx, y + r.top + dy]; }, [k, dx, dy]);
+  const now = async () => ((await page.locator("#panel .title").isVisible()) ? await title() : null), settle = () => page.waitForTimeout(800);
+  for (const [what, id] of [["on one spot", "i4z4-cnw9"], ["scattered", "c5sm-a7kb"]]) {
+    const f = kin(id);
+    await open("");
+    await hit(await spot(f.dots[0]));
+    await settle();
+    const names = f.dots.map((k) => byKey.get(k).title), first = await now();
+    await shot(`family-${what.replaceAll(" ", "-")}`);
+    await hit(await spot(f.dots[1]));
+    await settle();
+    check(`${name}, ${what}: one click opens the family, and the next chooses another member`, first === names[0] && (await now()) === names[1], [first, await now()]);
+    // 30 px from the family, where another dataset's dot is within its usual reach.
+    const miss = await page.evaluate((keys) => {
+      const c = document.querySelector("#map").getBoundingClientRect(), us = keys.map((k) => L.byKey.get(k)), lines = document.querySelectorAll("#panel .rel:not(.fam) [data-key]"),
+        led = [...lines].map((b) => D.rep(L.byKey.get(b.dataset.key))), rest = L.units.filter((u) => D.rep(u) === u && !us.includes(u)), away = (u, x, y) => Math.hypot(D.px(u)[0] - x, D.px(u)[1] - y);
+      for (const m of us) for (let a = 0; a < 32; a++) {
+        const [x, y] = D.px(m), X = x + 30 * Math.cos((a * Math.PI) / 16), Y = y + 30 * Math.sin((a * Math.PI) / 16);
+        if (document.elementFromPoint(c.left + X, c.top + Y)?.id === "map" && us.every((u) => away(u, X, Y) > 24) && led.every((u) => away(u, X, Y) > 11) && rest.some((u) => away(u, X, Y) < 15)) return [c.left + X, c.top + Y];
+      }
+    }, f.dots);
+    if (miss) await hit(miss), await settle();
+    check(`${name}, ${what}: a near miss changes nothing`, !!miss && (await now()) === names[1], [miss, await now()]);
+    await hit(await spot(f.dots[1]));
+    await settle();
+    check(`${name}, ${what}: the chosen dot again closes it`, (await now()) === null && (await page.evaluate((k) => D.rep(L.byKey.get(k)).key, f.dots[1])) === f.dots[0], await now());
+    const at = await spot(f.dots[0]);
+    await hit(at), await page.waitForTimeout(100), await hit(at), await settle();
+    check(`${name}, ${what}: a double-click leaves it open`, (await now()) === names[0], await now());
+    await hit(phone ? await spot(f.dots[0]) : at);
+    await settle();
+    check(`${name}, ${what}: a second click in the same place closes it`, (await now()) === null, await now());
+  }
+
+  // Leaving a family offers the way back, and choosing any of its members ends that.
+  const tight = kin("i4z4-cnw9"), outside1 = units.find((u) => !families.some((f) => f.dots.includes(u.key)));
+  await open("#" + byKey.get(tight.dots[1]).id);
+  await title();
+  await page.evaluate((id) => (location.hash = id), outside1.id);
+  await soon((t) => document.querySelector("#panel .title")?.innerText === t, outside1.title);
+  const backTo = page.locator("#panel .backto"), offered = (await backTo.count()) && (await backTo.innerText());
+  if (phone) await shot("family-back");
+  await page.evaluate((id) => (location.hash = id), byKey.get(tight.dots[2]).id);
+  await soon((t) => document.querySelector("#panel .title")?.innerText === t, byKey.get(tight.dots[2]).title);
+  const gone = await backTo.count();
+  await page.evaluate((id) => (location.hash = id), outside1.id);
+  await soon((t) => document.querySelector("#panel .title")?.innerText === t, outside1.title);
+  if (phone) await page.locator(".handle").click();
+  await backTo.click();
+  await soon((t) => document.querySelector("#panel .title")?.innerText === t, byKey.get(tight.dots[2]).title);
+  check(`${name}: after leaving a family, one press goes back to the member you left`, `${offered}`.startsWith(`Back to the ${tight.dots.length} `) && gone === 0 && (await title()) === byKey.get(tight.dots[2]).title, [offered, gone, await title()]);
+
+  // Colours and filters with families closed. The ring takes the colour of its largest member that passes, and a click opens one that passes.
+  const dotColours = (ks) => page.evaluate((ks) => {
+    const c = document.querySelector("#map"), s = devicePixelRatio, px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    return ks.map((k) => {
+      const [x, y] = D.px(L.byKey.get(k)), i = 4 * (Math.round(y * s) * c.width + Math.round(x * s));
+      return "#" + [...px.slice(i, i + 3)].map((v) => v.toString(16).padStart(2, "0")).join("");
+    });
+  }, ks);
+  const colourOf = (v) => page.evaluate((v) => css(v), v);
+  const age = (u) => Math.round((Date.parse(date) - Date.parse(u.refreshed)) / 864e5);
+  const bandOf = {
+    downloads: (u) => [25, 50, 100, 250].filter((b) => u.downloads >= b).length,
+    refreshed: (u) => [1095, 365, 31, 7].filter((d) => age(u) <= d).length,
+    rows: (u) => [100, 1e3, 1e4, 1e5].filter((b) => u.rows >= b).length,
+  };
+  // Families with no other dot near, and the names left out, so the pixel in the middle of a dot is that dot's own.
+  await page.route("**/names.json", (r) => r.fulfill({ json: [] }));
+  await open("");
+  const clear = await page.evaluate((fams) => {
+    const dots = L.units.filter((u) => D.rep(u) === u);
+    return fams.map((f) => f.dots[0]).filter((k) => { const [x, y] = D.px(L.byKey.get(k)); return dots.every((u) => u.key === k || Math.hypot(D.px(u)[0] - x, D.px(u)[1] - y) > (D.closed(u) ? 10 : 6)); });
+  }, families);
+  const fam = families.filter((f) => clear.includes(f.dots[0])), firsts = fam.map((f) => f.dots[0]), members = (f) => f.dots.map((k) => byKey.get(k));
+  // Which of them don't have the colour they should.
+  const off = async (want) => {
+    const saw = await dotColours(firsts), out = [];
+    for (const [i, f] of fam.entries()) if (saw[i] !== (await colourOf(want(f)))) out.push([byKey.get(firsts[i]).title, saw[i], want(f)]);
+    return out;
+  };
+  const byType = await off((f) => ["--k0", "--k1", "--k2"][{ Surveys: 1, Census: 2 }[byKey.get(f.dots[0]).category] ?? 0]);
+  check(`${name}: a family's type colour is its first member's`, fam.length >= (phone ? 5 : 50) && !byType.length, [fam.length, byType]);
+  for (const mode of ["downloads", "refreshed", "rows"]) {
+    await page.selectOption("#mode", mode);
+    const bad = await off((f) => `--b${Math.max(...members(f).map(bandOf[mode]))}`);
+    check(`${name}: by ${mode}, a family has its largest member's colour`, !bad.length, bad);
+  }
+  const small = (u) => u.rows != null && u.rows < 100;
+  const mixed = fam.find((f) => members(f).some(small) && !small(members(f)[0]));
+  await page.selectOption("#f-rows", "1", { force: true });
+  const lone = members(mixed).filter(small);
+  check(`${name}: with "Under 100 rows" on, a family with one shows in that colour`, (await dotColours([mixed.dots[0]]))[0] === (await colourOf("--b0")), [members(mixed).map((u) => u.rows), await dotColours([mixed.dots[0]])]);
+  await hit(await spot(mixed.dots[0]));
+  await settle();
+  check(`${name}: and a click opens the member that passes`, (await now()) === lone[0].title, [await now(), lone[0].title]);
+  await page.locator(phone ? ".shut" : "#back").click();
+  await page.selectOption("#f-rows", "0", { force: true });
+  await page.selectOption("#mode", "kind");
+  // Each menu: a family shows if any member passes, and is a small grey dot if none does.
+  const passes = { "f-refreshed": (u) => age(u) <= 7, "f-downloads": (u) => u.downloads >= 25, "f-rows": small, "f-geo": (u) => !!u.geo };
+  const dimmed = await colourOf("--dim");
+  for (const [id, ok] of Object.entries(passes)) {
+    await page.selectOption("#" + id, "1", { force: true });
+    const saw = await dotColours(firsts), none = fam.map((f) => !members(f).some(ok)), hidden = none.filter(Boolean).length;
+    const bad = fam.filter((f, i) => (saw[i] === dimmed) !== none[i]).map((f) => byKey.get(f.dots[0]).title);
+    check(`${name}: ${id} keeps a family if any member passes`, !bad.length && hidden < fam.length, [bad, hidden, fam.length]);
+    await page.selectOption("#" + id, "0", { force: true });
+  }
+  // A saved member that isn't the first marks its family's dot, and is what "Show only these" opens.
+  const kept = fam.find((f) => f.dots.length > 2), keptOne = byKey.get(kept.dots[2]);
+  await page.evaluate((k) => localStorage.setItem("landscape-saved", JSON.stringify([k])), keptOne.key);
+  await open("");
+  const mark = await colourOf("--mark"), ringed = await page.evaluate(([k, mark]) => {
+    const c = document.querySelector("#map"), g = c.getContext("2d"), s = devicePixelRatio, [x, y] = D.px(L.byKey.get(k)), want = [1, 3, 5].map((i) => parseInt(mark.slice(i, i + 2), 16));
+    let n = 0;
+    for (let a = 0; a < 24; a++) { const p = g.getImageData(Math.round((x + 10.4 * Math.cos((a * Math.PI) / 12)) * s), Math.round((y + 10.4 * Math.sin((a * Math.PI) / 12)) * s), 1, 1).data; n += want.every((v, i) => Math.abs(p[i] - v) < 90); }
+    return n;
+  }, [kept.dots[0], mark]);
+  check(`${name}: a saved member marks its family's dot`, ringed >= 16, ringed);
+  await page.click("#open");
+  await page.click("[data-act=only]");
+  const onlyGrey = (await dotColours([kept.dots[0]]))[0] === dimmed;
+  await page.evaluate(() => scrollTo(0, 0));
+  await hit(await spot(kept.dots[0]));
+  await settle();
+  check(`${name}: "Show only these" keeps its family, and a click opens the saved one`, !onlyGrey && (await now()) === keptOne.title, [onlyGrey, await now()]);
+  await page.evaluate(() => localStorage.clear());
+  if (!phone) {
+    await page.setViewportSize({ width: 1000, height });
+    await open("");
+    for (const mode of ["kind", "downloads", "refreshed", "rows"]) {
+      await page.selectOption("#mode", mode);
+      check(`${name}: at 1000 px the key by ${mode} covers no dot`, !(await underKey()).length, [await box(".tools"), await underKey()]);
+      await shot(`key-1000-${mode}`);
+    }
+    await page.setViewportSize({ width, height });
+  }
+  await page.unroute("**/js/app.js*");
+  await page.unroute("**/names.json");
 
   await open("how.html#exceptions");
   await page.waitForFunction(() => document.querySelectorAll("#near li").length === 5);

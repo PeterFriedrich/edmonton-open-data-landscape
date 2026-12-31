@@ -152,7 +152,7 @@ function makeSheet(el, onClose) {
 }
 
 async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen }) {
-  const [{ units, ...meta }, names] = await Promise.all(["map.json", "names.json"].map(getJSON));
+  const [{ units, families, ...meta }, names] = await Promise.all(["map.json", "names.json"].map(getJSON));
   const byKey = new Map(units.map((u) => [u.key, u])),
     shards = new Map();
   const days = (d) => Math.round((Date.parse(meta.date) - Date.parse(d)) / 864e5);
@@ -193,6 +193,36 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     hover = null,
     cover = 0; // cover: height of the map hidden behind the phone sheet
 
+  // --- Families: datasets that are versions or parts of one thing, drawn as one ringed dot until opened (docs/PLAN_family_dots.md).
+  const famOf = new Map();
+  for (const f of families) {
+    f.us = f.dots.map((k) => byKey.get(k)); // the first one's place on the map is the family's
+    for (const u of f.us) famOf.set(u, f);
+  }
+  let openFam = null, // the family of the chosen dataset
+    openedAt = 0,
+    pickedAt = 0,
+    left = null; // the family member you went on from, to go back to
+  const closed = (u) => {
+    const f = famOf.get(u);
+    return f && f !== openFam ? f : null;
+  };
+  const rep = (u) => closed(u)?.us[0] ?? u;
+  const on = (u) => !test || (closed(u)?.us ?? [u]).some(test);
+  // The dataset a click on a dot opens: for a closed family, its first member that the filter lets through.
+  const opens = (u) => (test && closed(u)?.us.find(test)) || u;
+  // A closed family has the colour of its largest member, or for the type of its first. With a filter on, only members that pass count.
+  const band = (u) => {
+    const of = MODES[mode].of,
+      f = closed(u);
+    if (!f) return of(u);
+    const pass = test ? f.us.filter(test) : f.us,
+      bands = (pass.length ? pass : f.us).map(of);
+    if (mode === "kind") return bands[0];
+    const known = bands.filter((b) => b !== 5);
+    return known.length ? Math.max(...known) : 5;
+  };
+
   // The layout is about twice as tall as wide. On a wide box it is turned on its side:
   // turning keeps distances, stretching would not.
   function base(u) {
@@ -209,10 +239,46 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       s = Math.min(short, (l / ratio) * 1.25);
     return turned ? [(W - l) / 2 + b * l, (G - s) / 2 + a * s] : [(W - s) / 2 + a * s, (G - l) / 2 + (1 - b) * l];
   }
-  const px = (u) => {
+  const flat = (u) => {
     const [x, y] = base(u);
     return [x * z + ox, y * z + oy];
   };
+  // An open family's dots are nudged apart where they would overlap: `spots` says where each ends up. They move there from the family's dot.
+  const spots = new Map();
+  let grown = 1;
+  const px = (u) => {
+    const to = spots.get(u);
+    if (!to || grown === 1) return to ?? flat(u);
+    const [x, y] = flat(openFam.us[0]),
+      e = 1 - (1 - grown) ** 3;
+    return [x + (to[0] - x) * e, y + (to[1] - y) * e];
+  };
+  function spread(gap) {
+    spots.clear();
+    if (!openFam) return;
+    const us = openFam.us,
+      to = us.map(flat),
+      inside = ([x, y]) => [Math.min(ox + W * z - 12, Math.max(ox + 12, x)), Math.min(oy + H * z - 12, Math.max(oy + 12, y))]; // the map's edge
+    for (let turn = 0, moving = true; moving && turn < 80; turn++) {
+      moving = false;
+      for (let i = 0; i < us.length; i++)
+        for (let j = i + 1; j < us.length; j++) {
+          let dx = to[j][0] - to[i][0],
+            dy = to[j][1] - to[i][1],
+            d = Math.hypot(dx, dy);
+          if (d >= gap) continue;
+          moving = true;
+          if (d < 0.5) [dx, dy, d] = [Math.cos(j * 2.4), Math.sin(j * 2.4), 1]; // on one spot: each leaves in its own direction
+          // The first dot is where the family was clicked. It stays put, so a second click in the same place closes the family.
+          const push = (gap - d) / d + 0.001,
+            a = i ? push / 2 : 0,
+            b = push - a;
+          to[i] = inside([to[i][0] - dx * a, to[i][1] - dy * a]);
+          to[j] = inside([to[j][0] + dx * b, to[j][1] + dy * b]);
+        }
+    }
+    us.forEach((u, i) => spots.set(u, to[i]));
+  }
   const clamp = () => {
     ox = Math.min(0, Math.max(W - W * z, ox));
     oy = Math.min(0, Math.max(H - cover - H * z, oy));
@@ -226,6 +292,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     draw();
   }
 
+  let frame = 0;
   function draw() {
     const r = canvas.getBoundingClientRect(),
       d = devicePixelRatio || 1;
@@ -245,6 +312,11 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       surf = css("--map"),
       ink = css("--ink"),
       size = 3.4 + Math.min(4, (z - 1) * 0.8);
+    spread(size + (phone.matches ? 22 : 17));
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    grown = openFam && !still ? Math.min(1, (performance.now() - openedAt) / 350) : 1;
+    cancelAnimationFrame(frame);
+    if (grown < 1) frame = requestAnimationFrame(draw);
     const dot = (u, rad, fill) => {
       const [x, y] = px(u);
       ctx.beginPath();
@@ -253,20 +325,30 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       ctx.fill();
     };
     const coloured = (u, rad) => {
-      dot(u, rad, fills[M.of(u)]);
-      if (M.of(u) !== 5) return;
+      const b = band(u);
+      if (closed(u)) {
+        dot(u, rad + 4.4, surf);
+        ctx.beginPath();
+        ctx.arc(...px(u), rad + 3.2, 0, 7);
+        ctx.strokeStyle = b === 5 ? css("--muted") : fills[b];
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+      dot(u, rad, fills[b]);
+      if (b !== 5) return;
       ctx.strokeStyle = css("--muted");
       ctx.lineWidth = 1.5;
       ctx.stroke();
     };
-    const on = (u) => !test || test(u);
-    for (const u of units) if (!on(u)) dot(u, size * 0.7, dim);
-    for (const u of [...units].sort((a, b) => (M.of(a) % 5) - (M.of(b) % 5))) if (on(u)) coloured(u, size);
+    const drawn = units.filter((u) => rep(u) === u && !spots.has(u));
+    if (openFam) ctx.globalAlpha = 0.35; // the rest steps back while a family is open
+    for (const u of drawn) if (!on(u)) dot(u, size * 0.7, dim);
+    // Families go on top, so a neighbour never hides a ring.
+    for (const u of drawn.filter(on).sort((a, b) => !!closed(a) - !!closed(b) || (band(a) % 5) - (band(b) % 5))) coloured(u, size);
+    ctx.globalAlpha = 1;
     if (selected) {
       const [sx, sy] = px(selected);
-      for (const k of rel) {
-        const u = byKey.get(k);
-        if (!u) continue;
+      for (const u of relDots()) {
         const [x, y] = px(u);
         ctx.strokeStyle = ink;
         ctx.lineWidth = 1.2;
@@ -276,7 +358,25 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
         ctx.lineTo(x, y);
         ctx.stroke();
         ctx.globalAlpha = 1;
+        if (closed(u)) {
+          coloured(u, size + 1);
+          continue;
+        }
         dot(u, size + 1.5, fills[M.of(u)]);
+        ctx.strokeStyle = ink;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = css("--fam");
+      ctx.lineWidth = 3;
+      for (const u of spots.keys()) {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(...px(u));
+        ctx.stroke();
+      }
+      ctx.lineWidth = 2.5;
+      for (const u of spots.keys()) {
+        dot(u, size + 2.5, on(u) ? fills[M.of(u)] : dim);
         ctx.stroke();
       }
       dot(selected, 8, css("--mark"));
@@ -284,18 +384,18 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-    over({ ctx, px, size, z });
+    over({ ctx, px, size, z, rep, closed });
     if (hover) {
       const [x, y] = px(hover);
       ctx.beginPath();
-      ctx.arc(x, y, size + 3, 0, 7);
+      ctx.arc(x, y, size + (closed(hover) ? 6.5 : spots.has(hover) ? 5 : 3), 0, 7);
       ctx.strokeStyle = ink;
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
     // Category names give way to the chosen dataset and its matches.
     const taken = selected
-      ? [selected, ...rel.map((k) => byKey.get(k)).filter(Boolean)].map((u) => {
+      ? [selected, ...relDots(), ...spots.keys()].map((u) => {
           const [x, y] = px(u);
           return [x - 9, y - 9, x + 9, y + 9];
         })
@@ -322,7 +422,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       )
         continue;
       taken.push(box);
-      ctx.globalAlpha = test ? 0.45 : 1;
+      ctx.globalAlpha = test || openFam ? 0.45 : 1;
       ctx.strokeStyle = surf;
       ctx.lineWidth = 5;
       ctx.strokeText(l.name, X, y);
@@ -336,19 +436,25 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     const r = canvas.getBoundingClientRect();
     return [ev.clientX - r.left, ev.clientY - r.top];
   };
-  function nearest(mx, my) {
-    let best = null,
-      bd = 20 ** 2;
-    for (const u of units) {
-      if (test && !test(u)) continue;
+  // The dots the thin lines lead to. Two similar datasets of one closed family share a dot.
+  const relDots = () => new Set(rel.map((k) => byKey.get(k)).filter(Boolean).map(rep));
+  const closest = (us, mx, my, within) => {
+    let best = null;
+    for (const u of us) {
       const [x, y] = px(u),
-        d = (x - mx) ** 2 + (y - my) ** 2;
-      if (d < bd) {
-        bd = d;
-        best = u;
-      }
+        d = Math.hypot(x - mx, y - my);
+      if (d < within) [best, within] = [u, d];
     }
     return best;
+  };
+  // An open family's dots take any click within 22 px. Up to 45 px is a near miss and does nothing,
+  // unless it is right on a dot that a line leads to.
+  const missed = (mx, my) => !!closest(spots.keys(), mx, my, 45);
+  function nearest(mx, my) {
+    const own = closest(spots.keys(), mx, my, 22);
+    if (own) return own;
+    if (missed(mx, my)) return closest(relDots(), mx, my, 9);
+    return closest(units.filter((u) => rep(u) === u && !spots.has(u) && on(u)), mx, my, 20);
   }
   const down = new Map();
   let moved = 0,
@@ -403,7 +509,10 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     canvas.style.cursor = u ? "pointer" : z > 1 ? "grab" : "default";
     tip.hidden = !u;
     if (!u) return;
-    tip.textContent = u.title;
+    const more = closed(u) && closed(u).us.length - 1;
+    tip.textContent =
+      opens(u).title +
+      (more ? `, and ${more} more ${more === 1 ? closed(u).kind.slice(0, -1) : closed(u).kind}` : u === selected && openFam ? " (click again to close)" : "");
     tip.style.left = Math.max(4, Math.min(mx + 14, W - 250)) + "px";
     tip.style.top = Math.min(my + 14, H - 50) + "px";
   });
@@ -414,8 +523,13 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   });
   canvas.addEventListener("click", (ev) => {
     if (moved > 6) return;
-    const u = nearest(...at(ev));
-    if (u) select(u);
+    const u = nearest(...at(ev)),
+      shut = () => ($("back") && !$("panel").hidden ? $("back").click() : select(null));
+    // A family closes by a click on its chosen dot, or on empty map. The dot takes a direct hit, and not the second half of a double-click.
+    if (u && u === selected && openFam) {
+      if (closest([u], ...at(ev), 13) && performance.now() - pickedAt > 500) shut();
+    } else if (u) select(opens(u));
+    else if (openFam && !missed(...at(ev))) shut();
   });
   canvas.addEventListener(
     "wheel",
@@ -432,14 +546,15 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     const pad = 24,
       free = innerHeight - (phone.matches ? sheet.height() : 0),
       r = canvas.getBoundingClientRect(),
-      y = r.top + px(selected)[1];
+      place = () => spots.get(selected) ?? flat(selected), // where it ends up, not where it is while a family opens
+      y = r.top + place()[1];
     cover = 0;
     if (phone.matches) {
       const by = Math.max(0, Math.min(r.top, r.bottom - free, Math.ceil(y - free + pad)));
       if (by) scrollBy({ top: by, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
       cover = Math.max(0, r.bottom - by - free);
     }
-    const [sx, sy] = px(selected),
+    const [sx, sy] = place(),
       low = H - cover;
     if (sx < pad || sx > W - pad) ox += W / 2 - sx;
     if (sy < pad || sy > low - pad) oy += low / 2 - sy;
@@ -458,7 +573,17 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   });
 
   async function select(u) {
+    const f = famOf.get(u) ?? null;
+    if (!u || (f && f === famOf.get(left))) left = null;
+    else if (openFam && openFam !== f) left = selected;
     selected = u;
+    pickedAt = performance.now();
+    if (f !== openFam) {
+      openFam = f;
+      openedAt = pickedAt;
+      hover = null; // its dot may be gone
+      tip.hidden = true;
+    }
     rel = [];
     if (!u) {
       sheet.close();
@@ -492,6 +617,23 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     return `<li><button data-key="${esc(k)}">${esc(u.title)}</button></li>`;
   };
   const block = (html) => `<section class="block">${html}</section>`;
+  const famLine = (u) => {
+    const f = famOf.get(u);
+    return f ? `<p class="famline">One of ${f.us.length} ${f.kind} of ${f.kind === "parts" ? "one set" : "this data"}</p>` : "";
+  };
+  const backTo = () => {
+    const f = famOf.get(left);
+    return f ? `<button class="backto" data-key="${esc(left.key)}">Back to the ${f.us.length} ${f.kind} of ${esc(f.us[0].title)}</button>` : "";
+  };
+  const famList = (u) => {
+    const f = famOf.get(u);
+    if (!f) return "";
+    const row = (x) =>
+      `<li><button data-key="${esc(x.key)}"${x === u ? ' aria-current="true"' : ""}>${esc(x.title)}<small>${x === u ? "Open now. " : ""}${x.n_members > 1 ? `Series of ${num(x.n_members)}. ` : ""}Refreshed ${esc(x.refreshed ?? "unknown")}, downloads: ${num(x.downloads)}</small></button></li>`;
+    return block(`<h3>${f.kind === "parts" ? `The ${f.us.length} parts of this set` : `${f.us.length} versions of this data`}</h3>
+      <p class="hint">${f.kind === "parts" ? "You probably want all of them." : "One is usually enough. Pick the years and areas you need."} The thick lines on the map lead to them.</p>
+      <ol class="rel fam">${f.us.map(row).join("")}</ol>`);
+  };
   const list = (rows) => `<ol class="rel">${rows.map((n) => link(n.key)).join("")}</ol>`;
   const fact = (name, value) => `<dt>${name}</dt><dd>${esc(value)}</dd>`;
   const moreBtn = (id, n) => `<button class="more" data-more="${n}" aria-expanded="false" aria-controls="${id}">+${n} more</button>`;
@@ -526,7 +668,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     return fact("Size", count + (n ? `, ${num(n)} ${n === 1 ? "column" : "columns"}` : ""));
   };
   const panel = (u, p) =>
-    block(`<h2 class="title">${esc(u.title)}</h2>
+    block(`${backTo()}<h2 class="title">${esc(u.title)}</h2>${famLine(u)}
       <p><a class="go" href="https://data.edmonton.ca/d/${encodeURIComponent(asked(u))}" target="_blank" rel="noopener">Open on data.edmonton.ca</a></p>${extra(u)}
       <dl>${fact("Category", u.category || "none")}${u.source ? fact("Source", u.source) : ""}${u.n_members > 1 ? fact("Series", `${num(u.n_members)} datasets shown as one${asked(u) === u.id ? "" : ". You followed a link to one of them, and the buttons above lead to it"}`) : ""}
       ${fact("Last refreshed", u.refreshed ?? "unknown")}
@@ -534,6 +676,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       ${size(u, p)}
       ${u.geo ? fact("Has locations", u.geo.join(", ").replace(/, (?=\w+$)/, " and ")) : ""}
       ${u.tags ? tagList(u.tags) : ""}</dl>`) +
+    famList(u) +
     views(p.views) +
     p.counterparts.map(counterpart).join("") +
     block(`<h3>Most similar datasets</h3>

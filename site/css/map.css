@@ -1420,3 +1420,63 @@ body:not(.topics) .shown-names,
 .columns li:last-child {
   border-bottom: 0;
 }
+
+/* Families: several versions or parts of one thing, drawn as one ringed dot (docs/PLAN_family_dots.md). */
+:root {
+  --fam: light-dark(#b3126b, #ff8ac6);
+}
+/* The key's entry for the ring. On a phone it shares the line of the topic names, in fewer words, so the key stays as tall as it was. */
+.ringed {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ringed i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 8px 0 4px;
+  border-radius: 50%;
+  background: var(--k0);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 3.6px var(--k0);
+}
+.ringed .short {
+  display: none;
+}
+@media (max-width: 800px) {
+  .ringed .long {
+    display: none;
+  }
+  .ringed .short {
+    display: inline;
+  }
+}
+.famline {
+  color: var(--fam);
+  font-weight: 600;
+  margin: 2px 0 8px;
+}
+.backto {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 0 8px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: var(--fam);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.rel.fam small {
+  display: block;
+  color: var(--muted);
+}
+.rel.fam [aria-current] {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--fam);
+  padding-left: 10px;
+}

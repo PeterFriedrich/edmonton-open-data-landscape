@@ -1,6 +1,6 @@
 # Plan: draw each family as one dot (T-55)
 
-**Status 2026-12-30: the mock-up is approved and the owner made the three choices below.** PR 1 is built (2026-12-31), after PR 1 of `docs/PLAN_survey_lists.md` (T-53) went live. PR 2 is next.
+**Status 2026-12-30: the mock-up is approved and the owner made the three choices below.** Both PRs are built (2026-12-31), after PR 1 of `docs/PLAN_survey_lists.md` (T-53) went live. They go live together, once the owner has tried PR 2 on a phone.
 Numbers are from the 2026-12-25 data.
 
 ## In short
@@ -56,6 +56,9 @@ surveys then judges T-53's change alone.
 - **The saved list:** a saved member marks its family's dot; "Show only these" shows the family if any member is saved.
 - **"How the map works"** gets a short paragraph on families. Its example map and the "about four in ten" sentence keep using all 916 positions, which don't move.
 
+- **As built, different from the mock-up:** on a phone the key says "Several datasets", because the longer text made the key 39 px taller; an opened dot stays inside the
+  map's edge; choosing any member of the family you left ends "Back to the ..."; and with a filter on, a click opens the first member that passes, which the pointer's label names.
+
 ## Tests
 
 Each is broken on purpose once to see it go red.
@@ -71,7 +74,7 @@ Each is broken on purpose once to see it go red.
 | The key grows on a phone, or covers dots on a computer | its size at 390, 1000 and 1280 px (browser) |
 
 The browser checks go in `tools/check_site.mjs`, which runs here and not in CI. The click test needs dot positions, so it works them out from the page's canvas and `map.json`
-or the page exposes them; whichever is simpler, nothing for tests alone ships.
+or the page exposes them; whichever is simpler, nothing for tests alone ships. (As built: the check adds one line to its own copy of `app.js`, which keeps the positions the page hands to its drawing hook.)
 
 ## Order
 

@@ -29,7 +29,7 @@ the lines that pass.
 
 ### Launch the site
 
-- [ ] **T-55. Family dots: draw each confirmed family as one ringed dot that opens on click** (owner's idea, 2026-12-30). **Owner approved the mock-up 2026-12-30, third round: one dot by default, the ring look.** Next: build, in the plan's order. **Mock-up:** https://claude.ai/artifact/Wu9XgD3ecu3ZhZitLQfVS1 (private; files in the labels worktree, `output/family-dots-2026-12-30/`, where `src/patch.py` holds every change to the site's files). This is the site's part of T-25 step 3.
+- [ ] **T-55. Family dots: draw each confirmed family as one ringed dot that opens on click** (owner's idea, 2026-12-30). **Owner approved the mock-up 2026-12-30, third round: one dot by default, the ring look.** **Built 2026-12-31, not live:** the data (PR 1, #333) and the page (PR 2, on a branch from it). Next: the owner tries PR 2 on a phone, then both go live together. **Mock-up:** https://claude.ai/artifact/Wu9XgD3ecu3ZhZitLQfVS1 (private; files in the labels worktree, `output/family-dots-2026-12-30/`, where `src/patch.py` holds every change to the site's files). This is the site's part of T-25 step 3.
   - **Size:** 81 families, 226 dots (`data/families/reviewed.csv`); the map goes from 916 dots to 771. The details list the members and say whether they are *versions* or *parts* (`data/families/kinds.csv`).
   - **Opens on click, not on zoom:** some members sit almost on the same spot at any zoom, and 17 census families are spread among other datasets.
   - **The dot** sits on the most downloaded member that isn't marked deprecated. Its colour uses the highest downloads, newest refresh and most rows, among the members that pass the filter (owner, 2026-12-30). It passes a filter if any member does.
