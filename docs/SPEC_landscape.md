@@ -240,7 +240,10 @@ the plural fold, 2026-11-28).
   - Each source is ranked on its own and prints its own top `k`; there is no
     merged list. A merged list lets the larger provincial catalogue crowd out
     Edmonton hits, and its TF-IDF half would have to be fitted across sources,
-    which changes Edmonton's rankings.
+    which changes Edmonton's rankings. One exception since 2026-12-31: the few
+    datasets in `data/outside/datasets.json`, which other publishers hold about
+    the city, are ranked among Edmonton's and marked `source: outside`
+    (`docs/PLAN_outside_datasets.md`).
   - `--source` defaults to every harvested source. Hidden publishers (Alberta
     Energy Regulator) are left out by default, with the number hidden printed.
   - Modules stay flat in `src/`: `harvest.py` (Socrata, `--source`),

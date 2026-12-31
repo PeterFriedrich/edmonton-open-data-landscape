@@ -1,6 +1,7 @@
 # Plan: datasets about Edmonton that aren't on the City's portal (T-56)
 
-**Status 2026-12-31: proposed. Nothing is built; the owner has the three choices below.** Publishers were checked live on 2026-12-31. Scope: the city proper, whoever
+**Status 2026-12-31: the owner approved the three choices as proposed, through `open-data-scape-labels`. PR 1 (#329) is merged and live since 21:47 UTC the same day. PR 2 (the map) still needs its
+mock-up approved.** Publishers were checked live on 2026-12-31. Scope: the city proper, whoever
 publishes it, plus at most datasets that cross the boundary (`docs/DECISIONS.md`, 2026-12-31).
 
 ## In short
@@ -57,12 +58,15 @@ The performance site's measures and stories stay with T-39.
 - **`data/outside/datasets.json`, by hand:** id, title, publisher, description, columns, link, terms, last updated, number of datasets, and the date someone checked it.
   Descriptions are written here, not copied, so no publisher's text is republished. The police entry names its occurrence types ("break and enter", "theft"), or searches
   for them miss.
-- **`src/records.py`** reads it into the usual record plus `terms`. **`src/search.py`** adds those records to Edmonton's. Word weights still come from the City's records
-  alone, which is what keeps the City's order the same.
+- **`src/records.py`** reads it into the usual record plus `terms`. **`src/search.py`** adds those records to Edmonton's. The City's records keep their own word weights,
+  which is what keeps their order the same. The outside entries are weighted on both lists together, or a word only they use ("arson") would count for nothing.
 - **Each such result says so:** `source` is `outside`, with the publisher and terms. The City's results don't change shape. The tool's description explains the label.
 - **Their vectors are cached apart from the City's.** The service never embeds, and skips a source it has no vectors for. In one cache, an edit to this list could switch
   off all Edmonton search. Apart, the City's results carry on and the reply says the outside entries are missing.
 - **Peek:** none for the outside entries.
+- **Built 2026-12-31 and tried on 54 new searches,** written by the session: 26 of the 30 an entry should answer have it in the top five (not "graffiti complaints", "how busy
+  are swimming pools", "drug offences" or "assault statistics by neighbourhood"), and none of the other 24 has an outside entry there. The City's 916 kept their scores and
+  order in all 54.
 - **`python -m src.outside --check`** asks each link whether it still answers and lists entries not checked for a year. By hand at first.
 
 | What could go wrong | Test (each broken on purpose once) |
@@ -72,8 +76,9 @@ The performance site's measures and stories stay with T-39.
 | An entry without publisher, link or terms | the build stops |
 | An outside result passes for the City's | the result has `source: outside` and its terms |
 
-**Deploy:** merge after the weekly run of 2027-01-01 08:00 UTC, because that run uses `src/search.py` from `master`. Then `server` updates the search service, and a warm
-run fills the cache. Tell `open-data-scape-labels`: T-37 measured the search without this.
+**Deploy:** done 2026-12-31, before the weekly run of 2027-01-01: that run uses `src/search.py` from `master` only in its last step, after the snapshot has landed, so a failure there would cost a warm by hand and no data. After the merge `server` updates the search service, and a warm
+run fills the cache. A later edit to the list is deployed the same way: the service keeps its own version,
+still cached, until then. Tell `open-data-scape-labels`: T-37 measured the search without this.
 
 ## PR 2: the map
 

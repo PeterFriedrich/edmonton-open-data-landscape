@@ -348,6 +348,14 @@ read live yet.
 - Our wording, not the City's (T-46). Which names are drawn is worked out per map by `map_names` in
   `src/site_build.py`; `summary.json` in the built site lists the ones that aren't, with why.
 
+### data/outside/datasets.json (datasets about Edmonton from other publishers)
+- Kept by hand. One entry per dataset, or per run of datasets (`n_datasets`): `id` (ours), `title`, `publisher`,
+  `description`, `columns`, `url`, `terms`, `updated` (the publisher's date), `checked` (when someone last read the
+  page), and an optional `note` that search doesn't show. Descriptions are written here, not copied.
+- Which entries belong: `docs/PLAN_outside_datasets.md`. All 14 were read live on 2026-12-31.
+- `.venv/bin/python -m src.outside --check` tests the links and lists entries not checked for a year. After an edit,
+  deploy the search service and run the warm command (`CLAUDE.md`, "The search MCP server is deployed").
+
 ### data/families/counterparts.csv (owner-approved list)
 - Pairs of units on the same subject from different sources (`docs/DECISIONS.md`, 2026-12-24).
   Columns `unit_a,source_a,unit_b,source_b,look_for`: units are unit keys, not dataset ids;
