@@ -505,9 +505,9 @@ def test_the_most_downloaded_member_stands_for_the_family_unless_deprecated_and_
     def row(unit, title, downloads, refreshed):
         return {"key": sb.unit_key(unit), "title": title, "downloads": downloads, "refreshed": refreshed}
     rows = [row("old", "Roads (Deprecated)", 900, "2026-12-01"), row("tie", "Roads 2024", 50, "2024-01-01"),
-            row("new", "Roads 2026", 50, "2026-01-01"), row("none", "Roads 1999", None, None)]
-    got = sb.family_dots({"g:1": {"kind": "versions", "units": ["old", "none", "tie", "new"]}}, rows)
-    assert got == [{"kind": "versions", "dots": [sb.unit_key(u) for u in ("new", "tie", "none", "old")]}]
+            row("new", "Roads 2026", 50, "2026-01-01"), row("few", "Roads 2027", 10, "2026-12-30"), row("none", "Roads 1999", None, None)]
+    got = sb.family_dots({"g:1": {"kind": "versions", "units": ["old", "none", "few", "tie", "new"]}}, rows)
+    assert got == [{"kind": "versions", "dots": [sb.unit_key(u) for u in ("new", "tie", "few", "none", "old")]}]
 
 
 def test_a_family_leaves_its_members_lists_and_takes_one_line_in_everyone_elses():
