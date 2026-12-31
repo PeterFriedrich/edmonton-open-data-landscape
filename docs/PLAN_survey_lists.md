@@ -1,6 +1,6 @@
 # Plan: better "Most similar datasets" lists for the surveys (T-53)
 
-**Status 2026-12-30: approved by the owner, with the three choices as proposed. PR 1 is built and waits for the owner's 20-survey comparison.** It didn't have to wait for the
+**Status 2026-12-30: approved by the owner, with the three choices as proposed. PR 1 is built. It ships before the owner's 20-survey comparison, which comes later (owner, 2026-12-31).** It didn't have to wait for the
 2027-01-01 run, as this plan first said: the weekly job doesn't run `src/site_build.py`. Numbers are from the 2026-12-25 snapshot
 unless a line says otherwise.
 
@@ -83,7 +83,7 @@ Each is broken on purpose once to see it go red.
 
 1. **Surveys with no good match.** Proposed: show the five anyway, with the line in the panel. A cut-off ("no close match") needs a score limit, and nothing has been labelled to set one.
 2. **A hand check before it goes live.** Proposed: yes, a short one. 20 random surveys, old and new list side by side, and you say which is better. If the new one doesn't win on
-   at least 12, it doesn't ship.
+   at least 12, it doesn't ship. **Changed 2026-12-31 (owner): it ships first and the check comes later.** The page holds fixed copies of both lists, so later changes don't affect it. Under 12 wins reopens the question.
 3. **The page text above.** Proposed: yes. The present sentences would be wrong once the lists change.
 
 ## Not in this plan
