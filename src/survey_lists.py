@@ -46,18 +46,24 @@ PANEL_NAME = re.compile(r"\s*-?\s*\bedmonton insight community\b", re.I)
 PANEL_TAGS = {"edmonton insight community", "insight community", "insight", "survey", "surveys", "edmonton"}
 QUESTION_MIN_WORDS = 3  # "Q4_CigLitter" is a code; "Q2_CatStrategy_I have observed feral cats" has the wording
 QUESTIONS_MAX_WORDS = 80
-
-
-def questions(asset):
-    """The worded questions and answers in a survey's column names, without their codes, in name order:
-    the catalogue's own order changes."""
-    worded = (c.rsplit("_", 1)[-1].strip() for c in sorted(asset["resource"].get("columns_name") or []))
-    return list(dict.fromkeys(q for q in worded if len(q.split()) >= QUESTION_MIN_WORDS))
+SYSTEM_COLUMNS = ("PluginType", "BrowserType", "DeviceType", "OSType")  # about the respondent's browser
 
 
 def question_key(q):
     """The same answer is typed many ways: "Other (please specify)", "Other, please specify:"."""
     return " ".join(re.findall(r"[a-z]+", q.lower()))
+
+
+def questions(assets):
+    """The worded questions and answers in the column names of a unit's surveys, without their codes, each
+    once. In question order, Q2 before Q10: the catalogue's own order changes."""
+    columns = {c for a in assets for c in a["resource"].get("columns_name") or [] if not c.startswith(SYSTEM_COLUMNS)}
+    ordered = sorted(columns, key=lambda c: ([(int(d or 0), t) for d, t in re.findall(r"(\d*)(\D*)", c)], c))
+    worded = {}
+    for part in (part.strip() for c in ordered for part in c.split("_")):
+        if len(part.split()) >= QUESTION_MIN_WORDS:
+            worded.setdefault(question_key(part), part)
+    return list(worded.values())
 
 
 def capped(sentences, max_words):
@@ -87,7 +93,8 @@ def own_texts(units, raw, programmes):
     assets = [by_id[u["representative_id"]] for u in units]
     sentences = [SENTENCE_END.split(clean_text(a["resource"].get("description"))) for a in assets]
     used_by = Counter(k for own in sentences for k in {key(s) for s in own})
-    asked = [questions(a) if programmes.get(u["unit"]) == INSIGHT else [] for u, a in zip(units, assets, strict=True)]
+    asked = [questions([by_id[i] for i in u["member_ids"].split(";")]) if programmes.get(u["unit"]) == INSIGHT else []
+             for u in units]
     asked_by = Counter(k for own in asked for k in {question_key(q) for q in own})
 
     def text(u, a, own, qs):

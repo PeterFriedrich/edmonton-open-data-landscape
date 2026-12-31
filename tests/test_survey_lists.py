@@ -97,6 +97,28 @@ def test_questions_are_in_name_order_whatever_the_catalogues_and_stop_at_the_cap
     assert one == two and len(one.split()) == 1 + 60 and "word b." in one and "word c." not in one
 
 
+def survey_text(*columns):
+    return sl.own_texts([unit("a")], [asked("a", *columns)], {"a": sb.INSIGHT})[0]
+
+
+def test_question_2_comes_before_question_10():
+    assert survey_text("Q10_Third in the list", "Q2_First in the list", "Q2a_Second in the list") == "a First in the list. Second in the list. Third in the list."
+
+
+def test_a_grid_question_keeps_its_item_and_not_its_short_answer():
+    assert survey_text("Q6_Volunteers_Root for Trees_Newsletters", "Q6_Volunteers_Root for Trees_Email") == "a Root for Trees."
+
+
+def test_columns_about_the_browser_are_not_questions():
+    assert survey_text("PluginType_No Detectable Plugin", "Q1_I own a cat") == "a I own a cat."
+
+
+def test_a_series_gains_the_questions_of_all_its_surveys():
+    series = {**unit("a"), "member_ids": "a;b"}
+    raw = [asked("a", "Q1"), asked("b", "Q1_I own a cat")]
+    assert sl.own_texts([series], raw, {"a": sb.INSIGHT}) == ["a I own a cat."]
+
+
 def test_a_dataset_close_to_everything_is_marked_down():
     # Column 0 is near all; column 3 is near row 1 only, and slightly less so.
     S = np.array([[0, .80, .80, .80], [.80, 0, .10, .78], [.80, .10, 0, .10], [.80, .78, .10, 0]], dtype=np.float32)

@@ -10,10 +10,10 @@ speaks up at 30% of the lists, not 60%.
 
 **Changed again 2026-12-31, from the owner's first comparison (Cat Strategy: both lists were poor): the survey's own questions are added, from its column names.** The plan had missed them; there was
 no reason on record. The earlier reason for leaving column names out was the background questions nearly every survey repeats (age, income), and the same more-than-three rule drops those.
-- **What is used:** the wording after the last underscore of a column name, 3 words or more, asked by at most three surveys, up to 80 words. 220 of the 285 surveys gain some; the rest have only codes
+- **What is used:** each part of a column name between underscores with 3 words or more, asked by at most three surveys, in question order, up to 80 words. A series uses all its surveys' columns, and columns about the browser are left out. 221 of the 285 surveys gain some; the rest have only codes
   such as `Q4_CigLitter`. No request to the portal: the weekly snapshot has the column names.
-- **Figures:** the most repeated dataset ("SafeCityYEG Data") is in 34 lists, 320 datasets are used, 288 are in nobody's top five. A dataset's typical text is 30 words; a survey's was 6 and is now 55.
-- **Tried:** 40, 80, 150 words and no cap give 30, 34, 41 and 38 lists for the most repeated dataset. Averaging the title's score with the questions' was no clear gain: of 23 lists one session read, 6 were
+- **Figures:** the most repeated dataset ("SafeCityYEG Data") is in 32 lists, 320 datasets are used, 288 are in nobody's top five. A dataset's typical text is 30 words; a survey's was 6 and is now 59.
+- **Tried:** 40, 80, 150 words and no cap give 30, 34, 41 and 38 lists for the most repeated dataset (before the code review's four fixes, which took 80 words from 34 to 32). Averaging the title's score with the questions' was no clear gain: of 23 lists one session read, 6 were
   better without it, 5 with it.
 - **It costs some lists:** "Illegal Cabs" keeps one vehicle-for-hire dataset of three, and "Liquor Store Separation Distances" loses Alcohol Sales Licences, because their answers are about signs and places.
 - **The comparison starts over** with 20 other surveys and a "both are bad" choice, which is recorded but isn't a win.
