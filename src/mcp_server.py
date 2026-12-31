@@ -18,6 +18,10 @@ none is, the source is skipped with the command that warms it (`WARM`, which
 Claude Code is the `server` session's call; from another machine, run the stdio command
 over ssh (no open port, no tunnel).
 
+Edmonton's results include a few datasets about the city from other publishers
+(`search.add_outside`). They are added on every call, so once their vectors are cached they
+show without a restart; until then the City's results come alone and `outside` says why.
+
 HTTP binds to loopback only, with no option to change it: this box has public ports.
 It is stateless (no MCP session ids), so a client keeps working across a service restart.
 
@@ -49,7 +53,8 @@ server = MCPServer(
     "open-data-search",
     instructions=(
         "Search Alberta open-data catalogues (data.edmonton.ca, data.calgary.ca, open.alberta.ca) "
-        "by metadata to shortlist datasets before pulling data. Each source is ranked separately."),
+        "by metadata to shortlist datasets before pulling data. Each source is ranked separately. "
+        "Edmonton's results include a few datasets from other publishers, marked `source: outside` with their terms."),
 )
 
 _lock = threading.Lock()
@@ -113,7 +118,7 @@ def _short_row(row):
 
 def _stand_in(record):
     """Something as long as the record's rows can be, without fetching them."""
-    if search.SOURCES[record["source"]]["platform"] == "socrata":
+    if search.has_row_api(record):
         return "x" * (3 * ROW_CHARS + 20)
     return search.peek(record)  # no row API: a fixed message
 
@@ -143,13 +148,17 @@ def search_datasets(queries: list[str], sources: str = "all", k: int = 5,
     the top k hits of each source with id, title, publisher, url, columns, category and a
     300-character description.
 
+    Edmonton's hits can include a dataset that isn't on the City's portal, such as the
+    police's crime reports: its `source` is "outside", and `publisher` and `terms` say whose it
+    is and how it may be used. Some have no open licence, so read `terms` before using one.
+
     queries: one or more search phrases.
     sources: comma-separated subset of edmonton, calgary, alberta, or "all".
     k: hits per source per query (1-25); each hit is about 1.5 KB of JSON. If the reply would be
         too long to read, every query shows fewer hits and `shortened` says how many.
     include_hidden: also show hidden publishers (Alberta Energy Regulator).
     peek: fetch 3 live rows of each Socrata hit, long values and extra columns cut (slower;
-        open.alberta.ca has no row API).
+        open.alberta.ca and outside datasets have no row API).
     """
     global _model
     if not queries or not all(q.strip() for q in queries):
@@ -167,6 +176,10 @@ def search_datasets(queries: list[str], sources: str = "all", k: int = 5,
                 _model = search.load_model()
             for name in names:
                 meta[name], indexes[name] = _index(name, include_hidden)
+                if name == "edmonton":
+                    meta[name], indexes[name] = search.add_outside(meta[name], indexes[name], _model, embed=False)
+                    if "ColdCache" in meta[name].get("outside", {}).get("skipped", ""):
+                        meta[name]["outside"]["warm_with"] = WARM.format(name)
         except Exception as e:  # the SDK hides an unexpected error's text from the caller
             traceback.print_exc(file=sys.stderr)
             raise ToolError(f"loading the search index failed: {type(e).__name__}: {e}") from e
