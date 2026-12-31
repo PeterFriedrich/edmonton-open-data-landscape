@@ -72,6 +72,31 @@ def test_the_panels_name_and_tags_leave_its_surveys_and_nobody_elses():
         "Dog Parks dogs", "Survey List - Edmonton Insight Community Survey dogs insight community"]
 
 
+def asked(i, *columns):
+    return {**asset(i, ""), "resource": {"id": i, "description": "", "columns_name": list(columns)}}
+
+
+def test_a_survey_gains_its_own_questions_and_not_the_shared_ones_or_codes():
+    # A background answer four surveys carry, typed four ways, is shared; three is still rare.
+    other = ("Other (please specify)", "Other, please specify:", "Other - Please specify", "other please specify 4")
+    raw = [asked(n, f"Q9_{o}", f"Q4_Cat{n}Strategy", "ResponseDate", *([f"Q2_Cats_I have seen {n} cats"] if n != "d" else []),
+                 *(["Q3_Do you own one?"] if n != "d" else [])) for n, o in zip("abcd", other)]
+    # "a" to "c" are one letter apart, so each cat question is its own; "d" keeps nothing but its name.
+    texts = sl.own_texts([unit(n) for n in "abcd"], raw, dict.fromkeys("abcd", sb.INSIGHT))
+    assert texts == [f"{n} I have seen {n} cats. Do you own one?" for n in "abc"] + ["d"]
+
+
+def test_only_a_panel_survey_gains_questions():
+    raw = [asked("a", "Q1_I own a cat"), asked("b", "Q1_I own a dog")]
+    assert sl.own_texts([unit("a"), unit("b")], raw, {"a": sb.INSIGHT}) == ["a I own a cat.", "b"]
+
+
+def test_questions_are_in_name_order_whatever_the_catalogues_and_stop_at_the_cap():
+    columns = [f"Q{i}_{'word ' * 29}{chr(97 + i)}" for i in range(4)]
+    one, two = (sl.own_texts([unit("a")], [asked("a", *c)], {"a": sb.INSIGHT})[0] for c in (columns, columns[::-1]))
+    assert one == two and len(one.split()) == 1 + 60 and "word b." in one and "word c." not in one
+
+
 def test_a_dataset_close_to_everything_is_marked_down():
     # Column 0 is near all; column 3 is near row 1 only, and slightly less so.
     S = np.array([[0, .80, .80, .80], [.80, 0, .10, .78], [.80, .10, 0, .10], [.80, .78, .10, 0]], dtype=np.float32)

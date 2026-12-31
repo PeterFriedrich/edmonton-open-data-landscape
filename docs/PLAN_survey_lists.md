@@ -6,7 +6,19 @@ unless a line says otherwise.
 
 **Changed while building (2026-12-30, from the code review):** step 1 now also drops the panel's name ("Edmonton Insight Community"), its tags and month variants of standard sentences. With a
 median of 14 words left, they still steered the lists. **Built figures: 41 lists hold the most repeated dataset ("Rooflines") and 310 datasets are used, not 137 and 256.** So the weekly update
-speaks up at 30% of the lists, not 60%. The table and "What stays weak" below describe the version before this.
+speaks up at 30% of the lists, not 60%.
+
+**Changed again 2026-12-31, from the owner's first comparison (Cat Strategy: both lists were poor): the survey's own questions are added, from its column names.** The plan had missed them; there was
+no reason on record. The earlier reason for leaving column names out was the background questions nearly every survey repeats (age, income), and the same more-than-three rule drops those.
+- **What is used:** the wording after the last underscore of a column name, 3 words or more, asked by at most three surveys, up to 80 words. 220 of the 285 surveys gain some; the rest have only codes
+  such as `Q4_CigLitter`. No request to the portal: the weekly snapshot has the column names.
+- **Figures:** the most repeated dataset ("SafeCityYEG Data") is in 34 lists, 320 datasets are used, 288 are in nobody's top five. A dataset's typical text is 30 words; a survey's was 6 and is now 55.
+- **Tried:** 40, 80, 150 words and no cap give 30, 34, 41 and 38 lists for the most repeated dataset. Averaging the title's score with the questions' was no clear gain: of 23 lists one session read, 6 were
+  better without it, 5 with it.
+- **It costs some lists:** "Illegal Cabs" keeps one vehicle-for-hire dataset of three, and "Liquor Store Separation Distances" loses Alcohol Sales Licences, because their answers are about signs and places.
+- **The comparison starts over** with 20 other surveys and a "both are bad" choice, which is recorded but isn't a win.
+
+The table and "What stays weak" below describe the version before this.
 
 ## In short
 

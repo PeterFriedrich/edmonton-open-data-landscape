@@ -4,7 +4,9 @@ Their descriptions are nearly all copied wording, so by the ordinary embeddings 
 the same questionnaire. These lists are made from what is each survey's own (`docs/PLAN_survey_lists.md`):
 
 1. a sentence that more than RARE_TEXT_MAX_UNITS units share (numbers and months ignored) is left out of
-   the text, and so are the panel's name and its tags: in a text this short they outweigh the subject
+   the text, and so are the panel's name and its tags: in a text this short they outweigh the subject.
+   The survey's questions are added from its column names, by the same rule: nearly every survey
+   repeats the background ones (age, income)
 2. every unit's text is embedded again, with the same model
 3. a dataset close to everything is marked down (CSLS)
 4. no survey is listed, whatever category the City files it under
@@ -42,11 +44,36 @@ SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 DATE_WORD = re.compile(r"\d+|\b(january|february|march|april|may|june|july|august|september|october|november|december)\b")
 PANEL_NAME = re.compile(r"\s*-?\s*\bedmonton insight community\b", re.I)
 PANEL_TAGS = {"edmonton insight community", "insight community", "insight", "survey", "surveys", "edmonton"}
+QUESTION_MIN_WORDS = 3  # "Q4_CigLitter" is a code; "Q2_CatStrategy_I have observed feral cats" has the wording
+QUESTIONS_MAX_WORDS = 80
+
+
+def questions(asset):
+    """The worded questions and answers in a survey's column names, without their codes, in name order:
+    the catalogue's own order changes."""
+    worded = (c.rsplit("_", 1)[-1].strip() for c in sorted(asset["resource"].get("columns_name") or []))
+    return list(dict.fromkeys(q for q in worded if len(q.split()) >= QUESTION_MIN_WORDS))
+
+
+def question_key(q):
+    """The same answer is typed many ways: "Other (please specify)", "Other, please specify:"."""
+    return " ".join(re.findall(r"[a-z]+", q.lower()))
+
+
+def capped(sentences, max_words):
+    """The first sentences that fit in max_words together."""
+    out, n = [], 0
+    for s in sentences:
+        n += len(s.split())
+        if n > max_words:
+            break
+        out.append(s)
+    return out
 
 
 def own_texts(units, raw, programmes):
-    """Title, tags and the description's sentences that at most RARE_TEXT_MAX_UNITS units use, without
-    what an Insight Community survey carries for being one."""
+    """Title, tags and the description's sentences that at most RARE_TEXT_MAX_UNITS units use. An Insight
+    Community survey loses what it carries for being one, and gains its own questions."""
     by_id = {a["resource"]["id"]: a for a in raw}
 
     def key(sentence):
@@ -60,8 +87,14 @@ def own_texts(units, raw, programmes):
     assets = [by_id[u["representative_id"]] for u in units]
     sentences = [SENTENCE_END.split(clean_text(a["resource"].get("description"))) for a in assets]
     used_by = Counter(k for own in sentences for k in {key(s) for s in own})
-    return [clean_text(" ".join([*heading(u, a), *(s for s in own if used_by[key(s)] <= RARE_TEXT_MAX_UNITS)]))
-            for u, a, own in zip(units, assets, sentences, strict=True)]
+    asked = [questions(a) if programmes.get(u["unit"]) == INSIGHT else [] for u, a in zip(units, assets, strict=True)]
+    asked_by = Counter(k for own in asked for k in {question_key(q) for q in own})
+
+    def text(u, a, own, qs):
+        kept = capped([q for q in qs if asked_by[question_key(q)] <= RARE_TEXT_MAX_UNITS], QUESTIONS_MAX_WORDS)
+        return clean_text(" ".join([*heading(u, a), *(s for s in own if used_by[key(s)] <= RARE_TEXT_MAX_UNITS),
+                                    *(q if q[-1] in ".!?" else q + "." for q in kept)]))
+    return [text(*x) for x in zip(units, assets, sentences, asked, strict=True)]
 
 
 def csls(S, k=CSLS_K):
