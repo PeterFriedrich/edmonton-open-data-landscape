@@ -3,7 +3,9 @@
 Ranks each source's records (`src/records.py`: title + tags + description, plus
 column names) against a query by half embedding cosine, half TF-IDF cosine.
 Each source is ranked on its own and prints its own top k; there is no merged
-list (spec, Outputs, Search). Vectors are cached per source per snapshot in
+list (spec, Outputs, Search). The one exception: Edmonton's list also holds the few
+datasets other publishers have about the city (`add_outside`), marked `source: outside`
+with their publisher and terms. Vectors are cached per source per snapshot in
 `data/processed/search/<source>/<date>/`, keyed by a hash of each record's text,
 so a new snapshot embeds only what changed (a first run is ~4 min for Edmonton,
 longer for the province). The cache is private: the vectors come from
@@ -27,9 +29,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse import vstack
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-from src.records import SOURCES, build_records, load_raw, search_text, snapshot_dirs
+from src.records import SOURCES, build_records, load_raw, outside_records, search_text, snapshot_dirs
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data/processed/search"
@@ -93,8 +96,12 @@ def embed_cached(texts, source, snap_name, embed):
     return E
 
 
+def has_row_api(record):
+    return SOURCES.get(record["source"], {}).get("platform") == "socrata"  # "outside" is not in SOURCES
+
+
 def peek(record, n=3):
-    if SOURCES[record["source"]]["platform"] != "socrata":
+    if not has_row_api(record):
         return "no row API for this source"
     url = f"https://{SOURCES[record['source']]['domain']}/resource/{record['id']}.json?$limit={n}"
     try:
@@ -123,9 +130,11 @@ def print_hit(score, r, show_peek):
     series = f" (series of {r['n_members']})" if r["n_members"] > 1 else ""
     print(f"{score:.2f}  {r['id']}  [{r['category'] or '-'}]  {r['title']}{series}")
     print(f"      {r['url']}")
+    if r["source"] == "outside":
+        print(f"      NOT ON THE CITY'S PORTAL; publisher: {r['publisher']}; terms: {r['terms']}")
     if r["columns"]:
         print(f"      cols: {', '.join(r['columns'][:20])}{' ...' if len(r['columns']) > 20 else ''}")
-    else:
+    elif r["source"] != "outside":
         print(f"      publisher: {r['publisher'] or '-'}; formats: {', '.join(r['formats']) or '-'}")
     if show_peek:
         print("      rows: " + json.dumps(peek(r))[:600])
@@ -152,6 +161,26 @@ def build_index(name, snap, model, include_hidden, embed=True):
             "hidden_publishers": sorted(SOURCES[name]["hidden"]) if n_hidden else [],
             "dropped": dropped}
     return meta, index
+
+
+def add_outside(meta, index, model, embed=True):
+    """Edmonton's (meta, index) with the outside datasets added to the ones it ranks.
+
+    Word weights stay fitted on the City's records alone, so those keep their scores and
+    order. The vectors have a cache of their own: the MCP server never embeds, and in one
+    shared cache an edit to the list would leave it with no Edmonton search at all. Here
+    it only loses the outside entries, and `meta` says so."""
+    if index is None:
+        return meta, index
+    outside, (records, E, tfidf, X) = outside_records(), index
+    texts = [search_text(r) for r in outside]
+    try:
+        V = embed_cached(texts, "outside", "list",
+                         (lambda ts: list(model.embed(ts, batch_size=EMBED_BATCH))) if embed else None)
+    except ColdCache as e:
+        return {**meta, "outside": {"skipped": f"cache cold: {e}"}}, index
+    return ({**meta, "outside": {"n_records": len(outside)}},
+            (records + outside, np.vstack([E, V]), tfidf, vstack([X, tfidf.transform(texts)], format="csr")))
 
 
 def query_hits(q, indexes, model, k):
@@ -190,6 +219,8 @@ def main(argv=None):
             meta[name], indexes[name] = {"skipped": "no snapshot harvested"}, None
             continue
         meta[name], indexes[name] = build_index(name, snaps[0], model, args.include_hidden)
+        if name == "edmonton":
+            meta[name], indexes[name] = add_outside(meta[name], indexes[name], model)
 
     out = {"sources": meta, "queries": []}
     if not args.json:
@@ -199,7 +230,8 @@ def main(argv=None):
                 continue
             hid = (f", {m['n_hidden']} hidden ({'; '.join(m['hidden_publishers'])}; --include-hidden shows them)"
                    if m["n_hidden"] else "")
-            print(f"{name}: snapshot {m['snapshot']}, {m['n_records']} records{hid}")
+            print(f"{name}: snapshot {m['snapshot']}, {m['n_records']} records{hid}"
+                  + (f", plus {m['outside']['n_records']} from other publishers" if "outside" in m else ""))
     for q in args.queries:
         hits = query_hits(q, indexes, model, args.k)
         if args.json:

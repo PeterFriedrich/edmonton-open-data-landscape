@@ -1,6 +1,7 @@
 # Plan: datasets about Edmonton that aren't on the City's portal (T-56)
 
-**Status 2026-12-31: proposed. Nothing is built; the owner has the three choices below.** Publishers were checked live on 2026-12-31. Scope: the city proper, whoever
+**Status 2026-12-31: the owner approved the three choices as proposed, through `open-data-scape-labels`. PR 1 is built, not merged or deployed. PR 2 (the map) still needs its
+mock-up approved.** Publishers were checked live on 2026-12-31. Scope: the city proper, whoever
 publishes it, plus at most datasets that cross the boundary (`docs/DECISIONS.md`, 2026-12-31).
 
 ## In short
@@ -63,6 +64,8 @@ The performance site's measures and stories stay with T-39.
 - **Their vectors are cached apart from the City's.** The service never embeds, and skips a source it has no vectors for. In one cache, an edit to this list could switch
   off all Edmonton search. Apart, the City's results carry on and the reply says the outside entries are missing.
 - **Peek:** none for the outside entries.
+- **Built 2026-12-31 and tried on 46 new searches,** written by the session: 24 of the 26 an entry should answer have it in the top five (not "graffiti complaints" or "how busy are
+  swimming pools"), and none of the other 20 has an outside entry there. The City's 916 kept their scores and order in all 46.
 - **`python -m src.outside --check`** asks each link whether it still answers and lists entries not checked for a year. By hand at first.
 
 | What could go wrong | Test (each broken on purpose once) |
@@ -73,7 +76,8 @@ The performance site's measures and stories stay with T-39.
 | An outside result passes for the City's | the result has `source: outside` and its terms |
 
 **Deploy:** merge after the weekly run of 2027-01-01 08:00 UTC, because that run uses `src/search.py` from `master`. Then `server` updates the search service, and a warm
-run fills the cache. Tell `open-data-scape-labels`: T-37 measured the search without this.
+run fills the cache. After any later edit to the list, deploy it the same way: the service and the weekly warm run each read their own copy, and while they differ the edited
+entries have no cached vector and all outside entries drop out of the replies, which say so. Tell `open-data-scape-labels`: T-37 measured the search without this.
 
 ## PR 2: the map
 
