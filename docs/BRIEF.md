@@ -128,6 +128,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-30** — AMENDED 2026-12-30 by the "space under More filters" row (closed, it now takes 5 px on a phone; the rest stands). … Rejected: a second row in the bar (the map moves down 34 px each time it opens).
 - **2026-12-30** — **On a phone there is space under "More filters": 6 px to the first menu, was 1.**
 - **2026-12-30** — **On a phone the short card says "Drag up for more" under its handle, and the full card says "Show less".**
+- **2026-12-31** — **New sources cover the city proper, whoever publishes them, plus at most datasets that cross the city's boundary.**
 
 ## Open work
 
