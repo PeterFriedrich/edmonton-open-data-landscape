@@ -49,10 +49,15 @@ QUESTIONS_MAX_WORDS = 80
 # A column description wraps its question: "Single response question. Question: Do you own a cat? || Possible Answers: Yes/No",
 # or 'Respondents were asked, "Do you own a cat?" Possible answers were: Yes No'.
 NOT_ASKED = re.compile(r"profiling question|system captured|date/time|forward sortation", re.I)
-ASKED = re.compile(r'\b(?:asked|told)\b[^"]{0,60}"([^"]+)')
-ANSWERS = re.compile(r"\|\||\bpossible (answers|values)\b|\b(choosing|selecting) (all|one)\b|\b(scale|statements|note|nb):|\b[01] ?- ?(yes|no)\b", re.I)
+ASKED = re.compile(r'\b(?:asked|told)\b[^"“?]{0,60}(?:"([^"]+)|“([^”]+))')
+STATEMENTS = re.compile(r"\bstatements?: (?!.*\bstatements?: )(.+)", re.I)
+ANSWERS = re.compile(r"\|\||\b(possible )?(answers|values)( were| are)?:|\bpossible (answers|values)\b|\b(choosing|selecting) (all|one)\b|\bscale:|\b(statements|note|nb):"
+                     r"|\b[01] ?[-=] ?(yes|no|(not )?selected)\b|\b[1-9]0? ?[-=]? ?(very|strongly|extremely|excellent)\b", re.I)
 WORDING_END = re.compile(r"(?<=[.!?:…])\s+|\s+-\s*|(?<=[?:…])-")
-INSTRUCTION = re.compile(r"((single|multiple|scale|ranking|open)\b[\w ]*\bquestion|(all )?respondents were|for those who|(please )?select)\b", re.I)
+# What stands before the question: "Multiple choice question, ", "Respondents were asked to select one. ", "(ASK ONLY WHEN Q1 IS YES) ".
+INSTRUCTION = re.compile(r"\s*(\([^)]*\bask only\b[^)]*\)|((single|multiple|scale|ranking|open|drag)\b[\w /-]*?\b(question|response)s?\b|((all|finally),? )?respondents were\b|for those who\b"
+                         r"|if (the )?response to\b|(please )?select (all|one|the ones)\b)[^.:?,]*([.:,]|$))[\s-]*", re.I)
+PICK_ALL = re.compile(r"\(?(please )?(select|check) all that apply", re.I)
 SYSTEM_COLUMNS = ("PluginType", "BrowserType", "DeviceType", "OSType")  # about the respondent's browser
 
 
@@ -63,12 +68,20 @@ def question_key(q):
 
 def described(description):
     """The wording of the question in a column description, without the instructions and the answer scale."""
-    d = clean_text(re.sub(r'[“”"]+', '"', description or "")).strip('" ')
+    d = clean_text((description or "").replace('""', '"')).strip('" ')
     if NOT_ASKED.match(d):
         return []
-    quoted = ASKED.search(d)
-    parts = WORDING_END.split(ANSWERS.split(quoted[1] if quoted else d, maxsplit=1)[0])
-    return [p.strip(' "-:') for p in parts if not INSTRUCTION.match(p)]
+    _, marker, rest = d.partition("Question:")
+    quoted = None if marker else ASKED.search(d)
+    said = [rest if marker else (quoted[1] or quoted[2]) if quoted else d]
+    if quoted and (statements := STATEMENTS.search(d, quoted.end())):
+        said.append(statements[1])
+    parts = []
+    for text in said:
+        while (m := INSTRUCTION.match(text)) and m.end():
+            text = text[m.end():]
+        parts += WORDING_END.split(text[:m.start()] if (m := ANSWERS.search(text)) else text)
+    return [p.strip(' "“”-:') for p in parts if not PICK_ALL.match(p)]
 
 
 def questions(assets):

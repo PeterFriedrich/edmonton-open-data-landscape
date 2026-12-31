@@ -131,9 +131,31 @@ def described_text(*columns):
     '"Respondents were asked, ""Do you own a cat?"" Possible answers were:  Yes No"',
     "Respondents were then asked “Do you own a cat?” Possible answers were In-person, Online",
     "\nRespondents were asked the following question: Do you own a cat?\n0 - No\n1 - Yes",
+    # The question follows its instruction after a comma, or after "on a scale:".
+    "Single response question, Do you own a cat? || Possible Answers: Yes/No",
+    "Respondents were asked to rank the following on a scale: Do you own a cat? || Answers:5 Strongly agree,4 Somewhat agree",
+    # Less common instructions, which few surveys share.
+    "Drag and drop question, Respondents were asked to drag each task to a channel. Question: Do you own a cat?",
+    "If response to Q4_Canada150 is Yes or Maybe. Respondents were asked to select one. Do you own a cat?",
+    "(ASK ONLY WHEN 4 = NOT Chosen) Do you own a cat? (Please check all that apply): Tabby",
+    # Answers without the usual words before them.
+    "Respondents were asked the following question: Do you own a cat? - 5 Very much, 4 Somewhat, 3 Neutral",
+    "Do you own a cat? Values: 0 - Not Selected, 1- Selected",
 ])
 def test_a_column_description_gives_its_question_without_instructions_or_answers(description):
     assert described_text(("Q1", description)) == "a Do you own a cat?"
+
+
+@pytest.mark.parametrize("description, wording", [
+    # The statements carry the subject.
+    ('Respondents were asked, "Do you agree with these statements?" Scale: Strongly agree Statements: My yard waste was collected on time. || x',
+     "Do you agree with these statements? My yard waste was collected on time."),
+    # A quotation inside the question.
+    ('Respondents were asked, "Do you agree with this: “Taxis are an excellent service.”" Possible answers were: Yes', "Do you agree with this. Taxis are an excellent service."),
+    ("Respondents were asked to select one response. Question: Would a “Car Free” avenue change your visits? || Possible Answers: Yes", "Would a “Car Free” avenue change your visits?"),
+])
+def test_a_column_description_keeps_its_statements_and_the_quotes_inside_it(description, wording):
+    assert described_text(("Q1", description)) == f"a {wording}"
 
 
 def test_background_and_system_columns_descriptions_are_not_questions():
