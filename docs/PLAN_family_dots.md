@@ -1,6 +1,6 @@
 # Plan: draw each family as one dot (T-55)
 
-**Status 2026-12-30: the mock-up is approved and the owner made the three choices below.** Build after PR 1 of `docs/PLAN_survey_lists.md` (T-53).
+**Status 2026-12-30: the mock-up is approved and the owner made the three choices below.** PR 1 is built (2026-12-31), after PR 1 of `docs/PLAN_survey_lists.md` (T-53) went live. PR 2 is next.
 Numbers are from the 2026-12-25 data.
 
 ## In short
@@ -30,6 +30,8 @@ T-55 has the sizes and distances.
 - **The family also leaves the same-programme list**, or 90 dots could name the same datasets twice, once in each list.
 - **Choice 3 has to be made here too:** folding only the ten matches the page now gets would leave 19 datasets with fewer than five.
 - **`data/site/` is rebuilt.** The present page ignores the new field, so this PR can go live alone; only the lists change.
+  **Until PR 2 is live, a dataset's details don't name the rest of its family anywhere:** it has left both lists, and the page doesn't draw the new field yet.
+- **As built, with T-53's survey lists:** 327 top fives change. 138 held the dataset's own family, and 228 named another family twice (214 before T-53).
 
 **With T-53:** its survey lists replace the matrix for 285 surveys, then the same family rules apply to both kinds of list. That is why T-53 goes first. Its hand check of 20
 surveys then judges T-53's change alone.

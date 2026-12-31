@@ -1,6 +1,6 @@
 # Plan: better "Most similar datasets" lists for the surveys (T-53)
 
-**Status 2026-12-30: approved by the owner, with the three choices as proposed. PR 1 is built. It ships before the owner's 20-survey comparison, which comes later (owner, 2026-12-31).** It didn't have to wait for the
+**Status 2026-12-30: approved by the owner, with the three choices as proposed. PR 1 is live since 2026-12-31 (#316). It shipped before the owner's 20-survey comparison, which comes later (owner, 2026-12-31).** It didn't have to wait for the
 2027-01-01 run, as this plan first said: the weekly job doesn't run `src/site_build.py`. Numbers are from the 2026-12-25 snapshot
 unless a line says otherwise.
 

@@ -251,22 +251,26 @@ def counterpart_lists(units, pairs):
 
 
 def read_families(reviewed, kinds, drawn):
-    """The confirmed families (`data/families/reviewed.csv`, `kinds.csv`) as far as `drawn`, the units with a dot, goes.
+    """The confirmed families (`data/families/reviewed.csv`, `kinds.csv`) as far as `drawn`, the units.csv rows with a dot, goes.
+    A dataset that has joined a series since the review is found by its id, and brings the series' dot into the family.
 
     Returns ({family key: {"kind", "units"}}, members without a dot, units left alone in their family). A family
     needs two dots; the site shows the last one as an ordinary dataset."""
     kind = {r["family_key"]: r["kind"] for r in kinds}
+    unit_of = {i: u["unit"] for u in drawn for i in [*u["member_ids"].split(";"), u["unit"]]}
     found, home, gone = {}, {}, []
     for r in reviewed:
         if r["decision"] != "confirmed":
             continue
-        family, unit = r["family_key"], r["unit"]
+        family, unit = r["family_key"], unit_of.get(r["unit"])
         if kind.get(family) not in FAMILY_KINDS:
             raise RuntimeError(f"confirmed family {family} has kind {kind.get(family)!r} in kinds.csv, not one of {FAMILY_KINDS}")
-        if unit in home:
-            raise RuntimeError(f"{unit} is confirmed twice, in {home[unit]} and {family}")
-        home[unit] = family
-        found.setdefault(family, []).append(unit) if unit in drawn else gone.append(unit)
+        if unit is None:
+            gone.append(r["unit"])
+        elif home.setdefault(unit, family) != family:
+            raise RuntimeError(f"{unit} is in two confirmed families, {home[unit]} and {family}")
+        elif unit not in found.setdefault(family, []):  # two members can share a series' dot
+            found[family].append(unit)
     return ({f: {"kind": kind[f], "units": us} for f, us in found.items() if len(us) > 1},
             sorted(gone), sorted(us[0] for us in found.values() if len(us) == 1))
 
@@ -540,7 +544,7 @@ def main(argv=None):
     counts = {r["id"]: r for r in read_csv(ROOT / "data/row_counts.csv")}
     rows, problems["row_count_missing"], problems["row_count_out_of_date"] = sizes(units, snaps[d], counts)
     families, problems["family_member_gone"], problems["alone_in_family"] = read_families(
-        read_csv(ROOT / "data/families/reviewed.csv"), read_csv(ROOT / "data/families/kinds.csv"), {u["unit"] for u in units} & set(coords))
+        read_csv(ROOT / "data/families/reviewed.csv"), read_csv(ROOT / "data/families/kinds.csv"), [u for u in units if u["unit"] in coords])
     map_rows, panels, dropped = build(units, coords, programmes, S,
                                       k=args.k, max_siblings=args.max_siblings, act=act,
                                       info=facts(units, snaps[d]), counterparts=pairs, views=views, rows=rows,

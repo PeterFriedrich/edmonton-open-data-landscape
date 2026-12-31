@@ -479,13 +479,17 @@ def reviewed(*rows):
     return [{"family_key": f, "unit": u, "decision": d} for f, u, d in rows]
 
 
+def on_map(*names, **series):
+    return [{"unit": n, "member_ids": n} for n in names] + [{"unit": n, "member_ids": ids} for n, ids in series.items()]
+
+
 KINDS = [{"family_key": "g:1", "kind": "versions"}, {"family_key": "g:2", "kind": "parts"}]
 
 
 def test_only_confirmed_families_are_read_and_a_lost_or_lone_member_is_reported():
     rows = reviewed(("g:1", "a", "confirmed"), ("g:1", "b", "confirmed"), ("g:1", "gone", "confirmed"), ("g:1", "c", "dropped"),
                     ("g:2", "d", "confirmed"), ("g:2", "gone too", "confirmed"), ("g:3", "e", "rejected"), ("g:3", "f", "rejected"))
-    families, gone, alone = sb.read_families(rows, KINDS, {"a", "b", "c", "d", "e", "f"})
+    families, gone, alone = sb.read_families(rows, KINDS, on_map(*"abcdef"))
     assert families == {"g:1": {"kind": "versions", "units": ["a", "b"]}}
     assert gone == ["gone", "gone too"] and alone == ["d"]
 
@@ -493,12 +497,18 @@ def test_only_confirmed_families_are_read_and_a_lost_or_lone_member_is_reported(
 @pytest.mark.parametrize("kinds", [KINDS[1:], [{"family_key": "g:1", "kind": "copies"}]])
 def test_a_confirmed_family_without_a_known_kind_stops_the_build(kinds):
     with pytest.raises(RuntimeError, match="g:1 has kind"):
-        sb.read_families(reviewed(("g:1", "a", "confirmed"), ("g:1", "b", "confirmed")), kinds, {"a", "b"})
+        sb.read_families(reviewed(("g:1", "a", "confirmed"), ("g:1", "b", "confirmed")), kinds, on_map("a", "b"))
 
 
 def test_a_dataset_in_two_families_stops_the_build():
-    with pytest.raises(RuntimeError, match="a is confirmed twice, in g:1 and g:2"):
-        sb.read_families(reviewed(("g:1", "a", "confirmed"), ("g:2", "a", "confirmed")), KINDS, {"a"})
+    with pytest.raises(RuntimeError, match="a is in two confirmed families, g:1 and g:2"):
+        sb.read_families(reviewed(("g:1", "a", "confirmed"), ("g:2", "a", "confirmed")), KINDS, on_map("a"))
+
+
+def test_a_member_that_joined_a_series_brings_its_dot_into_the_family_once():
+    rows = reviewed(("g:1", "a", "confirmed"), ("g:1", "b", "confirmed"), ("g:1", "c", "confirmed"))
+    families, gone, alone = sb.read_families(rows, KINDS, on_map("c", series="a;b;new"))
+    assert families == {"g:1": {"kind": "versions", "units": ["series", "c"]}} and not gone and not alone
 
 
 def test_the_most_downloaded_member_stands_for_the_family_unless_deprecated_and_the_newest_wins_a_tie():
