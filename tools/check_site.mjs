@@ -563,7 +563,68 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: an open family's dots don't overlap and stay on the map`, !near.overlap.length && !near.off.length, near);
   check(`${name}: a click 12 px off a member's dot never opens another dataset`, near.clicks > 1000 && near.chose > near.clicks * 0.7 && !near.left.length, near);
 
+  // The dots the thin lines lead to make room too: each opens by a click on it, and still none by a click just off a member's dot.
+  const led = await page.evaluate(async (fams) => {
+    const c = document.querySelector("#map"), out = { tried: 0, blocked: [], close: [], under: [], beside: 0, left: [] };
+    const real = performance.now.bind(performance);
+    let later = 0;
+    performance.now = () => real() + later;
+    const click = (x, y) => { const b = c.getBoundingClientRect(); later += 1000; c.dispatchEvent(new MouseEvent("click", { clientX: b.left + x, clientY: b.top + y, bubbles: true })); return location.hash.slice(1); };
+    for (const f of fams) {
+      const us = f.dots.map((k) => L.byKey.get(k)), u = us[0];
+      await L.select(u);
+      const keys = (await (await fetch(`panels/${u.key[0]}.json`)).json())[u.key].neighbours.map((n) => n.key), linked = [...new Set(keys.map((k) => D.rep(L.byKey.get(k))))];
+      for (const v of linked) {
+        const [x, y] = D.px(v), away = (w) => Math.hypot(D.px(w)[0] - x, D.px(w)[1] - y);
+        out.tried++;
+        if (us.some((w) => away(w) < 27) || linked.some((w) => w !== v && away(w) < 20)) out.close.push(v.title);
+        if (click(x, y) !== v.id) out.blocked.push([u.title, v.title]);
+        await L.select(u);
+      }
+      const [x, y] = D.px(us[1]);
+      for (let a = 0; a < 8; a++) {
+        const got = click(x + 12 * Math.cos((a * Math.PI) / 4), y + 12 * Math.sin((a * Math.PI) / 4));
+        out.beside++;
+        if (got && !us.some((m) => m.id === got)) out.left.push(us[1].title); // nothing: nearest the chosen dot, which closes the family
+        await L.select(u);
+      }
+    }
+    if (innerWidth < 800)
+      for (const k of fams.flatMap((f) => f.dots)) { // every member: only a few have a linked dot near the sheet
+        await L.select(L.byKey.get(k));
+        const top = document.querySelector("#panel").getBoundingClientRect().top - c.getBoundingClientRect().top;
+        for (const n of (await (await fetch(`panels/${k[0]}.json`)).json())[k].neighbours) if (D.px(D.rep(L.byKey.get(n.key)))[1] > top) out.under.push([k, n.key]);
+      }
+    L.select(null);
+    return out;
+  }, families);
+  check(`${name}: with a family open, every linked dot has room and opens by a click`, led.tried > 500 && !led.blocked.length && !led.close.length, led);
+  if (phone) check(`${name}: none of them is moved under the sheet`, !led.under.length, led.under);
+  check(`${name}: with them there, a click 12 px off a member's dot stays in the family`, led.beside > 600 && !led.left.length, led);
+
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open("");
+  // They start from under the family's dots, so a second click just after choosing a member must not open one on its way out.
+  const passing = await page.evaluate(async (fams) => {
+    const c = document.querySelector("#map"), out = { clicks: 0, left: [] }, real = performance.now.bind(performance);
+    let later = 0;
+    performance.now = () => real() + later;
+    for (const f of fams) {
+      const us = f.dots.map((k) => L.byKey.get(k));
+      for (let a = 0; a < 4; a++) {
+        await L.select(us[0]);
+        later += 1000;
+        await L.select(us[1]);
+        const [x, y] = D.px(us[1]), b = c.getBoundingClientRect();
+        c.dispatchEvent(new MouseEvent("click", { clientX: b.left + x + 8 * Math.cos((a * Math.PI) / 2), clientY: b.top + y + 8 * Math.sin((a * Math.PI) / 2), bubbles: true }));
+        out.clicks++;
+        if (!us.some((m) => m.id === location.hash.slice(1))) out.left.push(us[1].title);
+      }
+    }
+    L.select(null);
+    return out;
+  }, families);
+  check(`${name}: nor does a second click while they are still moving`, passing.clicks > 300 && !passing.left.length, passing);
 
   // By mouse or touch: open, choose another, a near miss, close, a double-click.
   const hit = ([x, y]) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));

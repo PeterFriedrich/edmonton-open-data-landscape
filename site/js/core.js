@@ -246,19 +246,45 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   // An open family's dots are nudged apart where they would overlap: `spots` says where each ends up. They move there from the family's dot.
   const spots = new Map();
   let grown = 1;
+  // The dots its thin lines lead to make room too, from their own places: under the family, or in a pile, they couldn't be clicked.
+  const aside = new Map();
+  let relAt = 0, // when they were known
+    parted = 1;
   const px = (u) => {
-    const to = spots.get(u);
-    if (!to || grown === 1) return to ?? flat(u);
-    const [x, y] = flat(openFam.us[0]),
-      e = 1 - (1 - grown) ** 3;
+    const to = spots.get(u) ?? aside.get(u),
+      done = spots.has(u) ? grown : parted;
+    if (!to || done === 1) return to ?? flat(u);
+    const [x, y] = flat(spots.has(u) ? openFam.us[0] : u),
+      e = 1 - (1 - done) ** 3;
     return [x + (to[0] - x) * e, y + (to[1] - y) * e];
   };
+  // Each linked dot, the most similar first, takes the free place nearest its own. It keeps further from the family: a click between the two stays in it.
+  function part(gap) {
+    aside.clear();
+    if (!openFam) return;
+    const low = H - cover - 12, // the phone sheet's edge: a dot above it isn't moved under it
+      free = (x, y) =>
+        [...spots.values()].every((p) => Math.hypot(p[0] - x, p[1] - y) >= gap + 8) && [...aside.values()].every((p) => Math.hypot(p[0] - x, p[1] - y) >= gap);
+    for (const u of relDots()) {
+      const [x, y] = flat(u);
+      let to = [x, y];
+      search: for (let far = 0; far < 200; far += 3)
+        for (let a = 0; a < (far ? 24 : 1); a++) {
+          const at = [x + far * Math.cos((a * Math.PI) / 12), y + far * Math.sin((a * Math.PI) / 12)];
+          if ((far && (`${inside(at)}` !== `${at}` || (y <= low && at[1] > low))) || !free(...at)) continue;
+          to = at;
+          break search;
+        }
+      aside.set(u, to);
+    }
+  }
+  // The map's edge.
+  const inside = ([x, y]) => [Math.min(ox + W * z - 12, Math.max(ox + 12, x)), Math.min(oy + H * z - 12, Math.max(oy + 12, y))];
   function spread(gap) {
     spots.clear();
     if (!openFam) return;
     const us = openFam.us,
-      to = us.map(flat),
-      inside = ([x, y]) => [Math.min(ox + W * z - 12, Math.max(ox + 12, x)), Math.min(oy + H * z - 12, Math.max(oy + 12, y))]; // the map's edge
+      to = us.map(flat);
     for (let turn = 0, moving = true; moving && turn < 80; turn++) {
       moving = false;
       for (let i = 0; i < us.length; i++)
@@ -313,10 +339,12 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       ink = css("--ink"),
       size = 3.4 + Math.min(4, (z - 1) * 0.8);
     spread(size + (phone.matches ? 22 : 17));
+    part(size + (phone.matches ? 22 : 17));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     grown = openFam && !still ? Math.min(1, (performance.now() - openedAt) / 350) : 1;
+    parted = aside.size && !still ? Math.min(1, (performance.now() - relAt) / 350) : 1;
     cancelAnimationFrame(frame);
-    if (grown < 1) frame = requestAnimationFrame(draw);
+    if (grown < 1 || parted < 1) frame = requestAnimationFrame(draw);
     const dot = (u, rad, fill) => {
       const [x, y] = px(u);
       ctx.beginPath();
@@ -449,13 +477,14 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   };
   // The dots that close the open family: the chosen one, and the first, where the family was clicked, when the filter leaves it out.
   const shuts = (u) => !!openFam && (u === selected || (u === openFam.us[0] && !!test && !test(u)));
-  // An open family's dots take any click within 22 px. Up to 45 px is a near miss and does nothing,
-  // unless it is right on a dot that a line leads to.
+  // An open family's dots take any click within 22 px, unless it is right on a dot that a line leads to.
+  // Up to 45 px is a near miss and does nothing.
   const missed = (mx, my) => !!closest(spots.keys(), mx, my, 45);
   function nearest(mx, my) {
-    const own = closest(spots.keys(), mx, my, 22);
-    if (own) return own;
-    if (missed(mx, my)) return closest(relDots(), mx, my, 9);
+    // While the linked dots are still moving they pass under the pointer, so they don't count yet.
+    const near = closest([...spots.keys(), ...(parted < 1 ? [] : aside.keys())], mx, my, 22);
+    if (spots.has(near) || (near && closest([near], mx, my, 13))) return near;
+    if (missed(mx, my)) return closest(spots.keys(), mx, my, 22);
     return closest(units.filter((u) => rep(u) === u && !spots.has(u) && on(u)), mx, my, 20);
   }
   const down = new Map();
@@ -608,6 +637,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     if (selected !== u) return;
     const p = shards.get(h)[u.key];
     rel = p.neighbours.map((n) => n.key);
+    relAt = performance.now();
     if (phone.matches) {
       $("list").hidden = false;
       tip.hidden = true;

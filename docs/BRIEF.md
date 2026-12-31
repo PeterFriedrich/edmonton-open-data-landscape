@@ -132,7 +132,8 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-31** — **New sources cover the city proper, whoever publishes them, plus at most datasets that cross the city's boundary.**
 - **2026-12-31** — **Datasets about Edmonton from other publishers come from a short list kept by hand, and agent search ranks them among Edmonton's results, each marked `source: outside` with its publisher and terms.** … Rejected: a separate list (it always shows its best five, related or not) and an ArcGIS adapter (it would serve one publisher).
 - **2026-12-31** — **`map.json` carries the confirmed families, and a dataset's family is in neither of its lists: not in "Most similar", not in the same-programme list. … Rejected: folding only the ten matches the page gets (19 lists would fall under five), and several lines for one family.
-- **2026-12-31** — **On the map each confirmed family is one dot with a ring until you click it; its members then spread out, and the details list them as versions or parts.** … Rejected: opening on zoom (some members sit on one spot at any zoom); counting a family once ("4 datasets" could sit above 9 rows).
+- **2026-12-31** — AMENDED 2026-12-31 by the "make room" row (linked dots move too, and take a click near the family). … Rejected: opening on zoom (some members sit on one spot at any zoom); counting a family once ("4 datasets" could sit above 9 rows).
+- **2026-12-31** — **While a family is open, the related datasets on the map make room too: each moves to the free place nearest its own, clear of the family and of each other, so all can be clicked.** … Rejected: zooming in to separate them (needed nearly every time on a phone); loosening the guard.
 
 ## Open work
 

@@ -59,6 +59,8 @@ surveys then judges T-53's change alone.
 - **As built, different from the mock-up:** on a phone the key says "Several datasets", because the longer text made the key 39 px taller; an opened dot stays inside the
   map's edge; choosing any member of the family you left ends "Back to the ..."; and with a filter on, a click opens the first member that passes, which the pointer's label names, and a second
   click there closes the family; for half a second after a family opens, clicks on the map do nothing, so a double-click can't move on to another dataset.
+- **Added after the owner tried it (2026-12-31):** the family's dots covered its related datasets, or those lay in a pile, so many couldn't be clicked. While a family is open they now
+  move to the nearest free place, clear of the family, of each other and of the phone's details sheet. To reach a dot underneath, close the family.
 
 ## Tests
 
@@ -71,6 +73,7 @@ Each is broken on purpose once to see it go red.
 | A family member stays in either list, or a list falls under five | made-up data, and all lists of the rebuilt data |
 | A member can't be reached | every one of the 226 opens from its link and shows its family (browser) |
 | A near miss opens another dataset | the mock-up's click test, by mouse and touch (browser) |
+| A related dataset can't be clicked while a family is open | a click on each one, for all 81 families (browser) |
 | Colours, filters and the saved list with families closed | one check for each colouring, each menu and a saved member (browser) |
 | The key grows on a phone, or covers dots on a computer | its size at 390, 1000 and 1280 px (browser) |
 
