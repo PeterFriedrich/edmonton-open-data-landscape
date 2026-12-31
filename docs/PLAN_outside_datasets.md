@@ -1,6 +1,6 @@
 # Plan: datasets about Edmonton that aren't on the City's portal (T-56)
 
-**Status 2026-12-31: the owner approved the three choices as proposed, through `open-data-scape-labels`. PR 1 is built, not merged or deployed. PR 2 (the map) still needs its
+**Status 2026-12-31: the owner approved the three choices as proposed, through `open-data-scape-labels`. PR 1 (#329) is merged and live since 21:47 UTC the same day. PR 2 (the map) still needs its
 mock-up approved.** Publishers were checked live on 2026-12-31. Scope: the city proper, whoever
 publishes it, plus at most datasets that cross the boundary (`docs/DECISIONS.md`, 2026-12-31).
 
@@ -76,7 +76,7 @@ The performance site's measures and stories stay with T-39.
 | An entry without publisher, link or terms | the build stops |
 | An outside result passes for the City's | the result has `source: outside` and its terms |
 
-**Deploy:** merge after the weekly run of 2027-01-01 08:00 UTC, because that run uses `src/search.py` from `master`. Then `server` updates the search service, and a warm
+**Deploy:** done 2026-12-31, before the weekly run of 2027-01-01: that run uses `src/search.py` from `master` only in its last step, after the snapshot has landed, so a failure there would cost a warm by hand and no data. After the merge `server` updates the search service, and a warm
 run fills the cache. A later edit to the list is deployed the same way: the service keeps its own version,
 still cached, until then. Tell `open-data-scape-labels`: T-37 measured the search without this.
 
