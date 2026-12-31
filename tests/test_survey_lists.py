@@ -113,6 +113,54 @@ def test_columns_about_the_browser_are_not_questions():
     assert survey_text("PluginType_No Detectable Plugin", "Q1_I own a cat") == "a I own a cat."
 
 
+def described(*columns):
+    """columns: (name, description) pairs."""
+    a = asked("a", *(c for c, _ in columns))
+    a["resource"]["columns_description"] = [d for _, d in columns]
+    return a
+
+
+def described_text(*columns):
+    return sl.own_texts([unit("a")], [described(*columns)], {"a": sb.INSIGHT})[0]
+
+
+@pytest.mark.parametrize("description", [
+    "Single response question. Question: Do you own a cat? || Possible Answers: Yes/No",
+    "Multiple choice question, Respondents were asked to select the ones that apply. Question: Do you own a cat? - Tabby || Possible Answers: 0(No)/1(Yes)",
+    'For those who answered "Yes" in Q1, they were then asked, "Do you own a cat?" Selecting all that apply: Tabby',
+    '"Respondents were asked, ""Do you own a cat?"" Possible answers were:  Yes No"',
+    "Respondents were then asked “Do you own a cat?” Possible answers were In-person, Online",
+    "\nRespondents were asked the following question: Do you own a cat?\n0 - No\n1 - Yes",
+])
+def test_a_column_description_gives_its_question_without_instructions_or_answers(description):
+    assert described_text(("Q1", description)) == "a Do you own a cat?"
+
+
+def test_background_and_system_columns_descriptions_are_not_questions():
+    assert described_text(("Q1", "Profiling question, one response selected by respondent. - Do you have children at home? || Possible Answers: Yes/No"),
+                          ("Q2", "System Captured, Device used by the respondent. Question: What device is it?"),
+                          ("DeviceType", "Which device do you use?"),
+                          ("ResponseDate", "Date/Time the respondent first opened the survey."),
+                          ("FSA", "Forward Sortation Area (first 3 characters of postal code)")) == "a"
+
+
+def test_descriptions_only_fill_what_the_column_names_leave():
+    name = "Q9_" + "word " * 39 + "name"
+    first, second = ("Is it " + "word " * 25 + end + "?" for end in ("first", "second"))
+    text = described_text(("Q1", first), ("Q2", second), (name, None))
+    assert text.startswith("a word") and "name. Is it" in text and "first?" in text and "second?" not in text
+
+
+def test_a_question_in_a_name_and_a_description_counts_once_and_is_shared_across_both():
+    assert described_text(("Q1_Do you own a cat?", "Question: Do you own a cat?")) == "a Do you own a cat?"
+    # Four surveys ask it: two in a column name, two in a description.
+    raw = [asked(n, "Q1_Do you own a cat?") for n in "ab"] + [
+        described(("Q1", "Question: Do you own a cat?")) for _ in "cd"]
+    for n, r in zip("abcd", raw):
+        r["resource"]["id"] = n
+    assert sl.own_texts([unit(n) for n in "abcd"], raw, dict.fromkeys("abcd", sb.INSIGHT)) == list("abcd")
+
+
 def test_a_series_gains_the_questions_of_all_its_surveys():
     series = {**unit("a"), "member_ids": "a;b"}
     raw = [asked("a", "Q1"), asked("b", "Q1_I own a cat")]

@@ -16,7 +16,11 @@ no reason on record. The earlier reason for leaving column names out was the bac
 - **Tried:** 40, 80, 150 words and no cap give 30, 34, 41 and 38 lists for the most repeated dataset (before the code review's four fixes, which took 80 words from 34 to 32). Averaging the title's score with the questions' was no clear gain: of 23 lists one session read, 6 were
   better without it, 5 with it.
 - **It costs some lists:** "Illegal Cabs" keeps one vehicle-for-hire dataset of three, and "Liquor Store Separation Distances" loses Alcohol Sales Licences, because their answers are about signs and places.
-- **The comparison starts over** with 20 other surveys and a "both are bad" choice, which is recorded but isn't a win.
+- **Column descriptions too, 2026-12-31 (the owner asked, about Ad Awareness Survey).** The weekly snapshot has them and nothing read them. For about half the surveys they hold the full question, where the column name is a code. The
+  instructions and answer choices around it are dropped, then the same rules apply. They only fill what the column names leave of the 80 words. **Figures now: 34 lists, 321 datasets, 286 in nobody's top five, typical text 75 words; 256 of the 285 surveys gain wording,
+  was 221; 93 lists changed.** Putting descriptions first, or in column order, gave 40 and 38 lists and changed about 145. One session read 30 of the 90 lists a near-identical trial changed: better where there was only a title (Communal Waste Collection, Aquatics Programming, both on encampments, two on property assessment), worse for On Street Parking, which loses the parkade data,
+  and Commercial Vehicle Enforcement Unit. Ad Awareness Survey still gets bike datasets, because its questions are about a bike safety ad.
+- **The comparison starts over again** with 20 other surveys and a "both are bad" choice, which is recorded but isn't a win.
 
 The table and "What stays weak" below describe the version before this.
 

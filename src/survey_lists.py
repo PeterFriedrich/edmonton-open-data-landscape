@@ -5,8 +5,8 @@ the same questionnaire. These lists are made from what is each survey's own (`do
 
 1. a sentence that more than RARE_TEXT_MAX_UNITS units share (numbers and months ignored) is left out of
    the text, and so are the panel's name and its tags: in a text this short they outweigh the subject.
-   The survey's questions are added from its column names, by the same rule: nearly every survey
-   repeats the background ones (age, income)
+   The survey's questions are added by the same rule: nearly every survey repeats the background ones
+   (age, income). They come from its column names, and where those leave room, its column descriptions
 2. every unit's text is embedded again, with the same model
 3. a dataset close to everything is marked down (CSLS)
 4. no survey is listed, whatever category the City files it under
@@ -46,6 +46,13 @@ PANEL_NAME = re.compile(r"\s*-?\s*\bedmonton insight community\b", re.I)
 PANEL_TAGS = {"edmonton insight community", "insight community", "insight", "survey", "surveys", "edmonton"}
 QUESTION_MIN_WORDS = 3  # "Q4_CigLitter" is a code; "Q2_CatStrategy_I have observed feral cats" has the wording
 QUESTIONS_MAX_WORDS = 80
+# A column description wraps its question: "Single response question. Question: Do you own a cat? || Possible Answers: Yes/No",
+# or 'Respondents were asked, "Do you own a cat?" Possible answers were: Yes No'.
+NOT_ASKED = re.compile(r"profiling question|system captured|date/time|forward sortation", re.I)
+ASKED = re.compile(r'\b(?:asked|told)\b[^"]{0,60}"([^"]+)')
+ANSWERS = re.compile(r"\|\||\bpossible (answers|values)\b|\b(choosing|selecting) (all|one)\b|\b(scale|statements|note|nb):|\b[01] ?- ?(yes|no)\b", re.I)
+WORDING_END = re.compile(r"(?<=[.!?:…])\s+|\s+-\s*|(?<=[?:…])-")
+INSTRUCTION = re.compile(r"((single|multiple|scale|ranking|open)\b[\w ]*\bquestion|(all )?respondents were|for those who|(please )?select)\b", re.I)
 SYSTEM_COLUMNS = ("PluginType", "BrowserType", "DeviceType", "OSType")  # about the respondent's browser
 
 
@@ -54,13 +61,27 @@ def question_key(q):
     return " ".join(re.findall(r"[a-z]+", q.lower()))
 
 
+def described(description):
+    """The wording of the question in a column description, without the instructions and the answer scale."""
+    d = clean_text(re.sub(r'[“”"]+', '"', description or "")).strip('" ')
+    if NOT_ASKED.match(d):
+        return []
+    quoted = ASKED.search(d)
+    parts = WORDING_END.split(ANSWERS.split(quoted[1] if quoted else d, maxsplit=1)[0])
+    return [p.strip(' "-:') for p in parts if not INSTRUCTION.match(p)]
+
+
 def questions(assets):
-    """The worded questions and answers in the column names of a unit's surveys, without their codes, each
-    once. In question order, Q2 before Q10: the catalogue's own order changes."""
-    columns = {c for a in assets for c in a["resource"].get("columns_name") or [] if not c.startswith(SYSTEM_COLUMNS)}
-    ordered = sorted(columns, key=lambda c: ([(int(d or 0), t) for d, t in re.findall(r"(\d*)(\D*)", c)], c))
+    """The worded questions and answers in the column names of a unit's surveys, without their codes, then those
+    in the column descriptions, each once. In question order, Q2 before Q10: the catalogue's own order changes."""
+    columns = set()
+    for r in (a["resource"] for a in assets):
+        names = r.get("columns_name") or []
+        columns |= {(c, d or "") for c, d in zip(names, r.get("columns_description") or [""] * len(names), strict=True)
+                    if not c.startswith(SYSTEM_COLUMNS)}
+    ordered = sorted(columns, key=lambda c: ([(int(d or 0), t) for d, t in re.findall(r"(\d*)(\D*)", c[0])], c))
     worded = {}
-    for part in (part.strip() for c in ordered for part in c.split("_")):
+    for part in [p.strip() for c, _ in ordered for p in c.split("_")] + [p for _, d in ordered for p in described(d)]:
         if len(part.split()) >= QUESTION_MIN_WORDS:
             worded.setdefault(question_key(part), part)
     return list(worded.values())
