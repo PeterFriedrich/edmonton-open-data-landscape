@@ -517,6 +517,7 @@ const run = async ([name, width, height, colorScheme]) => {
   const wrong = [];
   for (const f of families)
     for (const k of f.dots) {
+      if (wrong.length > 4) break; // each one waits 4 seconds
       const u = byKey.get(k);
       await page.evaluate((id) => (location.hash = id), u.id);
       const good = await soon(([title, k, n]) => {
@@ -532,10 +533,14 @@ const run = async ([name, width, height, colorScheme]) => {
   await page.emulateMedia({ reducedMotion: "reduce" }); // opens at once, so 81 families don't wait for 81 animations
   await open("");
   const near = await page.evaluate(async (fams) => {
-    const c = document.querySelector("#map"), out = { clicks: 0, left: [], overlap: [], off: [] };
+    const c = document.querySelector("#map"), out = { clicks: 0, chose: 0, left: [], overlap: [], off: [] };
+    const real = performance.now.bind(performance);
+    let later = 0; // the page's clock jumps ahead after each opening, so its guard against double-clicks is over
+    performance.now = () => real() + later;
     for (const f of fams) {
       const us = f.dots.map((k) => L.byKey.get(k));
       await L.select(us[0]);
+      later += 1000;
       const r = c.getBoundingClientRect();
       us.forEach((u, i) => {
         const [x, y] = D.px(u);
@@ -544,9 +549,11 @@ const run = async ([name, width, height, colorScheme]) => {
       });
       for (const u of us)
         for (let a = 0; a < 8; a++) {
+          L.select(us.find((v) => v !== u)); // so a click on this one chooses it, and doesn't close the family
           const [x, y] = D.px(u), b = c.getBoundingClientRect();
           c.dispatchEvent(new MouseEvent("click", { clientX: b.left + x + 12 * Math.cos((a * Math.PI) / 4), clientY: b.top + y + 12 * Math.sin((a * Math.PI) / 4), bubbles: true }));
           out.clicks++;
+          out.chose += u.id === location.hash.slice(1);
           if (!us.some((m) => m.id === location.hash.slice(1))) (out.left.push(u.title), L.select(u));
         }
     }
@@ -554,7 +561,7 @@ const run = async ([name, width, height, colorScheme]) => {
     return out;
   }, families);
   check(`${name}: an open family's dots don't overlap and stay on the map`, !near.overlap.length && !near.off.length, near);
-  check(`${name}: a click 12 px off a member's dot never opens another dataset`, near.clicks > 1000 && !near.left.length, near);
+  check(`${name}: a click 12 px off a member's dot never opens another dataset`, near.clicks > 1000 && near.chose > near.clicks * 0.7 && !near.left.length, near);
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
@@ -592,6 +599,43 @@ const run = async ([name, width, height, colorScheme]) => {
     await hit(phone ? await spot(f.dots[0]) : at);
     await settle();
     check(`${name}, ${what}: a second click in the same place closes it`, (await now()) === null, await now());
+  }
+
+  // The second half of a double-click does nothing, off the dot's middle while the others move out past it, or when opening moves the map.
+  const strays = [];
+  let tried = 0;
+  for (const [dx, dy] of [[8, 0], [-8, 0], [0, 8], [0, -8]]) {
+    const f = kin("i4z4-cnw9");
+    await open("");
+    const at = await spot(f.dots[0], dx, dy);
+    await hit(at), await page.waitForTimeout(90);
+    if (!page.url().endsWith("#" + byKey.get(f.dots[0]).id)) continue; // another dataset's dot is nearer there
+    tried++;
+    await hit(at), await settle();
+    if ((await now()) !== byKey.get(f.dots[0]).title) strays.push([dx, dy, await now()]);
+  }
+  check(`${name}: nor does a double-click off the middle of its dot`, tried > 0 && !strays.length, [tried, strays]);
+  if (!phone) {
+    const f = kin("i4z4-cnw9"), m = await box("#map");
+    await open("");
+    await hit(await spot(f.dots[0])), await settle(); // so its details are here already
+    await page.locator("#back").click();
+    for (let i = 0; i < 4; i++) await page.click('[data-zoom="1.6"]');
+    for (let i = 0; i < 12; i++) { // drag its dot to 12 px from the left edge
+      const [x] = await spot(f.dots[0]), by = Math.max(-500, Math.min(500, m.x + 12 - x));
+      if (Math.abs(by) < 1) break;
+      await page.mouse.move(m.x + m.width / 2, m.y + 300), await page.mouse.down(), await page.mouse.move(m.x + m.width / 2 + by, m.y + 300, { steps: 3 }), await page.mouse.up();
+    }
+    for (let i = 0; i < 12; i++) {
+      const [, y] = await spot(f.dots[0]), by = Math.max(-250, Math.min(250, m.y + 300 - y));
+      if (Math.abs(by) < 1) break;
+      await page.mouse.move(m.x + 400, m.y + 300), await page.mouse.down(), await page.mouse.move(m.x + 400, m.y + 300 + by, { steps: 3 }), await page.mouse.up();
+    }
+    const at = await spot(f.dots[0]);
+    await hit(at), await page.waitForTimeout(150);
+    const slid = (await spot(f.dots[0]))[0] - at[0];
+    await hit(at), await settle();
+    check(`${name}: nor one at the map's edge, where opening moves the map`, at[0] - m.x < 24 && slid > 100 && (await now()) === byKey.get(f.dots[0]).title, [at, slid, await now()]);
   }
 
   // Leaving a family offers the way back, and choosing any of its members ends that.
@@ -656,7 +700,9 @@ const run = async ([name, width, height, colorScheme]) => {
   await hit(await spot(mixed.dots[0]));
   await settle();
   check(`${name}: and a click opens the member that passes`, (await now()) === lone[0].title, [await now(), lone[0].title]);
-  await page.locator(phone ? ".shut" : "#back").click();
+  await hit(await spot(mixed.dots[0]));
+  await settle();
+  check(`${name}: and a second click there closes it, though that dot is one the filter leaves out`, (await now()) === null, await now());
   await page.selectOption("#f-rows", "0", { force: true });
   await page.selectOption("#mode", "kind");
   // Each menu: a family shows if any member passes, and is a small grey dot if none does.

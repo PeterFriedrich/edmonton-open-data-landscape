@@ -447,6 +447,8 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     }
     return best;
   };
+  // The dots that close the open family: the chosen one, and the first, where the family was clicked, when the filter leaves it out.
+  const shuts = (u) => !!openFam && (u === selected || (u === openFam.us[0] && !!test && !test(u)));
   // An open family's dots take any click within 22 px. Up to 45 px is a near miss and does nothing,
   // unless it is right on a dot that a line leads to.
   const missed = (mx, my) => !!closest(spots.keys(), mx, my, 45);
@@ -512,7 +514,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     const more = closed(u) && closed(u).us.length - 1;
     tip.textContent =
       opens(u).title +
-      (more ? `, and ${more} more ${more === 1 ? closed(u).kind.slice(0, -1) : closed(u).kind}` : u === selected && openFam ? " (click again to close)" : "");
+      (more ? `, and ${more} more ${more === 1 ? closed(u).kind.slice(0, -1) : closed(u).kind}` : shuts(u) ? " (click again to close)" : "");
     tip.style.left = Math.max(4, Math.min(mx + 14, W - 250)) + "px";
     tip.style.top = Math.min(my + 14, H - 50) + "px";
   });
@@ -522,11 +524,12 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     draw();
   });
   canvas.addEventListener("click", (ev) => {
-    if (moved > 6) return;
+    // Just after a family opens, its dots and the map may still be moving: a click then is the second half of a double-click.
+    if (moved > 6 || (openFam && performance.now() - openedAt < 500)) return;
     const u = nearest(...at(ev)),
       shut = () => ($("back") && !$("panel").hidden ? $("back").click() : select(null));
-    // A family closes by a click on its chosen dot, or on empty map. The dot takes a direct hit, and not the second half of a double-click.
-    if (u && u === selected && openFam) {
+    // A family closes by a click on empty map, or a direct hit on a dot that closes it, but not by a double-click on another member.
+    if (u && shuts(u)) {
       if (closest([u], ...at(ev), 13) && performance.now() - pickedAt > 500) shut();
     } else if (u) select(opens(u));
     else if (openFam && !missed(...at(ev))) shut();

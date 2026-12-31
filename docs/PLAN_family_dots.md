@@ -57,7 +57,8 @@ surveys then judges T-53's change alone.
 - **"How the map works"** gets a short paragraph on families. Its example map and the "about four in ten" sentence keep using all 916 positions, which don't move.
 
 - **As built, different from the mock-up:** on a phone the key says "Several datasets", because the longer text made the key 39 px taller; an opened dot stays inside the
-  map's edge; choosing any member of the family you left ends "Back to the ..."; and with a filter on, a click opens the first member that passes, which the pointer's label names.
+  map's edge; choosing any member of the family you left ends "Back to the ..."; and with a filter on, a click opens the first member that passes, which the pointer's label names, and a second
+  click there closes the family; for half a second after a family opens, clicks on the map do nothing, so a double-click can't move on to another dataset.
 
 ## Tests
 
