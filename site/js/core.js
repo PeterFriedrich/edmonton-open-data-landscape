@@ -191,6 +191,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     selected = null,
     rel = [],
     hover = null,
+    look = null, // on a phone, the dot whose name a tap is showing
     cover = 0; // cover: height of the map hidden behind the phone sheet
 
   // --- Families: datasets that are versions or parts of one thing, drawn as one ringed dot until opened (docs/PLAN_family_dots.md).
@@ -272,25 +273,25 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
         still.every((p) => Math.hypot(p[0] - x, p[1] - y) >= gap + 8) && [...aside.values()].every((p) => Math.hypot(p[0] - x, p[1] - y) >= gap);
     for (const u of relDots()) {
       const [x, y] = flat(u),
-        stay = seen(x, y, 0); // a dot in view isn't moved out of it
+        stay = z === 1 || seen(x, y, 0); // a dot in view isn't moved out of it, and with the whole map in view none is left under the sheet
       let to = [x, y];
       search: for (let far = 0; far < 200; far += 3)
         for (let a = 0; a < (far ? 24 : 1); a++) {
           const at = [x + far * Math.cos((a * Math.PI) / 12), y + far * Math.sin((a * Math.PI) / 12)];
-          if ((far && (`${inside(at)}` !== `${at}` || (stay && !seen(...at, 12)))) || !free(...at)) continue;
+          if ((far && `${inside(at)}` !== `${at}`) || (stay && !seen(...at, far || z === 1 ? 12 : 0)) || !free(...at)) continue;
           to = at;
           break search;
         }
       aside.set(u, to);
     }
   }
-  // The map's edge.
-  const inside = ([x, y]) => [Math.min(ox + W * z - 12, Math.max(ox + 12, x)), Math.min(oy + H * z - 12, Math.max(oy + 12, y))];
+  // The map's edge, or with the whole map in view the sheet's.
+  const inside = ([x, y]) => [Math.min(ox + W * z - 12, Math.max(ox + 12, x)), Math.min(z === 1 ? H - cover - 12 : oy + H * z - 12, Math.max(oy + 12, y))];
   function spread(gap) {
     spots.clear();
     if (!openFam) return;
     const us = openFam.us,
-      to = us.map(flat);
+      to = us.map((u, i) => (i && z === 1 ? inside(flat(u)) : flat(u)));
     for (let turn = 0, moving = true; moving && turn < 80; turn++) {
       moving = false;
       for (let i = 0; i < us.length; i++)
@@ -385,13 +386,14 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       for (const u of relDots()) {
         const [x, y] = px(u);
         ctx.strokeStyle = ink;
-        ctx.lineWidth = 1.2;
-        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = u === look ? 2.6 : 1.2;
+        ctx.globalAlpha = u === look ? 1 : 0.6;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.lineTo(x, y);
         ctx.stroke();
         ctx.globalAlpha = 1;
+        ctx.lineWidth = 1.2;
         if (closed(u)) {
           coloured(u, size + 1);
           continue;
@@ -419,14 +421,16 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       ctx.stroke();
     }
     over({ ctx, px, size, z, rep, closed });
-    if (hover) {
-      const [x, y] = px(hover);
+    const ring = look ?? hover;
+    if (ring) {
+      const [x, y] = px(ring);
       ctx.beginPath();
-      ctx.arc(x, y, size + (closed(hover) ? 6.5 : spots.has(hover) ? 5 : 3), 0, 7);
+      ctx.arc(x, y, size + (closed(ring) ? 6.5 : spots.has(ring) ? 5 : 3) + (look ? 2 : 0), 0, 7);
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = look ? 2.5 : 1.5;
       ctx.stroke();
     }
+    if (look) nameIt();
     // Category names give way to the chosen dataset and its matches.
     const taken = selected
       ? [selected, ...relDots(), ...spots.keys()].map((u) => {
@@ -466,6 +470,45 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     }
   }
 
+  const name = (u) => {
+    const more = closed(u) && closed(u).us.length - 1;
+    return opens(u).title + (more ? `, and ${more} more ${more === 1 ? closed(u).kind.slice(0, -1) : closed(u).kind}` : "");
+  };
+  // The name of the dot you tapped goes beside it, where it hides the fewest dots you could tap next.
+  function nameIt() {
+    const [x, y] = px(look),
+      r = canvas.getBoundingClientRect(),
+      top = Math.max(0, -r.top) + 4,
+      low = Math.min(H, innerHeight - sheet.height() - r.top) - 4,
+      rest = [...held(), ...relDots()].filter((u) => u !== look).map(px),
+      tools = canvas.parentNode.querySelector(".zoom");
+    tip.textContent = name(look);
+    tip.append(Object.assign(document.createElement("small"), { textContent: "Tap again to open" }));
+    tip.hidden = x < 0 || x > W || y < 0 || y > H;
+    const w = tip.offsetWidth,
+      h = tip.offsetHeight;
+    let best = [4, top],
+      least = Infinity;
+    for (let t = top; t <= low - h; t += 8)
+      for (let l = 4; l <= W - w - 4; l += 8) {
+        const off = ([a, b]) => Math.hypot(Math.max(l - a, 0, a - l - w), Math.max(t - b, 0, b - t - h)),
+          far = off([x, y]);
+        if (far < 14) continue;
+        const cost =
+          far / 40 + // it moves up to 40 px further off to uncover one more
+          rest.filter((p) => off(p) < 9).length +
+          (l + w > tools.offsetLeft && t < tools.offsetTop + tools.offsetHeight ? 3 : 0) +
+          Math.hypot(l + w / 2 - x, t + h / 2 - y) / 1e4; // of equal places, the one most in line with it
+        if (cost < least) [best, least] = [[l, t], cost];
+      }
+    tip.style.left = best[0] + "px";
+    tip.style.top = best[1] + "px";
+  }
+  function lookAt(u) {
+    look = u;
+    tip.hidden = !u;
+    tip.classList.toggle("tap", !!u);
+  }
   const at = (ev) => {
     const r = canvas.getBoundingClientRect();
     return [ev.clientX - r.left, ev.clientY - r.top];
@@ -482,7 +525,8 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     return best;
   };
   // The dots that close what is open: the chosen one, and a family's first, where it was clicked, when the filter leaves it out.
-  const shuts = (u) => (locked() && u === selected) || (!!openFam && (u === selected || (u === openFam.us[0] && !!test && !test(u))));
+  // On a phone only the chosen one does: a tap on any other shows its name.
+  const shuts = (u) => (locked() ? u === selected : !!openFam && (u === selected || (u === openFam.us[0] && !!test && !test(u))));
   // An open family's dots take any click within 22 px, unless it is right on a dot that a line leads to.
   // Up to 45 px is a near miss and does nothing.
   const missed = (mx, my) => !!closest(held(), mx, my, 45);
@@ -497,7 +541,8 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   }
   const down = new Map();
   let moved = 0,
-    pinch = 0;
+    pinch = 0,
+    mouse = false;
   for (const t of ["touchstart", "touchmove"])
     canvas.addEventListener(
       t,
@@ -508,6 +553,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     );
   canvas.addEventListener("pointerdown", (ev) => {
     down.set(ev.pointerId, at(ev));
+    mouse = ev.pointerType === "mouse";
     if (down.size === 1) moved = 0;
   });
   addEventListener("pointerup", (ev) => {
@@ -541,6 +587,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       return;
     }
     const u = nearest(mx, my);
+    if (look) lookAt(null), draw();
     if (u !== hover) {
       hover = u;
       draw();
@@ -548,10 +595,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     canvas.style.cursor = u ? "pointer" : z > 1 ? "grab" : "default";
     tip.hidden = !u;
     if (!u) return;
-    const more = closed(u) && closed(u).us.length - 1;
-    tip.textContent =
-      opens(u).title +
-      (more ? `, and ${more} more ${more === 1 ? closed(u).kind.slice(0, -1) : closed(u).kind}` : shuts(u) ? " (click again to close)" : "");
+    tip.textContent = name(u) + (!closed(u) && shuts(u) ? " (click again to close)" : "");
     tip.style.left = Math.max(4, Math.min(mx + 14, W - 250)) + "px";
     tip.style.top = Math.min(my + 14, H - 50) + "px";
   });
@@ -569,9 +613,17 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     // On a phone a tap by a dot that takes none, greyed out by a filter or not, does nothing: it isn't empty map.
     if (u && shuts(u)) {
       if (closest([u], ...at(ev), 13)) shut();
+    } else if (u && locked() && !mouse && u !== look) {
+      lookAt(u); // with no hover, the first tap shows a dot's name and the second opens it
+      draw();
     } else if (u) select(opens(u));
-    else if ((openFam || locked()) && !missed(...at(ev)) && !(locked() && others(...at(ev), () => true))) shut();
+    else if ((openFam || locked()) && !missed(...at(ev)) && !(locked() && others(...at(ev), () => true))) {
+      if (!look) return shut();
+      lookAt(null);
+      draw();
+    }
   });
+  tip.addEventListener("click", () => look && select(opens(look)));
   canvas.addEventListener(
     "wheel",
     (ev) => {
@@ -617,6 +669,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     const f = famOf.get(u) ?? null;
     if (!u || (f && f === famOf.get(left))) left = null;
     else if (openFam && openFam !== f) left = selected;
+    if (look) lookAt(null);
     selected = u;
     pickedAt = performance.now();
     if (f !== openFam) {

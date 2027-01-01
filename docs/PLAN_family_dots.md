@@ -63,6 +63,8 @@ surveys then judges T-53's change alone.
   move to the nearest free place, clear of the family, of each other and of the phone's details sheet. To reach a dot underneath, close the family.
 - **Then for every dataset on a phone (owner, 2026-12-31):** with no hover, every look at a dot is a tap. While a dataset is open there, only its related datasets and its family take taps, until a
   tap on empty map or on the dataset itself closes it. On a computer other dots still open. On both, the half second after any dataset opens takes no click on the map, so a double-click can't open a second one.
+- **Then a look before you go (owner, 2027-01-01):** blocking the other dots didn't let you look through the related ones, since a tap still opened each. On a phone the first tap on one now shows its name and the
+  second opens it; see the "first tap shows the name" row in `docs/DECISIONS.md`.
 
 ## Tests
 
@@ -77,6 +79,7 @@ Each is broken on purpose once to see it go red.
 | A near miss opens another dataset | the mock-up's click test, by mouse and touch (browser) |
 | A related dataset can't be clicked while a family is open | a click on each one, for all 81 families (browser) |
 | On a phone, a tap leaves the open dataset for an unrelated one, or can't close it | taps on related dots, other dots, empty map and the dataset itself, across the 690 datasets with no family and the 81 families (browser; `ALL=1` taps every related dot) |
+| On a phone, a tap opens a related dataset instead of naming it, or the name hides the others | one tap after another on every related dot and member, for one dataset in three and all 81 families (browser) |
 | Colours, filters and the saved list with families closed | one check for each colouring, each menu and a saved member (browser) |
 | The key grows on a phone, or covers dots on a computer | its size at 390, 1000 and 1280 px (browser) |
 

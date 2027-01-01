@@ -134,7 +134,8 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-31** — **`map.json` carries the confirmed families, and a dataset's family is in neither of its lists: not in "Most similar", not in the same-programme list. … Rejected: folding only the ten matches the page gets (19 lists would fall under five), and several lines for one family.
 - **2026-12-31** — AMENDED 2026-12-31 by the "make room" row (linked dots move too, and take a click near the family). … Rejected: opening on zoom (some members sit on one spot at any zoom); counting a family once ("4 datasets" could sit above 9 rows).
 - **2026-12-31** — AMENDED 2026-12-31 by the "phone holds the map" row (on a phone, for every dataset, and other dots take no taps at all). … Rejected: zooming in to separate them (needed nearly every time on a phone); loosening the guard.
-- **2026-12-31** — **On a phone an open dataset holds the map until you close it: only its related datasets, and its family if it has one, take taps.** … Rejected: the family's rule everywhere (only a near miss does nothing, dots further away still open).
+- **2026-12-31** — AMENDED 2027-01-01 by the "first tap shows the name" row (a tap on a related dot no longer opens it at once; the rest stands). … Rejected: the family's rule everywhere (only a near miss does nothing, dots further away still open).
+- **2027-01-01** — **On a phone, while a dataset is open, the first tap on a related dot or a family member shows its name beside it, and a second tap, or a tap on the name, opens it. … Rejected: sliding a finger over the dots to read their names (a swipe there scrolls the page).
 
 ## Open work
 

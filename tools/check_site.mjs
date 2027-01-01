@@ -489,10 +489,30 @@ const run = async ([name, width, height, colorScheme]) => {
 
   // Families: one ringed dot each until opened (docs/PLAN_family_dots.md). Only `landscape` knows where the dots are, and it hands
   // that to its `over` hook at every draw, so app.js gets a line in front here that keeps a copy. Nothing for tests ships.
-  await page.route("**/js/app.js*", async (r) => {
+  // `press` opens a dot as a reader does: a click, or on a phone a tap that only shows its name (`said`; `held`: what was open then) and a second one.
+  const seeDots = async (r) => {
     const res = await r.fetch(), body = await res.text();
-    await r.fulfill({ response: res, body: `const plainMap = landscape; landscape = async (o) => (self.L = await plainMap({ ...o, over: (d) => ((self.D = d), o.over(d)) }));\n${body}` });
-  });
+    await r.fulfill({ response: res, body: `const plainMap = landscape; landscape = async (o) => (self.L = await plainMap({ ...o, over: (d) => ((self.D = d), o.over(d)) }));
+self.tap = (x, y) => { const c = document.querySelector("#map"), b = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent("click", { clientX: b.left + x, clientY: b.top + y, bubbles: true })); return location.hash.slice(1); };
+self.said = () => { const t = document.querySelector("#tip"); return t.hidden || !t.classList.contains("tap") ? null : t.firstChild.textContent; };
+self.press = (x, y) => { const held = tap(x, y), name = said(); return { held, said: name, got: name === null ? held : tap(x, y) }; };\n${body}` });
+  };
+  await page.route("**/js/app.js*", seeDots);
+  // Four tabs, a quarter of the work each: in one tab the slow checks take minutes.
+  const inTabs = async (fn, arg) => {
+    const parts = await Promise.all([0, 1, 2, 3].map(async (part) => {
+      const tab = await context.newPage();
+      tab.on("pageerror", (e) => errors.push(e.message));
+      await tab.emulateMedia({ reducedMotion: "reduce" });
+      await tab.route("**/js/app.js*", seeDots);
+      await tab.goto(home);
+      await tab.waitForFunction(() => document.querySelector("#asof").textContent !== "…" && self.D);
+      const out = await tab.evaluate(fn, arg(part));
+      await tab.close();
+      return out;
+    }));
+    return parts.reduce((a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, Array.isArray(a[k]) ? [...a[k], ...b[k]] : a[k] + b[k]])));
+  }, quarter = (part) => families.filter((_, i) => i % 4 === part);
   const byKey = new Map(units.map((u) => [u.key, u])), kin = (id) => families.find((f) => f.dots.some((k) => byKey.get(k).id === id));
   await open("");
   const closedAll = await page.evaluate((fams) => ({ dots: L.units.filter((u) => D.rep(u) === u).length, rep: fams.every((f) => f.dots.every((k) => D.rep(L.byKey.get(k)).key === f.dots[0])) }), families);
@@ -532,7 +552,7 @@ const run = async ([name, width, height, colorScheme]) => {
   // Where dots end up, and clicks 12 px off them, in 8 directions, for every family.
   await page.emulateMedia({ reducedMotion: "reduce" }); // opens at once, so 81 families don't wait for 81 animations
   await open("");
-  const near = await page.evaluate(async (fams) => {
+  const near = await inTabs(async (fams) => {
     const c = document.querySelector("#map"), out = { clicks: 0, chose: 0, left: [], overlap: [], off: [] };
     const real = performance.now.bind(performance);
     let later = 0; // the page's clock jumps ahead after each opening, so its guard against double-clicks is over
@@ -552,9 +572,9 @@ const run = async ([name, width, height, colorScheme]) => {
           const held = us.find((v) => v !== u);
           L.select(held); // so a click on this one chooses it, and doesn't close the family
           later += 1000;
-          const [x, y] = D.px(u), b = c.getBoundingClientRect(), X = x + 12 * Math.cos((a * Math.PI) / 4), Y = y + 12 * Math.sin((a * Math.PI) / 4);
+          const [x, y] = D.px(u), X = x + 12 * Math.cos((a * Math.PI) / 4), Y = y + 12 * Math.sin((a * Math.PI) / 4);
           const closes = Math.hypot(D.px(held)[0] - X, D.px(held)[1] - Y) < 14; // right on the chosen dot, which closes the family
-          c.dispatchEvent(new MouseEvent("click", { clientX: b.left + X, clientY: b.top + Y, bubbles: true }));
+          press(X, Y);
           out.clicks++;
           out.chose += u.id === location.hash.slice(1);
           if (!us.some((m) => m.id === location.hash.slice(1)) && (location.hash.length > 1 || !closes)) out.left.push([u.title, location.hash]);
@@ -562,17 +582,18 @@ const run = async ([name, width, height, colorScheme]) => {
     }
     L.select(null);
     return out;
-  }, families);
+  }, quarter);
   check(`${name}: an open family's dots don't overlap and stay on the map`, !near.overlap.length && !near.off.length, near);
   check(`${name}: a click 12 px off a member's dot never opens another dataset`, near.clicks > 1000 && near.chose > near.clicks * 0.7 && !near.left.length, near);
 
   // The dots the thin lines lead to make room too: each opens by a click on it, and still none by a click just off a member's dot.
-  const led = await page.evaluate(async (fams) => {
+  const led = await inTabs(async (fams) => {
     const c = document.querySelector("#map"), out = { tried: 0, blocked: [], close: [], under: [], beside: 0, left: [] };
+    const phone = innerWidth < 800;
     const real = performance.now.bind(performance);
     let later = 0;
     performance.now = () => real() + later;
-    const click = (x, y) => { const b = c.getBoundingClientRect(); later += 1000; c.dispatchEvent(new MouseEvent("click", { clientX: b.left + x, clientY: b.top + y, bubbles: true })); return location.hash.slice(1); };
+    const click = (x, y) => ((later += 1000), press(x, y));
     for (const f of fams) {
       const us = f.dots.map((k) => L.byKey.get(k)), u = us[0];
       await L.select(u);
@@ -581,12 +602,13 @@ const run = async ([name, width, height, colorScheme]) => {
         const [x, y] = D.px(v), away = (w) => Math.hypot(D.px(w)[0] - x, D.px(w)[1] - y);
         out.tried++;
         if (us.some((w) => away(w) < 27) || linked.some((w) => w !== v && away(w) < 20)) out.close.push(v.title);
-        if (click(x, y) !== v.id) out.blocked.push([u.title, v.title]);
+        const { held, said, got } = click(x, y);
+        if (got !== v.id || (phone && (held !== u.id || !said?.startsWith(v.title)))) out.blocked.push([u.title, v.title, said]);
         await L.select(u);
       }
       const [x, y] = D.px(us[1]);
       for (let a = 0; a < 8; a++) {
-        const got = click(x + 12 * Math.cos((a * Math.PI) / 4), y + 12 * Math.sin((a * Math.PI) / 4));
+        const got = click(x + 12 * Math.cos((a * Math.PI) / 4), y + 12 * Math.sin((a * Math.PI) / 4)).got;
         out.beside++;
         if (got && !us.some((m) => m.id === got)) out.left.push(us[1].title); // nothing: nearest the chosen dot, which closes the family
         await L.select(u);
@@ -594,19 +616,20 @@ const run = async ([name, width, height, colorScheme]) => {
     }
     if (innerWidth < 800)
       for (const k of fams.flatMap((f) => f.dots)) { // every member: only a few have a linked dot near the sheet
+        await L.select(null), scrollTo(0, 0);
         await L.select(L.byKey.get(k));
         const top = document.querySelector("#panel").getBoundingClientRect().top - c.getBoundingClientRect().top;
         for (const n of (await (await fetch(`panels/${k[0]}.json`)).json())[k].neighbours) if (D.px(D.rep(L.byKey.get(n.key)))[1] > top) out.under.push([k, n.key]);
       }
     L.select(null);
     return out;
-  }, families);
+  }, quarter);
   check(`${name}: with a family open, every linked dot has room and opens by a click`, led.tried > 500 && !led.blocked.length && !led.close.length, led);
-  if (phone) check(`${name}: none of them is moved under the sheet`, !led.under.length, led.under);
+  if (phone) check(`${name}: none of them is under the sheet`, !led.under.length, led.under);
   check(`${name}: with them there, a click 12 px off a member's dot stays in the family`, led.beside > 600 && !led.left.length, led);
 
   // A double-click where the first click makes things move: a linked dot goes back to its own place, and zoomed in, the map slides to a dot by its edge.
-  const twice = async (zoomed) => page.evaluate(async ([fams, zoomed]) => {
+  const twice = async ([fams, zoomed]) => {
     const c = document.querySelector("#map"), out = { tried: 0, slid: 0, strays: [] }, real = performance.now.bind(performance);
     let later = 0;
     performance.now = () => real() + later;
@@ -619,6 +642,7 @@ const run = async ([name, width, height, colorScheme]) => {
         const [x, y] = D.px(v), b = c.getBoundingClientRect(), click = () => c.dispatchEvent(new MouseEvent("click", { clientX: b.left + x, clientY: b.top + y, bubbles: true }));
         if (x < 0 || y < 0 || x > r.width || y > r.height) continue;
         later += 1000;
+        if (innerWidth < 800) click(); // its name; the next one opens it
         click();
         if (location.hash.slice(1) !== v.id) continue; // another check's business
         if (zoomed) await new Promise((done) => setTimeout(done, 20)); // the map slides once its details are here
@@ -631,11 +655,11 @@ const run = async ([name, width, height, colorScheme]) => {
     }
     L.select(null);
     return out;
-  }, [families, zoomed]);
-  const back = await twice(false);
+  };
+  const back = await inTabs(twice, (part) => [quarter(part), false]);
   check(`${name}: a double-click on a linked dot that made room opens it and nothing else`, back.tried > 500 && !back.strays.length, [back.tried, back.strays.length, back.strays.slice(0, 4)]);
   for (let i = 0; i < 4; i++) await page.click('[data-zoom="1.6"]');
-  const slide = await twice(true);
+  const slide = await page.evaluate(twice, [families, true]);
   check(`${name}: nor does a double-click on a member by the map's edge leave it, zoomed in`, slide.slid > 2 && !slide.strays.length, [slide.tried, slide.slid, slide.strays.length, slide.strays.slice(0, 4)]);
 
   // Zoomed in, a linked dot that is in view stays in view.
@@ -666,34 +690,52 @@ const run = async ([name, width, height, colorScheme]) => {
   // A phone has no hover, so while any dataset is open there, only it, its family and the dots its lines lead to take taps.
   if (phone) {
     const lone = units.filter((u) => !families.some((f) => f.dots.includes(u.key))).map((u) => u.key);
-    const lock = await page.evaluate(async ([lone, fams, every]) => {
-      const c = document.querySelector("#map"), out = { sets: 0, tried: 0, blocked: [], close: [], under: [], other: 0, opened: [], empty: 0, stayed: [], own: [] };
+    const locking = async ([lone, fams, every, part]) => {
+      const c = document.querySelector("#map"), out = { sets: 0, tried: 0, blocked: [], close: [], under: [], other: 0, opened: [], empty: 0, stayed: [], own: [], names: 0, unnamed: [], out: [], onto: [], hides: 0, could: 0 };
       const real = performance.now.bind(performance);
       let later = 0;
       performance.now = () => real() + later;
       const click = (x, y) => { const b = c.getBoundingClientRect(); later += 1000; c.dispatchEvent(new MouseEvent("click", { clientX: b.left + x, clientY: b.top + y, bubbles: true })); return location.hash.slice(1); };
       const all = [...lone, ...fams.map((f) => f.dots[0])];
       for (const [i, k] of all.entries()) {
+        if (i % 4 !== part) continue;
         const u = L.byKey.get(k), us = (fams.find((f) => f.dots[0] === k)?.dots ?? [k]).map((m) => L.byKey.get(m));
+        await L.select(null), scrollTo(0, 0); // where a reader starts; further down, less of the map is under the card
         await L.select(u);
         const near = (await (await fetch(`panels/${k[0]}.json`)).json())[k].neighbours.map((n) => D.rep(L.byKey.get(n.key))), linked = [...new Set(near)];
         const top = document.querySelector("#panel").getBoundingClientRect().top - c.getBoundingClientRect().top, far = (v, x, y) => Math.hypot(D.px(v)[0] - x, D.px(v)[1] - y);
         out.sets++;
+        for (const v of [...us, ...linked]) if (D.px(v)[1] > top) out.under.push([u.title, v.title]);
         if (us.length === 1 && (i % 3 === 0 || every))
           for (const v of linked) {
             const [x, y] = D.px(v);
             out.tried++;
             if (far(u, x, y) < 27 || linked.some((w) => w !== v && far(w, x, y) < 20)) out.close.push(v.title);
-            if (y > top) out.under.push([u.title, v.title]);
-            if (click(x, y) !== v.id) out.blocked.push([u.title, v.title]);
+            later += 1000;
+            const { held, said, got } = press(x, y);
+            if (got !== v.id || held !== u.id || !said?.startsWith(v.title)) out.blocked.push([u.title, v.title, said]);
             await L.select(u);
           }
+        // One tap after another, without opening any: each name shows, in view, off its own dot, and what it hides of the rest is counted.
+        if (us.length > 1 || i % 3 === 0 || every) {
+          const all = [...us.filter((v) => v !== u), ...linked], m = c.getBoundingClientRect();
+          for (const v of all) {
+            const [x, y] = D.px(v);
+            if (click(x, y) !== u.id || !said()?.startsWith(v.title)) { out.unnamed.push([u.title, v.title, said()]), await L.select(u); continue; }
+            out.names++;
+            const t = document.querySelector("#tip").getBoundingClientRect(), on = (w, by) => { const [a, b] = D.px(w); return a + m.left > t.left - by && a + m.left < t.right + by && b + m.top > t.top - by && b + m.top < t.bottom + by; };
+            if (t.left < m.left || t.right > m.right || t.top < Math.max(0, m.top) || t.bottom > document.querySelector("#panel").getBoundingClientRect().top) out.out.push([u.title, v.title, t.top, t.bottom]);
+            if (on(v, 5)) out.onto.push([u.title, v.title]);
+            out.could += all.length, out.hides += [u, ...all].filter((w) => w !== v && on(w, 5)).length;
+          }
+          await L.select(u);
+        }
         if (i % 5) continue; // the rest of the map, for one dataset in five
         const dots = L.units.filter((v) => D.rep(v) === v && !us.includes(v) && !linked.includes(v)), spots = dots.map((v) => D.px(v));
         for (const [x, y] of spots) {
           if ([...us, ...linked].some((v) => far(v, x, y) < 24)) continue; // 22, and a click is cut to whole pixels
           out.other++;
-          if (click(x, y) !== u.id) (out.opened.push([u.title, location.hash]), await L.select(u));
+          if (click(x, y) !== u.id || said() !== null) (out.opened.push([u.title, location.hash]), await L.select(u));
         }
         for (let x = 5; x < c.clientWidth; x += 60)
           for (let y = 5; y < c.clientHeight; y += 60) {
@@ -706,11 +748,14 @@ const run = async ([name, width, height, colorScheme]) => {
       }
       L.select(null);
       return out;
-    }, [lone, families, !!process.env.ALL]); // ALL=1 taps every dataset's linked dots, not one in three
+    };
+    const lock = await inTabs(locking, (part) => [lone, families, !!process.env.ALL, part]); // ALL=1 taps every dataset's linked dots, not one in three
     console.log(`     ${name}: ${JSON.stringify(lock, (k, v) => (Array.isArray(v) ? v.length : v))}`);
     const some = (l) => [l.length, l.slice(0, 5)];
-    check(`${name}: with a dataset of no family open, every linked dot has room and opens by a tap`, lock.tried > 1500 && !lock.blocked.length && !lock.close.length, [lock.tried, some(lock.blocked), some(lock.close)]);
-    check(`${name}: none of those is moved under the sheet`, !lock.under.length, some(lock.under));
+    check(`${name}: with a dataset of no family open, every linked dot has room, a tap names it and a second opens it`, lock.tried > 1500 && !lock.blocked.length && !lock.close.length, [lock.tried, some(lock.blocked), some(lock.close)]);
+    check(`${name}: one tap after another names every related dataset and family member, and the first stays open`, lock.names > 2000 && !lock.unnamed.length, [lock.names, some(lock.unnamed)]);
+    check(`${name}: a name is in view and off its own dot, and hides few of the others`, !lock.out.length && !lock.onto.length && lock.hides < lock.could * 0.04, [some(lock.out), some(lock.onto), lock.hides, lock.could]);
+    check(`${name}: none of those is under the sheet`, !lock.under.length, some(lock.under));
     check(`${name}: a tap on any other dot does nothing`, lock.other > 10000 && !lock.opened.length, [lock.other, some(lock.opened)]);
     await page.selectOption("#f-downloads", { index: 2 });
     const grey = await page.evaluate(async (keys) => {
@@ -765,6 +810,7 @@ const run = async ([name, width, height, colorScheme]) => {
   // By mouse or touch: open, choose another, a near miss, close, a double-click.
   const hit = ([x, y]) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   const spot = (k, dx = 0, dy = 0) => page.evaluate(([k, dx, dy]) => { const r = document.querySelector("#map").getBoundingClientRect(), [x, y] = D.px(L.byKey.get(k)); return [x + r.left + dx, y + r.top + dy]; }, [k, dx, dy]);
+  const pressed = async (k) => { await hit(await spot(k)); if (phone) await page.waitForTimeout(300), await hit(await spot(k)); }; // on a phone the first tap is its name
   const now = async () => ((await page.locator("#panel .title").isVisible()) ? await title() : null), settle = () => page.waitForTimeout(800);
   for (const [what, id] of [["on one spot", "i4z4-cnw9"], ["scattered", "c5sm-a7kb"]]) {
     const f = kin(id);
@@ -773,7 +819,7 @@ const run = async ([name, width, height, colorScheme]) => {
     await settle();
     const names = f.dots.map((k) => byKey.get(k).title), first = await now();
     await shot(`family-${what.replaceAll(" ", "-")}`);
-    await hit(await spot(f.dots[1]));
+    await pressed(f.dots[1]);
     await settle();
     check(`${name}, ${what}: one click opens the family, and the next chooses another member`, first === names[0] && (await now()) === names[1], [first, await now()]);
     // 30 px from the family, where another dataset's dot is within its usual reach.
@@ -806,7 +852,7 @@ const run = async ([name, width, height, colorScheme]) => {
         led = [...document.querySelectorAll("#panel .rel:not(.fam) [data-key]")].map((b) => D.rep(L.byKey.get(b.dataset.key))), rest = L.units.filter((v) => D.rep(v) === v && v !== u && !led.includes(v)),
         seen = (x, y) => document.elementFromPoint(c.left + x, c.top + y)?.id === "map", at = (v) => D.px(v), out = {};
       out.other = rest.map(at).find(([x, y]) => seen(x, y) && [u, ...led].every((v) => far(v, x, y) > 50));
-      out.linked = at(led.find((v) => seen(...at(v))));
+      [out.linked, out.linked2] = led.filter((v) => seen(...at(v))).map(at);
       for (let x = 8; x < c.width && !out.empty; x += 8) for (let y = 8; y < c.height; y += 8) if (seen(x, y) && far(u, x, y) > 50 && [...led, ...rest].every((v) => far(v, x, y) > 25)) { out.empty = [x, y]; break; }
       for (const n in out) out[n] = [out[n][0] + c.left, out[n][1] + c.top];
       return out;
@@ -820,9 +866,21 @@ const run = async ([name, width, height, colorScheme]) => {
     else {
       check(`${name}: a tap opens a dataset, and one on another dot then does nothing`, first === own && then === own, [first, then]);
       await shot("lone");
-      await hit((await pick()).linked), await settle();
+      const label = () => page.evaluate(() => said()), { linked, linked2, empty } = await pick();
+      await hit(linked), await settle();
+      const one = [await label(), await now()];
+      await shot("name");
+      await hit(linked2), await settle();
+      const two = [await label(), await now()];
+      check(`${name}: a tap on a linked dot shows its name, and one on the next shows that, with the dataset still open`, one[0] && two[0] && one[0] !== two[0] && one[1] === own && two[1] === own, [one, two]);
+      await page.click('[data-zoom="1.6"]'), await page.click('[data-zoom="0"]');
+      check(`${name}: zooming keeps the name`, (await label()) === two[0], await label());
+      await hit(empty), await settle();
+      check(`${name}: a tap on empty map takes the name away first`, (await label()) === null && (await now()) === own, [await label(), await now()]);
+      await hit(linked), await settle();
+      await page.locator("#tip").tap({ timeout: 3000 }).catch(() => {}), await settle();
       const led = await now();
-      check(`${name}: a tap on a linked dot opens it`, led !== null && led !== own, led);
+      check(`${name}: a tap on the name opens its dataset`, led !== null && one[0].startsWith(led) && (await label()) === null, [one, led]);
       const ledKey = units.find((u) => page.url().endsWith("#" + u.id)).key;
       await hit(await spot(ledKey)), await settle();
       check(`${name}: a tap on the dataset itself closes it`, (await now()) === null, await now());
@@ -831,6 +889,12 @@ const run = async ([name, width, height, colorScheme]) => {
       check(`${name}: a double tap leaves it open`, (await now()) === own, await now());
       await hit((await pick()).empty), await settle();
       check(`${name}: a tap on empty map closes it`, (await now()) === null, await now());
+      // A mouse in a narrow window has hover, so there one click opens.
+      await hit(await spot(k)), await settle();
+      await page.mouse.click(...(await pick()).linked), await settle();
+      const byMouse = await now();
+      check(`${name}: with a mouse, one click on a linked dot opens it`, byMouse !== null && byMouse !== own, byMouse);
+      await page.locator(".shut").click();
       // Zoomed in, a dot by the map's edge moves to the middle as it opens, so the second half of a double tap lands on empty map.
       for (let i = 0; i < 4; i++) await page.click('[data-zoom="1.6"]');
       const edge = await page.evaluate((fams) => {
@@ -950,7 +1014,11 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: and a click opens the member that passes`, (await now()) === lone[0].title, [await now(), lone[0].title]);
   await hit(await spot(mixed.dots[0]));
   await settle();
-  check(`${name}: and a second click there closes it, though that dot is one the filter leaves out`, (await now()) === null, await now());
+  if (phone) {
+    check(`${name}: and a tap there then names that dot, though the filter leaves it out`, (await now()) === lone[0].title && (await page.evaluate(() => said())) === members(mixed)[0].title, await now());
+    await hit(await spot(lone[0].key)), await settle();
+    check(`${name}: and one on the open member closes it`, (await now()) === null, await now());
+  } else check(`${name}: and a second click there closes it, though that dot is one the filter leaves out`, (await now()) === null, await now());
   await page.selectOption("#f-rows", "0", { force: true });
   await page.selectOption("#mode", "kind");
   // Each menu: a family shows if any member passes, and is a small grey dot if none does.
