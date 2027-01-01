@@ -1,6 +1,6 @@
 # Plan: draw each family as one dot (T-55)
 
-**Status 2026-12-30: the mock-up is approved and the owner made the three choices below.** PR 1 is built (2026-12-31), after PR 1 of `docs/PLAN_survey_lists.md` (T-53) went live. PR 2 is next.
+**Status 2026-12-30: the mock-up is approved and the owner made the three choices below.** Both PRs are built (2026-12-31), after PR 1 of `docs/PLAN_survey_lists.md` (T-53) went live. They go live together, once the owner has tried PR 2 on a phone.
 Numbers are from the 2026-12-25 data.
 
 ## In short
@@ -56,6 +56,16 @@ surveys then judges T-53's change alone.
 - **The saved list:** a saved member marks its family's dot; "Show only these" shows the family if any member is saved.
 - **"How the map works"** gets a short paragraph on families. Its example map and the "about four in ten" sentence keep using all 916 positions, which don't move.
 
+- **As built, different from the mock-up:** on a phone the key says "Several datasets", because the longer text made the key 39 px taller; an opened dot stays inside the
+  map's edge; choosing any member of the family you left ends "Back to the ..."; and with a filter on, a click opens the first member that passes, which the pointer's label names, and a second
+  click there closes the family; for half a second after a family opens, clicks on the map do nothing, so a double-click can't move on to another dataset.
+- **Added after the owner tried it (2026-12-31):** the family's dots covered its related datasets, or those lay in a pile, so many couldn't be clicked. While a family is open they now
+  move to the nearest free place, clear of the family, of each other and of the phone's details sheet. To reach a dot underneath, close the family.
+- **Then for every dataset on a phone (owner, 2026-12-31):** with no hover, every look at a dot is a tap. While a dataset is open there, only its related datasets and its family take taps, until a
+  tap on empty map or on the dataset itself closes it. On a computer other dots still open. On both, the half second after any dataset opens takes no click on the map, so a double-click can't open a second one.
+- **Then a look before you go (owner, 2027-01-01):** blocking the other dots didn't let you look through the related ones, since a tap still opened each. On a phone the first tap on one now shows its name and the
+  second opens it; see the "first tap shows the name" row in `docs/DECISIONS.md`.
+
 ## Tests
 
 Each is broken on purpose once to see it go red.
@@ -67,11 +77,14 @@ Each is broken on purpose once to see it go red.
 | A family member stays in either list, or a list falls under five | made-up data, and all lists of the rebuilt data |
 | A member can't be reached | every one of the 226 opens from its link and shows its family (browser) |
 | A near miss opens another dataset | the mock-up's click test, by mouse and touch (browser) |
+| A related dataset can't be clicked while a family is open | a click on each one, for all 81 families (browser) |
+| On a phone, a tap leaves the open dataset for an unrelated one, or can't close it | taps on related dots, other dots, empty map and the dataset itself, across the 690 datasets with no family and the 81 families (browser; `ALL=1` taps every related dot) |
+| On a phone, a tap opens a related dataset instead of naming it, or the name hides the others | one tap after another on every related dot and member, for one dataset in three and all 81 families (browser) |
 | Colours, filters and the saved list with families closed | one check for each colouring, each menu and a saved member (browser) |
 | The key grows on a phone, or covers dots on a computer | its size at 390, 1000 and 1280 px (browser) |
 
 The browser checks go in `tools/check_site.mjs`, which runs here and not in CI. The click test needs dot positions, so it works them out from the page's canvas and `map.json`
-or the page exposes them; whichever is simpler, nothing for tests alone ships.
+or the page exposes them; whichever is simpler, nothing for tests alone ships. (As built: the check adds one line to its own copy of `app.js`, which keeps the positions the page hands to its drawing hook.)
 
 ## Order
 

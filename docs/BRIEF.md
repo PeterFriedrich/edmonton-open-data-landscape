@@ -132,13 +132,17 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-31** — **New sources cover the city proper, whoever publishes them, plus at most datasets that cross the city's boundary.**
 - **2026-12-31** — **Datasets about Edmonton from other publishers come from a short list kept by hand, and agent search ranks them among Edmonton's results, each marked `source: outside` with its publisher and terms.** … Rejected: a separate list (it always shows its best five, related or not) and an ArcGIS adapter (it would serve one publisher).
 - **2026-12-31** — **`map.json` carries the confirmed families, and a dataset's family is in neither of its lists: not in "Most similar", not in the same-programme list. … Rejected: folding only the ten matches the page gets (19 lists would fall under five), and several lines for one family.
+- **2026-12-31** — AMENDED 2026-12-31 by the "make room" row (linked dots move too, and take a click near the family). … Rejected: opening on zoom (some members sit on one spot at any zoom); counting a family once ("4 datasets" could sit above 9 rows).
+- **2026-12-31** — AMENDED 2026-12-31 by the "phone holds the map" row (on a phone, for every dataset, and other dots take no taps at all). … Rejected: zooming in to separate them (needed nearly every time on a phone); loosening the guard.
+- **2026-12-31** — AMENDED 2027-01-01 by the "first tap shows the name" row (a tap on a related dot no longer opens it at once; the rest stands). … Rejected: the family's rule everywhere (only a near miss does nothing, dots further away still open).
+- **2027-01-01** — **On a phone, while a dataset is open, the first tap on a related dot or a family member shows its name beside it, and a second tap, or a tap on the name, opens it. … Rejected: sliding a finger over the dots to read their names (a swipe there scrolls the page).
 
 ## Open work
 
 **Waiting on the owner**
 
 **Launch the site**
-- **T-55. Family dots: draw each confirmed family as one ringed dot that opens on click** (owner's idea, 2026-12-30). **Owner approved the mock-up 2026-12-30, third round: one dot by default, the ring look.** Next: build, in the plan's order. **Mock-up:** …
+- **T-55. Family dots: draw each confirmed family as one ringed dot that opens on click** (owner's idea, 2026-12-30). **Owner approved the mock-up 2026-12-30, third round: one dot by default, the ring look.** **Built 2026-12-31, not live:** the data (PR 1, #333) and the page (PR …
 - **T-9. M4 — Graph and landscape visualisation.** **Stack research back 2026-10-13** (`research/edmonton-open-data-landscape/stack_reply_2026-10-13.md`, checked by the `edmonton-civic-map` session). Spec, Review log 2026-10-13 has what was accepted. **Owner decides first:** (1) …
 - **T-50. Decide how the live site stays current** (2026-12-29). The built data will be committed (T-10), but no script or workflow runs `src/site_build.py`: the weekly job stops at the snapshot, the layout and the search cache. Without this the public map goes stale after launch. …
 

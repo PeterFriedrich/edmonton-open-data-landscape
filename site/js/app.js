@@ -289,18 +289,18 @@ const FEAT = (() => {
         return only ? has(u.key) : pass(u);
       },
       narrow: () => only || DIMS.some(chosen),
-      over({ ctx, px, size, z }) {
+      over({ ctx, px, size, z, rep, closed }) {
         document.body.classList.toggle("topics", z >= 2); // the key says to zoom in for topic names, then whose they are
         if (!L) return;
         ctx.strokeStyle = css("--mark");
         ctx.lineWidth = 2.5;
-        const us = items(),
+        const us = [...new Set(items().map(rep))], // a saved member marks its closed family's dot
           many = us.length > 30;
         if (many) ctx.lineWidth = 1.2; // a long list gets thin rings, so the dots stay visible
         for (const u of us) {
           const [x, y] = px(u);
           ctx.beginPath();
-          ctx.arc(x, y, size + (many ? 1.2 : 3.5), 0, 7);
+          ctx.arc(x, y, size + (many ? 1.2 : 3.5) + (closed(u) ? 3.5 : 0), 0, 7);
           ctx.stroke();
         }
       },
