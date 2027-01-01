@@ -11,6 +11,8 @@ Neighbours follow `docs/DECISIONS.md`: embeddings only (2026-11-20 outcome), and
 same-programme siblings never appear in the neighbour list; the panel lists them
 separately, ranked by the same similarity (2026-11-20). The Edmonton Insight Community
 surveys take their list from `src/survey_lists.py` instead (T-53); their siblings don't.
+A dataset's confirmed family (T-55, `docs/PLAN_family_dots.md`) is in neither list, and another
+family takes one line of the neighbours, its best match.
 
 Panels are written in 16 shards keyed by the first hex digit of the unit's file
 key, not one file per unit: an artifact publish takes at most 255 files, and 16
@@ -19,7 +21,7 @@ pages).
 
 Writes `<out>/`:
 - the pages, styles, scripts and font, copied from `site/`
-- `map.json`          one row per unit: key, id, title, x, y, category, programme, downloads, refreshed,
+- `map.json`          `families` (see `family_dots`), and one row per unit: key, id, title, x, y, category, programme, downloads, refreshed,
                       first_listed (see `activity`), ids, tags, geo (see `facts`), source (see `source`),
                       rows (its largest member's, for the colours; left out when any member is uncounted, as
                       that one may be the largest, see `sizes`)
@@ -62,6 +64,8 @@ REMOVED_KEYS = ("title", "last_seen", "now")
 PANEL_KEYS = ("neighbours", "siblings", "n_siblings", "columns", "counterparts", "views", "rows")
 COUNTERPART_KEYS = ("key", "source", "look_for")
 NEIGHBOUR_KEYS = ("key", "score")
+FAMILY_KEYS = ("kind", "dots")
+FAMILY_KINDS = ("versions", "parts")
 VIEW_KEYS = ("id", "title", "kind")
 ROW_KEYS = ("low", "high", "uncounted")
 GEO = {"points": ("Point", "MultiPoint", "Location"), "lines": ("Line", "MultiLine"), "areas": ("Polygon", "MultiPolygon")}
@@ -246,6 +250,42 @@ def counterpart_lists(units, pairs):
     return out, unknown
 
 
+def read_families(reviewed, kinds, drawn):
+    """The confirmed families (`data/families/reviewed.csv`, `kinds.csv`) as far as `drawn`, the units.csv rows with a dot, goes.
+    A dataset that has joined a series since the review is found by its id, and brings the series' dot into the family.
+
+    Returns ({family key: {"kind", "units"}}, members without a dot, units left alone in their family). A family
+    needs two dots; the site shows the last one as an ordinary dataset."""
+    kind = {r["family_key"]: r["kind"] for r in kinds}
+    unit_of = {i: u["unit"] for u in drawn for i in [*u["member_ids"].split(";"), u["unit"]]}
+    found, home, gone = {}, {}, []
+    for r in reviewed:
+        if r["decision"] != "confirmed":
+            continue
+        family, unit = r["family_key"], unit_of.get(r["unit"])
+        if kind.get(family) not in FAMILY_KINDS:
+            raise RuntimeError(f"confirmed family {family} has kind {kind.get(family)!r} in kinds.csv, not one of {FAMILY_KINDS}")
+        if unit is None:
+            gone.append(r["unit"])
+        elif home.setdefault(unit, family) != family:
+            raise RuntimeError(f"{unit} is in two confirmed families, {home[unit]} and {family}")
+        elif unit not in found.setdefault(family, []):  # two members can share a series' dot
+            found[family].append(unit)
+    return ({f: {"kind": kind[f], "units": us} for f, us in found.items() if len(us) > 1},
+            sorted(gone), sorted(us[0] for us in found.values() if len(us) == 1))
+
+
+def family_dots(families, map_rows):
+    """Each family's kind and its dots' keys. The first stands for the family: the most downloaded one not marked
+    deprecated, and the most recently refreshed on a tie."""
+    row = {m["key"]: m for m in map_rows}
+
+    def rank(key):
+        m = row[key]
+        return ("deprecated" in m["title"].lower(), -(m.get("downloads") or 0), -int((m.get("refreshed") or "0").replace("-", "")), m["title"], key)
+    return [only({"kind": f["kind"], "dots": sorted(map(unit_key, f["units"]), key=rank)}, FAMILY_KEYS) for f in families.values()]
+
+
 def removed(snaps, date):
     """Ids that were a dataset in an earlier snapshot and aren't one now, so have no dot: a link
     to one must say so. `now` is the asset's type if it is still on the portal as something
@@ -341,9 +381,9 @@ def most_repeated(map_rows, panels, n=5):
 
 
 def build(units, coords, programmes, S,
-          k=10, max_siblings=20, act=None, info=None, counterparts=None, views=None, rows=None, survey_lists=None):
+          k=10, max_siblings=20, act=None, info=None, counterparts=None, views=None, rows=None, survey_lists=None, families=None):
     """units: units.csv rows in matrix order. `survey_lists` (`read_survey_lists`) replaces the neighbours
-    of the units it names. Returns (map_rows, panels, dropped)."""
+    of the units it names. `families`: see `read_families`. Returns (map_rows, panels, dropped)."""
     idx = {u["unit"]: i for i, u in enumerate(units)}
     dropped = {
         "no_coords": sorted(u["unit"] for u in units if u["unit"] not in coords),
@@ -375,26 +415,43 @@ def build(units, coords, programmes, S,
             **({"rows": size["high"]} if size and not size["uncounted"] else {}),
         }, MAP_KEYS))
 
+    family = {unit: f for f, own in (families or {}).items() for unit in own["units"]}
+
+    def closest(unit, pairs):
+        """The first `k` of (other unit, score), without `unit`'s own family and with one line for each other family."""
+        out, seen = [], {family[unit]} if unit in family else set()
+        for other, score in pairs:
+            if len(out) == k:
+                break
+            if (f := family.get(other)) in seen:
+                continue
+            if f:
+                seen.add(f)
+            out.append(only({"key": keys[other], "score": score}, NEIGHBOUR_KEYS))
+        return out
+
     panels = {}
     for u in keep:
         i = idx[u["unit"]]
         prog = programmes.get(u["unit"])
         row = S[i, kept_idx]
         order = kept_idx[np.argsort(-row, kind="stable")]
-        neigh, sib = [], []
+        others, sib = [], []
         for j in order:
             other = units[j]["unit"]
             if j == i:
                 continue
-            item = only({"key": keys[other], "score": round(float(S[i, j]), 4)}, NEIGHBOUR_KEYS)
-            if prog and programmes.get(other) == prog:
-                sib.append(item)
-            elif len(neigh) < k:
-                neigh.append(item)
+            score = round(float(S[i, j]), 4)
+            if not prog or programmes.get(other) != prog:
+                others.append((other, score))
+            elif u["unit"] not in family or family.get(other) != family[u["unit"]]:
+                sib.append(only({"key": keys[other], "score": score}, NEIGHBOUR_KEYS))
         if u["unit"] in (survey_lists or {}):
-            neigh = [only({"key": keys[n], "score": score}, NEIGHBOUR_KEYS) for n, score in survey_lists[u["unit"]] if n in keys][:k]
+            neigh = closest(u["unit"], [(n, score) for n, score in survey_lists[u["unit"]] if n in keys])
             if len(neigh) < k:
-                raise RuntimeError(f"{u['unit']}: only {len(neigh)} of its survey list are on the map, {k} needed; raise src.survey_lists --k")
+                raise RuntimeError(f"{u['unit']}: only {len(neigh)} of its survey list can be listed, {k} needed; raise src.survey_lists --k")
+        else:
+            neigh = closest(u["unit"], others)
         same = [only({"key": keys[c["unit"]], "source": c["source"], "look_for": c["look_for"]}, COUNTERPART_KEYS)
                 for c in (counterparts or {}).get(u["unit"], []) if c["unit"] in keys]
         panels[keys[u["unit"]]] = only(
@@ -486,10 +543,13 @@ def main(argv=None):
     views, problems["view_without_dataset"] = city_views(units, snaps[d])
     counts = {r["id"]: r for r in read_csv(ROOT / "data/row_counts.csv")}
     rows, problems["row_count_missing"], problems["row_count_out_of_date"] = sizes(units, snaps[d], counts)
+    families, problems["family_member_gone"], problems["alone_in_family"] = read_families(
+        read_csv(ROOT / "data/families/reviewed.csv"), read_csv(ROOT / "data/families/kinds.csv"), [u for u in units if u["unit"] in coords])
     map_rows, panels, dropped = build(units, coords, programmes, S,
                                       k=args.k, max_siblings=args.max_siblings, act=act,
                                       info=facts(units, snaps[d]), counterparts=pairs, views=views, rows=rows,
-                                      survey_lists=read_survey_lists(sim / "survey_lists.csv", units, programmes))
+                                      survey_lists=read_survey_lists(sim / "survey_lists.csv", units, programmes),
+                                      families=families)
     dropped.update(problems, dataset_without_dot=without_dot(map_rows, snaps[d]))
     drawn, not_drawn = map_names(map_rows, read_csv(ROOT / "data/topics.csv"))
 
@@ -503,7 +563,8 @@ def main(argv=None):
     examples = re.findall(r'key: "([0-9a-f]{12})"', (out / "js/how.js").read_text(encoding="utf-8"))
     if not examples or not set(examples) <= set(panels):
         raise RuntimeError(f"an example dataset in site/js/how.js is not on the map: {examples}")
-    (out / "map.json").write_text(json.dumps({"date": d, "downloads_from": start, "history_from": min(snaps), "units": map_rows}, separators=(",", ":")))
+    (out / "map.json").write_text(json.dumps({"date": d, "downloads_from": start, "history_from": min(snaps),
+                                              "families": family_dots(families, map_rows), "units": map_rows}, separators=(",", ":")))
     for name, data in (("names", drawn), ("columns", search_columns(map_rows, panels)), ("removed", former)):
         (out / f"{name}.json").write_text(json.dumps(data, separators=(",", ":")))
     for h, part in shard(panels).items():

@@ -131,6 +131,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-30** — **The Edmonton Insight Community surveys' "Most similar datasets" come from `src/survey_lists.py`: the panel's name, its tags and the sentences more than three datasets share are dropped, the … Rejected: hiding the questionnaires only (still 269), CSLS or dropping sentences alone (167 and 157), a "no close match" cut-off (nothing is labelled to set one), the same method for every dataset …
 - **2026-12-31** — **New sources cover the city proper, whoever publishes them, plus at most datasets that cross the city's boundary.**
 - **2026-12-31** — **Datasets about Edmonton from other publishers come from a short list kept by hand, and agent search ranks them among Edmonton's results, each marked `source: outside` with its publisher and terms.** … Rejected: a separate list (it always shows its best five, related or not) and an ArcGIS adapter (it would serve one publisher).
+- **2026-12-31** — **`map.json` carries the confirmed families, and a dataset's family is in neither of its lists: not in "Most similar", not in the same-programme list. … Rejected: folding only the ten matches the page gets (19 lists would fall under five), and several lines for one family.
 
 ## Open work
 

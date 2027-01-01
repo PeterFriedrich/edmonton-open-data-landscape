@@ -672,6 +672,14 @@
       "n": 0,
       "units": []
     },
+    "family_member_gone": {
+      "n": 0,
+      "units": []
+    },
+    "alone_in_family": {
+      "n": 0,
+      "units": []
+    },
     "dataset_without_dot": {
       "n": 0,
       "units": []

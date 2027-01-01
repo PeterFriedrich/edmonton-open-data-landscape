@@ -203,6 +203,14 @@ def test_a_report_line_the_published_build_did_not_have_yet_counts_as_new(run):
     assert result == "published" and "view without dataset (abcd-1234)" in report
 
 
+def test_a_dataset_that_left_its_family_is_named_in_the_report(run):
+    def edit(units, summary):
+        drop("family_member_gone", "abcd-1234")(units, summary)
+        drop("alone_in_family", "efgh-5678")(units, summary)
+    result, report, _ = run("next", edit=edit)
+    assert result == "published" and "family member gone (abcd-1234)" in report and "alone in family (efgh-5678)" in report
+
+
 def test_an_oddity_is_published_and_reported_once(run):
     def edit(units, summary):
         summary["near_dots_not_most_similar"] = .6
@@ -241,6 +249,7 @@ def fields(folder):
         return {k for p in panels for item in p[name] for k in item}
     panels = [p for f in (folder / "panels").glob("*.json") for p in read(f"panels/{f.name}").values()]
     return {"map.json": set(read("map.json")), "map.json units": {k for u in read("map.json")["units"] for k in u},
+            "families": {k for f in read("map.json")["families"] for k in f},
             "names.json": {k for n in read("names.json") for k in n}, "removed.json": {k for r in read("removed.json").values() for k in r},
             "panels": {k for p in panels for k in p}, "neighbours": keys("neighbours") | keys("siblings"),
             # No approved pair on the map means no names to check.
@@ -256,7 +265,7 @@ def test_the_committed_data_fits_the_pages_and_the_current_build(tmp_path, folde
     if folder == "data/site-next" and not data.exists():
         pytest.skip("no redrawn map is waiting")
     ps.assemble(ROOT / "site", data, tmp_path / "out")
-    assert fields(data) == {"map.json": {"date", "downloads_from", "history_from", "units"}, "map.json units": set(sb.MAP_KEYS),
+    assert fields(data) == {"map.json": {"date", "downloads_from", "history_from", "families", "units"}, "map.json units": set(sb.MAP_KEYS), "families": set(sb.FAMILY_KEYS),
                             "names.json": set(sb.NAME_KEYS), "removed.json": set(sb.REMOVED_KEYS), "panels": set(sb.PANEL_KEYS),
                             "neighbours": set(sb.NEIGHBOUR_KEYS), "counterparts": set(sb.COUNTERPART_KEYS), "views": set(sb.VIEW_KEYS), "rows": set(sb.ROW_KEYS),
                             "summary.json": {"redraw", "member_titles"}}
