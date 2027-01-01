@@ -1,0 +1,24 @@
+{
+  "date": "2027-01-01",
+  "mode": "warm",
+  "signal": "embed",
+  "epoch": 2,
+  "anchor_date": "2026-12-25",
+  "seed": 0,
+  "anchor_reasons": [],
+  "n_units": 916,
+  "n_kept": 916,
+  "new": [],
+  "removed": [],
+  "new_topic_units": [],
+  "move_median": 1.18,
+  "move_p95": 1.85,
+  "drift_median": 1.18,
+  "drift_p95": 1.85,
+  "gate": {
+    "median": 2.5,
+    "p95": 5.0,
+    "applies": true
+  },
+  "prev": "2026-12-25"
+}
