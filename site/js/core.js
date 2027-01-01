@@ -525,8 +525,8 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     return best;
   };
   // The dots that close what is open: the chosen one, and a family's first, where it was clicked, when the filter leaves it out.
-  // On a phone only the chosen one does: a tap on any other shows its name.
-  const shuts = (u) => (locked() ? u === selected : !!openFam && (u === selected || (u === openFam.us[0] && !!test && !test(u))));
+  // Where a tap shows a dot's name, only the chosen one does.
+  const shuts = (u) => (locked() && (!hovers || !openFam) ? u === selected : !!openFam && (u === selected || (u === openFam.us[0] && !!test && !test(u))));
   // An open family's dots take any click within 22 px, unless it is right on a dot that a line leads to.
   // Up to 45 px is a near miss and does nothing.
   const missed = (mx, my) => !!closest(held(), mx, my, 45);
@@ -542,7 +542,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   const down = new Map();
   let moved = 0,
     pinch = 0,
-    mouse = false;
+    hovers = false; // a mouse, or a pen seen moving over the map without touching it
   for (const t of ["touchstart", "touchmove"])
     canvas.addEventListener(
       t,
@@ -553,7 +553,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     );
   canvas.addEventListener("pointerdown", (ev) => {
     down.set(ev.pointerId, at(ev));
-    mouse = ev.pointerType === "mouse";
+    if (ev.pointerType !== "pen") hovers = ev.pointerType === "mouse";
     if (down.size === 1) moved = 0;
   });
   addEventListener("pointerup", (ev) => {
@@ -586,6 +586,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       }
       return;
     }
+    hovers = true;
     const u = nearest(mx, my);
     if (look) lookAt(null), draw();
     if (u !== hover) {
@@ -613,12 +614,12 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     // On a phone a tap by a dot that takes none, greyed out by a filter or not, does nothing: it isn't empty map.
     if (u && shuts(u)) {
       if (closest([u], ...at(ev), 13)) shut();
-    } else if (u && locked() && !mouse && u !== look) {
+    } else if (u && locked() && !hovers && u !== look) {
       lookAt(u); // with no hover, the first tap shows a dot's name and the second opens it
       draw();
     } else if (u) select(opens(u));
     else if ((openFam || locked()) && !missed(...at(ev)) && !(locked() && others(...at(ev), () => true))) {
-      if (!look) return shut();
+      if (!look || tip.hidden) return shut(); // hidden: its dot is out of view
       lookAt(null);
       draw();
     }

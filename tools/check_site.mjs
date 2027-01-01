@@ -895,6 +895,30 @@ self.press = (x, y) => { const held = tap(x, y), name = said(); return { held, s
       const byMouse = await now();
       check(`${name}: with a mouse, one click on a linked dot opens it`, byMouse !== null && byMouse !== own, byMouse);
       await page.locator(".shut").click();
+      // So has a pen that reports it: it moves over the map before it touches down and as it lifts. Another pen taps like a finger.
+      const pen = (to, hovers) => page.evaluate(([x, y, hovers]) => {
+        const c = document.querySelector("#map"), on = { pointerId: 7, pointerType: "pen", clientX: x, clientY: y, bubbles: true }, fire = (t) => c.dispatchEvent(new PointerEvent(t, on));
+        if (hovers) fire("pointermove");
+        fire("pointerdown"), fire("pointerup"), c.dispatchEvent(new MouseEvent("click", on));
+        if (hovers) fire("pointermove");
+      }, [...to, hovers]);
+      const penned = [];
+      for (const hovers of [false, true]) {
+        await hit(await spot(k)), await settle();
+        await pen((await pick()).linked, hovers), await settle();
+        penned.push(await now());
+        await page.locator(".shut").click();
+      }
+      check(`${name}: a pen that hovers opens a linked dot at once, and one that doesn't shows its name`, penned[0] === own && penned[1] !== null && penned[1] !== own, penned);
+      // A name whose dot has left the view is gone, so it doesn't take the tap that closes the dataset.
+      await hit(await spot(k)), await settle();
+      await hit((await pick()).linked), await settle();
+      const before = await label();
+      for (let i = 0; i < 8 && (await label()) !== null; i++) await page.click('[data-zoom="1.6"]');
+      const gone = await label(), bare = (await pick()).empty;
+      if (bare) await hit(bare), await settle();
+      check(`${name}: with the named dot out of view, one tap on empty map closes the dataset`, before !== null && gone === null && !!bare && (await now()) === null, [before, gone, bare, await now()]);
+      await open("");
       // Zoomed in, a dot by the map's edge moves to the middle as it opens, so the second half of a double tap lands on empty map.
       for (let i = 0; i < 4; i++) await page.click('[data-zoom="1.6"]');
       const edge = await page.evaluate((fams) => {
@@ -1018,6 +1042,13 @@ self.press = (x, y) => { const held = tap(x, y), name = said(); return { held, s
     check(`${name}: and a tap there then names that dot, though the filter leaves it out`, (await now()) === lone[0].title && (await page.evaluate(() => said())) === members(mixed)[0].title, await now());
     await hit(await spot(lone[0].key)), await settle();
     check(`${name}: and one on the open member closes it`, (await now()) === null, await now());
+    const there = await spot(mixed.dots[0]);
+    await page.mouse.click(...there), await settle();
+    const opened = await now();
+    await page.mouse.move(...(await spot(mixed.dots[0], 1))), await page.mouse.move(...(await spot(mixed.dots[0])));
+    const offer = await page.locator("#tip").innerText();
+    await page.mouse.click(...(await spot(mixed.dots[0]))), await settle();
+    check(`${name}: with a mouse, a second click there closes it, as its label says`, opened === lone[0].title && offer.includes("click again to close") && (await now()) === null, [opened, offer, await now()]);
   } else check(`${name}: and a second click there closes it, though that dot is one the filter leaves out`, (await now()) === null, await now());
   await page.selectOption("#f-rows", "0", { force: true });
   await page.selectOption("#mode", "kind");
