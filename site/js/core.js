@@ -246,7 +246,11 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   // An open family's dots are nudged apart where they would overlap: `spots` says where each ends up. They move there from the family's dot.
   const spots = new Map();
   let grown = 1;
-  // The dots its thin lines lead to make room too, from their own places: under the family, or in a pile, they couldn't be clicked.
+  // A phone has no hover, so a tap is the only look at a dot. While a dataset is open there, only its family and the dots its lines lead to take taps.
+  const locked = () => phone.matches && !!selected;
+  // The dots that keep the others at a distance: the open family, or on a phone the chosen dataset alone.
+  const held = () => (openFam ? [...spots.keys()] : locked() ? [selected] : []);
+  // The dots the thin lines lead to make room too, from their own places: under the family, or in a pile, they couldn't be clicked.
   const aside = new Map();
   let relAt = 0, // when they were known
     parted = 1;
@@ -261,17 +265,19 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
   // Each linked dot, the most similar first, takes the free place nearest its own. It keeps further from the family: a click between the two stays in it.
   function part(gap) {
     aside.clear();
-    if (!openFam) return;
-    const low = H - cover - 12, // the phone sheet's edge: a dot above it isn't moved under it
+    const still = held().map((u) => spots.get(u) ?? flat(u)); // where they end up
+    if (!still.length) return;
+    const seen = (x, y, by) => x >= by && x <= W - by && y >= by && y <= H - cover - by, // in view: not past the edge, nor under the phone's sheet
       free = (x, y) =>
-        [...spots.values()].every((p) => Math.hypot(p[0] - x, p[1] - y) >= gap + 8) && [...aside.values()].every((p) => Math.hypot(p[0] - x, p[1] - y) >= gap);
+        still.every((p) => Math.hypot(p[0] - x, p[1] - y) >= gap + 8) && [...aside.values()].every((p) => Math.hypot(p[0] - x, p[1] - y) >= gap);
     for (const u of relDots()) {
-      const [x, y] = flat(u);
+      const [x, y] = flat(u),
+        stay = seen(x, y, 0); // a dot in view isn't moved out of it
       let to = [x, y];
       search: for (let far = 0; far < 200; far += 3)
         for (let a = 0; a < (far ? 24 : 1); a++) {
           const at = [x + far * Math.cos((a * Math.PI) / 12), y + far * Math.sin((a * Math.PI) / 12)];
-          if ((far && (`${inside(at)}` !== `${at}` || (y <= low && at[1] > low))) || !free(...at)) continue;
+          if ((far && (`${inside(at)}` !== `${at}` || (stay && !seen(...at, 12)))) || !free(...at)) continue;
           to = at;
           break search;
         }
@@ -369,7 +375,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       ctx.stroke();
     };
     const drawn = units.filter((u) => rep(u) === u && !spots.has(u));
-    if (openFam) ctx.globalAlpha = 0.35; // the rest steps back while a family is open
+    if (openFam || locked()) ctx.globalAlpha = 0.35; // the rest steps back
     for (const u of drawn) if (!on(u)) dot(u, size * 0.7, dim);
     // Families go on top, so a neighbour never hides a ring.
     for (const u of drawn.filter(on).sort((a, b) => !!closed(a) - !!closed(b) || (band(a) % 5) - (band(b) % 5))) coloured(u, size);
@@ -450,7 +456,7 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
       )
         continue;
       taken.push(box);
-      ctx.globalAlpha = test || openFam ? 0.45 : 1;
+      ctx.globalAlpha = test || openFam || locked() ? 0.45 : 1;
       ctx.strokeStyle = surf;
       ctx.lineWidth = 5;
       ctx.strokeText(l.name, X, y);
@@ -475,17 +481,19 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     }
     return best;
   };
-  // The dots that close the open family: the chosen one, and the first, where the family was clicked, when the filter leaves it out.
-  const shuts = (u) => !!openFam && (u === selected || (u === openFam.us[0] && !!test && !test(u)));
+  // The dots that close what is open: the chosen one, and a family's first, where it was clicked, when the filter leaves it out.
+  const shuts = (u) => (locked() && u === selected) || (!!openFam && (u === selected || (u === openFam.us[0] && !!test && !test(u))));
   // An open family's dots take any click within 22 px, unless it is right on a dot that a line leads to.
   // Up to 45 px is a near miss and does nothing.
-  const missed = (mx, my) => !!closest(spots.keys(), mx, my, 45);
+  const missed = (mx, my) => !!closest(held(), mx, my, 45);
+  const others = (mx, my, which) => closest(units.filter((u) => rep(u) === u && !spots.has(u) && which(u)), mx, my, 20);
   function nearest(mx, my) {
     // While the linked dots are still moving they pass under the pointer, so they don't count yet.
-    const near = closest([...spots.keys(), ...(parted < 1 ? [] : aside.keys())], mx, my, 22);
+    const near = closest([...held(), ...(parted < 1 ? [] : aside.keys())], mx, my, 22);
+    if (locked() && !openFam) return near;
     if (spots.has(near) || (near && closest([near], mx, my, 13))) return near;
     if (missed(mx, my)) return closest(spots.keys(), mx, my, 22);
-    return closest(units.filter((u) => rep(u) === u && !spots.has(u) && on(u)), mx, my, 20);
+    return locked() ? near : others(mx, my, on);
   }
   const down = new Map();
   let moved = 0,
@@ -553,15 +561,16 @@ async function landscape({ canvas, tip, onSelect, onFail, extra, over, onOpen })
     draw();
   });
   canvas.addEventListener("click", (ev) => {
-    // Just after a family opens, its dots and the map may still be moving: a click then is the second half of a double-click.
-    if (moved > 6 || (openFam && performance.now() - openedAt < 500)) return;
+    // Just after a dataset opens, the dots and the map may still be moving: a click then is the second half of a double-click.
+    if (moved > 6 || (selected && performance.now() - pickedAt < 500)) return;
     const u = nearest(...at(ev)),
       shut = () => ($("back") && !$("panel").hidden ? $("back").click() : select(null));
-    // A family closes by a click on empty map, or a direct hit on a dot that closes it, but not by a double-click on another member.
+    // It closes by a click on empty map, or a direct hit on a dot that closes it.
+    // On a phone a tap by a dot that takes none, greyed out by a filter or not, does nothing: it isn't empty map.
     if (u && shuts(u)) {
-      if (closest([u], ...at(ev), 13) && performance.now() - pickedAt > 500) shut();
+      if (closest([u], ...at(ev), 13)) shut();
     } else if (u) select(opens(u));
-    else if (openFam && !missed(...at(ev))) shut();
+    else if ((openFam || locked()) && !missed(...at(ev)) && !(locked() && others(...at(ev), () => true))) shut();
   });
   canvas.addEventListener(
     "wheel",
