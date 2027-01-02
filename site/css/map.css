@@ -453,6 +453,11 @@ h1 {
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
+  align-items: center;
+}
+.chips span {
+  flex: none;
+  font-size: 14px;
 }
 .chips button {
   flex: none;
@@ -750,13 +755,18 @@ legend {
     padding: 0 9px;
   }
 }
-@media (min-width: 801px) and (max-width: 1050px) {
-  .chips button:nth-child(n + 5) {
+@media (min-width: 801px) and (max-width: 985px) {
+  .chips button:nth-of-type(n + 4) {
     display: none;
   }
 }
-@media (min-width: 801px) and (max-width: 999px) {
-  .chips button:nth-child(n + 4) {
+@media (min-width: 801px) and (max-width: 910px) {
+  .chips button:nth-of-type(n + 3) {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 850px) {
+  .chips button:nth-of-type(n + 2) {
     display: none;
   }
 }
@@ -806,7 +816,7 @@ legend {
     height: 28px;
     min-height: 28px;
     margin-block: 6px;
-    padding-inline: 10px;
+    padding-inline: 8px;
     font-size: 14px;
   }
   .chips button::after {

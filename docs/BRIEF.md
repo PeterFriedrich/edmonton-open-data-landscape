@@ -137,6 +137,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-31** — AMENDED 2027-01-01 by the "first tap shows the name" row (a tap on a related dot no longer opens it at once; the rest stands). … Rejected: the family's rule everywhere (only a near miss does nothing, dots further away still open).
 - **2027-01-01** — **On a phone, while a dataset is open, the first tap on a related dot or a family member shows its name beside it, and a second tap, or a tap on the name, opens it. … Rejected: sliding a finger over the dots to read their names (a swipe there scrolls the page).
 - **2027-01-02** — **Slimmer controls: with a mouse, the menus, "More filters" and "Reset" in the bar above the map are 24 px high, were 30.
+- **2027-01-02** — **The search words in the top bar start with "Try:", and "Property" is gone: Try: Building permits, Transit, Trees, Council.** … Rejected: "Examples:" (could mean example datasets); folding them into an "example search terms" menu (hides the hint from the newcomers it is for, and adds a menu beside the filters); dropping …
 
 ## Open work
 
