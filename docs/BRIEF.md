@@ -107,7 +107,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — AMENDED 2026-12-30 by the "Browse menu" row (the order within each group). … Rejected: words spread over any columns.
 - **2026-12-29** — **The agent comparison's main runs use Haiku 5.5, Sonnet 5.6 and Opus 5.6 (168 runs), and Sonnet 5.6 is the headline.**
 - **2026-12-29** — **Every script, style and font link of the published site carries its file's content hash; the data files don't, and the scripts fetch them with `cache: "no-cache"` instead.** … Rejected: hashes on the data files too.
-- **2026-12-29** — AMENDED 2026-12-29 by the "top bar on a phone" row (its buttons are under 44 px on a phone too) and by the "Show only on a phone" row (above the map there too, with 32 px menus); the rest stands. … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
+- **2026-12-29** — AMENDED 2026-12-29 by the "top bar on a phone" row (its buttons are under 44 px on a phone too) and by the "Show only on a phone" row (above the map there too, with 32 px menus), and AMENDED … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
 - **2026-12-29** — **Our topic names on the map keep their own colour (brown, gold in dark mode) and are slanted. … Rejected: plain slanted names in the City names' colour.
 - **2026-12-29** — **The live site updates itself every Friday with nobody approving it, if the new data passes `src/publish_site.py`; otherwise it keeps last week's.** … Rejected: updating by hand.
 - **2026-12-29** — **A map redrawn from scratch waits in `data/site-next/` with a warning to the owner, then goes out by itself with the first good build at least 6 days later.** … Rejected: publishing at once; waiting for an approval.
@@ -136,6 +136,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-31** — AMENDED 2026-12-31 by the "phone holds the map" row (on a phone, for every dataset, and other dots take no taps at all). … Rejected: zooming in to separate them (needed nearly every time on a phone); loosening the guard.
 - **2026-12-31** — AMENDED 2027-01-01 by the "first tap shows the name" row (a tap on a related dot no longer opens it at once; the rest stands). … Rejected: the family's rule everywhere (only a near miss does nothing, dots further away still open).
 - **2027-01-01** — **On a phone, while a dataset is open, the first tap on a related dot or a family member shows its name beside it, and a second tap, or a tap on the name, opens it. … Rejected: sliding a finger over the dots to read their names (a swipe there scrolls the page).
+- **2027-01-02** — **Slimmer controls: with a mouse, the menus, "More filters" and "Reset" in the bar above the map are 24 px high, were 30.
 
 ## Open work
 

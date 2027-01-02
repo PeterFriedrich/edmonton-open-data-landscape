@@ -1356,6 +1356,18 @@ body:not(.topics) .shown-names,
   #reset {
     min-height: 30px;
   }
+  /* 24 px controls in the same 39 px bar, so there is space above and below them. The menus inside "More filters" stay 30 px. */
+  #ticks {
+    padding-block: 7px;
+    row-gap: 10px;
+  }
+  #ticks > .menus select,
+  #ticks > .by select,
+  #morebtn,
+  #reset {
+    height: 24px;
+    min-height: 24px;
+  }
   /* The details, so that the similar datasets show without scrolling. */
   #panel {
     gap: 10px;
