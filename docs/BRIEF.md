@@ -124,7 +124,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-30** — AMENDED 2026-12-30 by the "Drag up for more" row (the handle has words; the rest stands).
 - **2026-12-30** — **On a phone the map's key sits right under the map again, so a dataset's short card covers the key more than the map.**
 - **2026-12-30** — AMENDED 2026-12-30 by the "More filters" row (the two filters it left open; the rest stands).
-- **2026-12-30** — **"Browse the datasets" is a menu: "What the City files it under", "Most downloaded", "Largest (most rows)" and "Recently refreshed". … Rejected: "A to Z" (the search box covers it), "New in the catalogue" (5 dots so far), "Who collected it" (803 of 916 dots would be one row).
+- **2026-12-30** — AMENDED 2027-01-02 by the "List datasets by" row (the title and the option names; the rest stands). … Rejected: "A to Z" (the search box covers it), "New in the catalogue" (5 dots so far), "Who collected it" (803 of 916 dots would be one row).
 - **2026-12-30** — AMENDED 2027-01-02 by the "filter button" row (all four menus are in the box, on a phone too; the rest stands). … Rejected: a second row in the bar (the map moves down 34 px each time it opens).
 - **2026-12-30** — AMENDED 2027-01-02 by the "filter button" row (that layout is gone; the rest stands).
 - **2026-12-30** — **On a phone the short card says "Drag up for more" under its handle, and the full card says "Show less".**
@@ -140,6 +140,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2027-01-02** — **The search words in the top bar start with "Try:", and "Property" is gone: Try: Building permits, Transit, Trees, Council.** … Rejected: "Examples:" (could mean example datasets); folding them into an "example search terms" menu (hides the hint from the newcomers it is for, and adds a menu beside the filters); dropping …
 - **2027-01-02** — **One filter button: all four filters open from "Filter datasets", and the button says how many are on. … Rejected: no bar on a computer either; the bar on a phone (64 px less gained).
 - **2027-01-02** — **On a computer, "Reset" is right after the "Colour dots by" menu, not at the far right of the bar.** … Rejected: between the filter button and the colours (it would push the colour menu sideways each time).
+- **2027-01-02** — **The menu above the list is titled "List datasets by", and its options are "City category", "Most downloads", "Most rows" and "Latest refresh".** … Rejected: "Browse filtered list" and "Browse by filter" (the menu groups or sorts, it doesn't filter, and "Filter datasets" is its own button).
 
 ## Open work
 

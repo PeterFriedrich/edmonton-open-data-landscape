@@ -834,7 +834,7 @@ legend {
     position: sticky;
     top: 0;
     z-index: 5;
-    /* As tall as fits with the "Browse the datasets" title still in view: 236 px is everything else down to that title.
+    /* As tall as fits with the "List datasets by" title still in view: 236 px is everything else down to that title.
        svh, not dvh, so the map keeps its size when the browser's own bars slide away. */
     height: clamp(42svh, 100svh - 236px, 50svh);
     flex: none;
