@@ -485,7 +485,7 @@ const FEAT = (() => {
       narrowed = !!(q || cat || FEAT.hooks.narrow());
       document
         .querySelectorAll("#words [data-q]")
-        .forEach((b) => b.setAttribute("aria-pressed", b.dataset.q === q.toLowerCase()));
+        .forEach((b) => b.setAttribute("aria-pressed", b.dataset.q.toLowerCase() === q.toLowerCase()));
       rows();
       show();
       FEAT.menus();

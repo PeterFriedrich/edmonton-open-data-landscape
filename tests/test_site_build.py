@@ -164,6 +164,13 @@ def test_search_ranks_titles_then_tags_then_columns_and_says_which():
     u["title"] = "Trees by Ward"
     assert ask("ree") is None                  # a word matches from its start
     assert ask("species", None) is None        # before the column names have loaded
+    u["title"] = "Tree Permit"                 # a plural finds the singular, as a whole word only
+    assert ask("trees") == ask("Permits TREES") == {"rank": 0, "why": ""}
+    assert ask("forests") == {"rank": 1, "why": "Tag: urban forest"}
+    u["title"] = "Parking News, Glas, New Bu"
+    assert ask("parks") == {"rank": 1, "why": "Tag: parks"}  # not "Parking"
+    for q in ("glass", "bus", "permits"):      # "ss" and short words keep their "s"
+        assert ask(q) is None, q
 
 
 def test_the_list_puts_the_most_first_and_the_unknown_last():

@@ -40,11 +40,13 @@ const getJSON = async (path) => {
 // How a dataset answers a search: 0 by its title, 1 with a tag, 2 with a column name, or null.
 // Words missing from the title must all be in one tag or one column, which `why` names.
 // A word counts from its start, so "tree" finds "Trees" but "ree" doesn't.
+// A plural also finds the singular as a whole word: "trees" finds "Tree Permit", but "parks" doesn't find "Parking".
 const plain = (s) => s.toLowerCase().replaceAll("’", "'");
-const hasWord = (text, x) => {
-  const t = plain(text);
-  for (let i = t.indexOf(x); i >= 0; i = t.indexOf(x, i + 1)) if (!i || !/[\p{L}\p{N}]/u.test(t[i - 1])) return true;
-  return false;
+const hasWord = (text, x, whole) => {
+  const t = plain(text),
+    edge = (c) => !c || !/[\p{L}\p{N}]/u.test(c);
+  for (let i = t.indexOf(x); i >= 0; i = t.indexOf(x, i + 1)) if (edge(t[i - 1]) && (!whole || edge(t[i + x.length]))) return true;
+  return !whole && /^.{3,}[^s]s$/.test(x) && hasWord(text, x.slice(0, -1), true);
 };
 function match(u, q, columns) {
   const missing = plain(q)

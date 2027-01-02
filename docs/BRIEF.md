@@ -142,6 +142,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2027-01-02** — **On a computer, "Reset" is right after the "Colour dots by" menu, not at the far right of the bar.** … Rejected: between the filter button and the colours (it would push the colour menu sideways each time).
 - **2027-01-02** — **The menu above the list is titled "List datasets by", and its options are "City category", "Most downloads", "Most rows" and "Latest refresh".** … Rejected: "Browse filtered list" and "Browse by filter" (the menu groups or sorts, it doesn't filter, and "Filter datasets" is its own button).
 - **2027-01-02** — **The text above the list on a computer is three bullets: what a dot is and that a click gives details and similar datasets, what a ring means, and that close dots tend to be similar, with a link to … Rejected: a tighter paragraph; bullets written like a map key (they didn't say that dots can be clicked).
+- **2027-01-02** — **A search word button puts its own words in the box ("Trees", was "tree"), and a search for a plural also finds the singular as a whole word.** … Rejected: the button text alone (the "Trees" button would find fewer); saying on the page that the "s" is dropped.
 
 ## Open work
 

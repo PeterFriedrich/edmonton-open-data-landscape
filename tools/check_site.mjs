@@ -100,7 +100,7 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: the blue bar is short`, (await box(".top")).height <= 124, await box(".top"));
     // 5 px above and below a word button still presses it: it looks 28 px high, and a thumb needs more.
     const hits = await page.evaluate(({ x, y, height }) => [y - 5, y + height + 5].map((at) => document.elementFromPoint(x + 20, at)?.dataset.q), word);
-    check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "building permit"), [word, hits]);
+    check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "Building permits"), [word, hits]);
     const browse = await box("#browse h2");
     const button = await box("#morebtn"), search = await box("#q"), change = await box("#mode"), top = await box(".top");
     check(`${name}: no bar; "Filter" is beside the search box, and the map right under the blue bar`, !bar && Math.abs(button.y - search.y) <= 1 && button.x >= search.x + search.width && (await text("#morebtn")).startsWith("Filter") && !(await text("#morebtn")).includes("datasets") && Math.abs(map.y - top.y - top.height) <= 1, [bar, button, search, top, map]);
@@ -288,6 +288,23 @@ const run = async ([name, width, height, colorScheme]) => {
   await page.selectOption("#mode", "rows");
   await shot("rows");
   await page.selectOption("#mode", "downloads");
+
+  // A search word goes into the box as it is written on its button, and finds what the singular finds.
+  await page.fill("#q", "planted"); // the first search loads the column names, and they change the counts
+  check(`${name}: the column names load for a search`, await soon(() => document.querySelector("#res").innerText.includes("Column: ")));
+  await page.fill("#q", "");
+  for (const b of await page.locator("#words [data-q]").all()) {
+    if (!(await b.isVisible())) continue;
+    const says = await b.innerText(), found = async () => (await text("#count")).split(" ")[0];
+    await b.click();
+    const got = [await page.inputValue("#q"), await b.getAttribute("aria-pressed"), await found()];
+    await page.fill("#q", says.replace(/s$/, ""));
+    const one = await found();
+    check(`${name}: "${says}" is searched as written and finds what the singular finds`, got[0] === says && got[1] === "true" && +got[2] > 0 && got[2] === one, [got, one]);
+    await page.fill("#q", says);
+    await b.click();
+    check(`${name}: pressing "${says}" again clears it`, (await page.inputValue("#q")) === "" && (await b.getAttribute("aria-pressed")) === "false");
+  }
 
   // The "Browse" menu: each order puts its most first, its number is the one in the row, and a search keeps title matches first.
   await open("");
