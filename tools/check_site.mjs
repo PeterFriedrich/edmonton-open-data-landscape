@@ -79,8 +79,17 @@ const run = async ([name, width, height, colorScheme]) => {
   // "Show only" is a thin bar above the map on a computer and three rows above it on a phone. "Reset" doesn't change its size.
   const box = (s) => page.locator(s).boundingBox();
   const bar = await box("#ticks"), map = await box("#map");
+  // "Try:" and the search words after it: none is cut off at the end of its strip. Narrow windows show fewer.
+  for (const w of phone ? [width] : [801, 851, 911, 986, 1270, 1271, width]) {
+    await page.setViewportSize({ width: w, height });
+    const row = await page.evaluate(() => {
+      const e = document.querySelector(".chips"), seen = [...e.querySelectorAll("button")].filter((b) => b.offsetWidth);
+      return { says: e.firstElementChild.textContent, words: seen.length, room: e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight) - (seen.at(-1)?.getBoundingClientRect().right ?? 1e4) };
+    });
+    check(`${name}: at ${w} px the search words start with "Try:" and none is cut off`, row.says === "Try:" && row.room >= 0 && row.words === (phone || w >= 986 ? 4 : w >= 911 ? 3 : w >= 851 ? 2 : 1), row);
+  }
   if (phone) {
-    const key = await box(".tools"), word = await box(".chips button:first-child");
+    const key = await box(".tools"), word = await box(".chips button >> nth=0");
     check(`${name}: the blue bar is short`, (await box(".top")).height <= 124, await box(".top"));
     // 5 px above and below a word button still presses it: it looks 28 px high, and a thumb needs more.
     const hits = await page.evaluate(({ x, y, height }) => [y - 5, y + height + 5].map((at) => document.elementFromPoint(x + 20, at)?.dataset.q), word);
