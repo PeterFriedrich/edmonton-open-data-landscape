@@ -160,6 +160,29 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: the blue bar is thin`, (await box(".top")).height <= 44, await box(".top"));
   }
   await page.selectOption("#mode", "downloads");
+  if (phone) {
+    const now = await box("#morebtn"), before = await page.evaluate(() => {
+      const r = document.querySelector("#reset");
+      r.hidden = true;
+      const b = document.querySelector("#morebtn").getBoundingClientRect();
+      r.hidden = false;
+      return { x: b.x, right: b.right };
+    }), reset = await box("#reset");
+    check(`${name}: "Reset" doesn't move "Filter" or come up where it was`, Math.abs(now.x - before.x) < 1 && (reset.x + reset.width <= before.x || reset.x >= before.right), [before, now, reset]);
+    await page.setViewportSize({ width: 320, height });
+    const [title320, how320] = await page.evaluate(() => {
+      const r = document.createRange();
+      r.selectNodeContents(document.querySelector("h1"));
+      return [r.getBoundingClientRect().right, document.querySelector(".how").getBoundingClientRect().x];
+    });
+    check(`${name}: at 320 px the title keeps clear of the link`, title320 <= how320, [title320, how320]);
+    await page.setViewportSize({ width, height });
+    const slow = await context.newPage();
+    await slow.route("**/map.json*", () => {}); // never answers
+    await slow.goto(home, { waitUntil: "domcontentloaded" });
+    check(`${name}: the button has its short name before the data arrives`, (await slow.locator("#morebtn").textContent()) === "Filter", await slow.locator("#morebtn").textContent());
+    await slow.close();
+  }
   const still0 = phone ? ".top" : "#ticks", was0 = phone ? (await page.evaluate(() => scrollTo(0, 0)), 116) : bar.height;
   check(`${name}: "Reset" shows and ${phone ? "the blue bar" : "the bar"} keeps its size`, (await page.locator("#reset").isVisible()) && Math.abs((await box(still0)).height - was0) < 1, await box(still0));
   if (!phone) {
@@ -237,8 +260,10 @@ const run = async ([name, width, height, colorScheme]) => {
       // A window made narrow and wide again keeps the choices and puts everything back.
       await pick("#f-rows", { index: 2 });
       await page.setViewportSize({ width: 600, height });
+      await page.locator(".top #morebtn").waitFor({ timeout: 3000 }).catch(() => {}); // the page hears of the new size a frame later
       const narrow = await page.evaluate(() => [!!document.querySelector(".top #morebtn"), !!document.querySelector(".tools #mode"), document.querySelector("#morebtn").textContent]);
       await page.setViewportSize({ width, height });
+      await page.locator("#ticks #morebtn").waitFor({ timeout: 3000 }).catch(() => {}); // the page hears of the new size a frame later
       const wide = await page.evaluate(() => [!!document.querySelector("#ticks #morebtn"), !!document.querySelector("#ticks #mode"), document.querySelector("#morebtn").textContent]);
       check(`${name}: made narrow and wide again, the controls move and the filter stays on`, `${narrow}` === "true,true,Filter (1)" && `${wide}` === "true,true,Filter datasets (1)", [narrow, wide]);
       await page.click("#reset");

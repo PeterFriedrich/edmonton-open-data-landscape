@@ -1212,8 +1212,14 @@ body:not(.topics) .shown-names,
   .top .how {
     grid-area: 1/1/2/-1; /* one row of their own, so the title doesn't wrap when "Reset" shows */
   }
+  .top h1 {
+    padding-right: 110px; /* the link's place: on a very narrow phone the title wraps before it */
+  }
   .top .how {
     justify-self: end;
+  }
+  #filters {
+    grid-column: 3;
   }
   .top input {
     grid-column: 1;

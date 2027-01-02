@@ -51,14 +51,14 @@ const FEAT = (() => {
     chosen = (d) => MENUS[d].choices[$("f-" + d).value - 1];
   const pass = (u, skip) => DIMS.every((d) => d === skip || !chosen(d) || chosen(d)[1](u));
   function drawMenus() {
-    if (!L) return;
-    const c = document.querySelector("#bars [aria-pressed=true]")?.dataset.c,
-      found = L.units.filter((u) => L.how(u, $("q").value.trim()) && (!c || catOf(u) === c));
-    $("reset").hidden = !($("q").value.trim() || c || DIMS.some(chosen) || $("mode").value !== "kind");
     const on = DIMS.filter(chosen).length,
       name = phone.matches ? "Filter" : "Filter datasets";
     $("morebtn").textContent = on ? `${name} (${on})` : name;
     $("morebtn").classList.toggle("on", on > 0);
+    if (!L) return;
+    const c = document.querySelector("#bars [aria-pressed=true]")?.dataset.c,
+      found = L.units.filter((u) => L.how(u, $("q").value.trim()) && (!c || catOf(u) === c));
+    $("reset").hidden = !($("q").value.trim() || c || DIMS.some(chosen) || $("mode").value !== "kind");
     for (const d of DIMS) {
       const us = found.filter((u) => pass(u, d)),
         o = $("f-" + d).options;
@@ -93,7 +93,7 @@ const FEAT = (() => {
   const place = () => {
     more(false);
     if (phone.matches) {
-      $("q").after($("filters"), $("reset"));
+      $("q").after($("reset"), $("filters")); // "Filter" stays at the edge, so "Reset" never appears under the thumb that is on it
       $("key").after($("by"));
     } else $("ticks").append($("filters"), $("by"), $("reset"));
     drawMenus();
