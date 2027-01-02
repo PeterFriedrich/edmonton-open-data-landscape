@@ -1310,7 +1310,6 @@ body:not(.topics) .shown-names,
     grid-template-columns: max-content 190px;
   }
   #reset {
-    margin-left: auto;
     padding-block: 0;
     font-size: 14px;
   }

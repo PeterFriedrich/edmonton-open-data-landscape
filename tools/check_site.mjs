@@ -255,6 +255,7 @@ const run = async ([name, width, height, colorScheme]) => {
         const after = await box("#ticks"), menu = await box("#extra"), row = [await box("#morebtn"), await box("#by"), await box("#mode"), await box("#reset")];
         const clear = row[0].x + row[0].width <= row[1].x && row[2].x + row[2].width <= row[3].x && row[3].x + row[3].width <= w && (await page.evaluate(() => document.querySelector("#by").scrollWidth <= document.querySelector("#by").clientWidth));
         check(`${name}: at ${w} px the bar stays one row, its parts don't touch, and the box is in the window`, before.height <= 40 && after.height === before.height && menu.x + menu.width <= w && clear, [before, after, menu, row]);
+        check(`${name}: at ${w} px "Reset" is right after the colour menu`, row[3].x - row[2].x - row[2].width <= 20, row);
         await page.click("#reset");
       }
       // A window made narrow and wide again keeps the choices and puts everything back.

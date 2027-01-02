@@ -139,6 +139,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2027-01-02** — **Slimmer controls: with a mouse, the menus, "More filters" and "Reset" in the bar above the map are 24 px high, were 30.
 - **2027-01-02** — **The search words in the top bar start with "Try:", and "Property" is gone: Try: Building permits, Transit, Trees, Council.** … Rejected: "Examples:" (could mean example datasets); folding them into an "example search terms" menu (hides the hint from the newcomers it is for, and adds a menu beside the filters); dropping …
 - **2027-01-02** — **One filter button: all four filters open from "Filter datasets", and the button says how many are on. … Rejected: no bar on a computer either; the bar on a phone (64 px less gained).
+- **2027-01-02** — **On a computer, "Reset" is right after the "Colour dots by" menu, not at the far right of the bar.** … Rejected: between the filter button and the colours (it would push the colour menu sideways each time).
 
 ## Open work
 
