@@ -127,6 +127,10 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: the key is right under the map, and all of both is in view`, Math.abs(key.y - map.y - map.height) <= 1 && key.y + key.height <= height, [key, map]);
   } else {
     check(`${name}: "Show only" is one row above the map`, bar.y + bar.height <= map.y + 1 && bar.height <= 40, bar);
+    for (const c of ["#f-refreshed", "#f-downloads", "#morebtn", "#mode"]) {
+      const b = await box(c), space = [b.y - bar.y, bar.y + bar.height - 1 - b.y - b.height]; // 1: the bar's own line
+      check(`${name}: ${c} has space above and below it in the bar`, b.height >= 24 && space.every((v) => v >= 6), [b, space]);
+    }
     check(`${name}: the blue bar is thin`, (await box(".top")).height <= 44, await box(".top"));
   }
   await page.selectOption("#mode", "downloads");
