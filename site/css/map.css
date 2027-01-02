@@ -721,7 +721,8 @@ legend {
   color: var(--mark);
   font-weight: 800;
 }
-.only #ticks > :not(.by),
+.only #filters,
+.only #reset,
 .only #view,
 .only #cats,
 .only #found {
@@ -735,9 +736,6 @@ legend {
 }
 .menus select {
   width: 100%;
-}
-#ticks h2 {
-  margin: 0;
 }
 
 /* Narrow windows: keep one row with no word button cut off. */
@@ -836,9 +834,9 @@ legend {
     position: sticky;
     top: 0;
     z-index: 5;
-    /* As tall as fits with the "Browse the datasets" title still in view: 383 px is everything else down to that title.
+    /* As tall as fits with the "Browse the datasets" title still in view: 236 px is everything else down to that title.
        svh, not dvh, so the map keeps its size when the browser's own bars slide away. */
-    height: clamp(42svh, 100svh - 383px, 50svh);
+    height: clamp(42svh, 100svh - 236px, 50svh);
     flex: none;
     border-bottom: 1px solid var(--line);
   }
@@ -1162,19 +1160,7 @@ body:not(.topics) .shown-names,
 .undo button:hover {
   background: var(--surface);
 }
-/* "Show only" and "Colour by": one bar above the map (owner, 2026-12-29), or on a phone three rows above it, so that the map sits nearer the thumb. */
-#ticks {
-  font-size: 15px;
-}
-.by {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-}
-.menus {
-  grid-template-columns: 76px minmax(0, 1fr);
-}
+/* The filters and the colours: a bar above the map on a computer. A phone has no bar: app.js puts the filters beside the search box and the colours in the map's key. */
 #morebtn {
   font: inherit;
   font-size: 14px;
@@ -1196,58 +1182,82 @@ body:not(.topics) .shown-names,
   background: var(--top);
   border-color: var(--muted);
 }
+#extra:not([hidden]) {
+  position: absolute;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 12px;
+  padding: 12px;
+  font-size: 14px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+#keyname:empty {
+  display: none;
+}
 @media (max-width: 800px) {
   #ticks {
-    order: -3;
-    grid-template-columns: auto auto 1fr;
-    gap: 5px;
-    padding: 8px 16px;
-    border-width: 0;
-    border-radius: 0;
+    display: none;
   }
-  #ticks h2 {
-    font-size: 17px;
-    margin-bottom: 5px; /* keeps the button beside it clear of the first menu */
+  .top {
+    position: relative;
+    z-index: 6; /* the open filters go over the map, which is at 5 */
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 8px;
   }
-  #ticks .menus {
-    row-gap: 5px;
+  .top h1,
+  .top .how {
+    grid-area: 1/1/2/-1; /* one row of their own, so the title doesn't wrap when "Reset" shows */
   }
-  #ticks select {
-    height: 32px;
-    min-height: 32px;
+  .top .how {
+    justify-self: end;
   }
-  .menus,
-  .by {
-    grid-column: 1/-1;
-  }
-  /* The button sits beside the title, and its two menus between "Downloads" and "Colour by". */
-  .extra {
-    display: contents;
+  .top input {
+    grid-column: 1;
   }
   #morebtn {
-    grid-area: 1/2;
-    height: 28px;
-    padding: 0 10px;
-    margin: -4px 0 -8px 10px;
-    align-self: start;
+    height: 36px;
+    padding: 0 12px;
   }
-  #extra {
-    grid-row: 3;
+  #extra:not([hidden]) {
+    top: 80px; /* under the button */
+    left: 16px;
+    right: 16px;
+    row-gap: 6px;
   }
-  .by {
-    grid-row: 4;
+  #extra select {
+    min-height: 36px;
   }
-  #ticks:has(#extra[hidden]) .by {
-    grid-row: 3;
-  }
-  /* It overhangs its row, so the block doesn't jump when it appears. */
   #reset {
-    grid-area: 1/3;
-    justify-self: end;
-    min-height: 33px;
-    padding-block: 0;
-    margin-block: -8px -5px; /* up to the block's edge, down to the first menu: it must not take that menu's taps */
+    min-height: 36px;
+    padding: 0 4px;
     font-size: 15px;
+  }
+  /* "Change" in the key: the menu itself lies over the word, unseen, so a tap opens the phone's own list. */
+  .by {
+    position: relative;
+    font-size: 13px;
+    color: var(--link);
+    text-decoration: underline;
+  }
+  .by .long {
+    display: none;
+  }
+  .by select {
+    position: absolute;
+    inset: -12px -10px;
+    width: calc(100% + 20px);
+    min-height: 0;
+    height: calc(100% + 24px);
+    opacity: 0;
+    cursor: pointer;
+  }
+  .by:focus-within {
+    outline: 3px solid var(--mark);
+    outline-offset: 2px;
   }
 }
 @media (min-width: 801px) {
@@ -1264,56 +1274,34 @@ body:not(.topics) .shown-names,
     grid-area: 1/2;
     position: relative;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 4px 12px;
+    gap: 12px;
     padding: 4px 12px;
     border-width: 0 0 1px;
     border-radius: 0;
     font-size: 14px;
   }
-  #ticks h2 {
-    font-size: 15px;
-  }
-  .menus,
   .by {
     display: flex;
     align-items: center;
     gap: 6px;
     white-space: nowrap;
   }
-  .menus select {
-    width: auto;
-  }
-  .menus select + label {
-    margin-left: 6px;
+  .by .short {
+    display: none;
   }
   #ticks select {
     font-size: 14px;
     padding: 0 4px;
   }
   #morebtn {
-    height: 30px;
+    flex: none;
+    height: 44px;
     padding: 0 9px;
   }
   #extra:not([hidden]) {
-    position: absolute;
-    top: calc(100% + 2px); /* under the whole bar, which may be two rows, and level with its button */
-    z-index: 20;
-    display: grid;
+    top: calc(100% + 2px);
     grid-template-columns: max-content 190px;
-    gap: 8px 12px;
-    padding: 12px;
-    background: var(--bg);
-    border: 1px solid var(--edge);
-    border-radius: 8px;
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
-  }
-  #extra select {
-    width: 100%;
-  }
-  #extra select + label {
-    margin-left: 0;
   }
   #reset {
     margin-left: auto;
@@ -1321,27 +1309,10 @@ body:not(.topics) .shown-names,
     font-size: 14px;
   }
 }
-/* The bar needs about 980 px with "Reset" in it. Beside the list there is less than that here, so it runs above both. */
-@media (min-width: 801px) and (max-width: 1330px) {
-  #ticks {
-    grid-area: 1/1/2/3;
-  }
-  .left {
-    grid-area: 2/1;
-  }
-}
-/* Too narrow for all of it: the title gives up its place, for the eye only. The space for "Reset" and for the button's count is kept free, so the map doesn't move when they appear. */
-@media (min-width: 801px) and (max-width: 980px) {
-  #ticks h2 {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-  #reset[hidden] {
-    display: block !important; /* over the rule for everything hidden */
-    visibility: hidden;
-  }
-  #morebtn {
-    min-width: 132px;
+/* No room for the words beside the colour menu once "Reset" and the filters' count show. */
+@media (min-width: 801px) and (max-width: 870px) {
+  .by .long {
+    display: none;
   }
 }
 /* Thinner bars on a computer (owner, 2026-12-29). A touch screen keeps the 44 px buttons. */
@@ -1366,12 +1337,10 @@ body:not(.topics) .shown-names,
   #reset {
     min-height: 30px;
   }
-  /* 24 px controls in the same 39 px bar, so there is space above and below them. The menus inside "More filters" stay 30 px. */
+  /* 24 px controls in the same 39 px bar, so there is space above and below them. The menus inside the filters' box stay 30 px. */
   #ticks {
     padding-block: 7px;
-    row-gap: 10px;
   }
-  #ticks > .menus select,
   #ticks > .by select,
   #morebtn,
   #reset {

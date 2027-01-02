@@ -97,7 +97,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-28** — AMENDED 2026-12-28 by the blue-links row (links are blue; the marks stand). … Rejected: pink, purple, blue links.
 - **2026-12-28** — **Links on the site are blue and underlined (`#0b57d0`, `#93bdff` in dark mode); marks on the map stay black, white in dark mode.** … Rejected: black, yellow and brown (topic names already use light yellow and brown), forest green.
 - **2026-12-28** — AMENDED 2026-12-29 by the "Colour by" row (the menu left the key; the rest stands) and by the "zoom in" row (the key now has a line for topic names at every zoom), and by the "above the map" row (its … Rejected: no box (dots and names run into the text once zoomed), a strip under the map (takes 45 px off its height), a folded button (hides what the colours mean).
-- **2026-12-29** — AMENDED 2026-12-29 by the "bar above the map" row (the block is now a bar on a computer) and by the "Reset" row (the button is now "Reset" and covers the colours; the rest stands). … Rejected: the menu in the key, a "Colour" switch beside each filter, a two-column "Colour by / Show only" table, colours that follow the filter (some filters leave one colour).
+- **2026-12-29** — AMENDED 2027-01-02 by the "filter button" row (its name, and on a phone its place; the rest stands). … Rejected: the menu in the key, a "Colour" switch beside each filter, a two-column "Colour by / Show only" table, colours that follow the filter (some filters leave one colour).
 - **2026-12-29** — **The button at the top of the site's "Show only" block is "Reset": it clears the search, the category and both filters, and puts the colours back to Type. … Rejected: "Clear filters" (the colours aren't a filter, so the label wouldn't cover them).
 - **2026-12-29** — **A `search_datasets` reply stays under 45,000 characters: over that, every query shows the same smaller number of hits and `shortened` says how many. … Rejected: a lower default `k` (the agents set their own) and leaving it until after T-37's main runs, which would then measure cut-off replies.
 - **2026-12-29** — **The site shows no region names: the City's categories and our topic names are the only names on the map, and the owner names no regions.** … Rejected: naming the 16 regions after the 2027-01-01 run.
@@ -107,7 +107,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — AMENDED 2026-12-30 by the "Browse menu" row (the order within each group). … Rejected: words spread over any columns.
 - **2026-12-29** — **The agent comparison's main runs use Haiku 5.5, Sonnet 5.6 and Opus 5.6 (168 runs), and Sonnet 5.6 is the headline.**
 - **2026-12-29** — **Every script, style and font link of the published site carries its file's content hash; the data files don't, and the scripts fetch them with `cache: "no-cache"` instead.** … Rejected: hashes on the data files too.
-- **2026-12-29** — AMENDED 2026-12-29 by the "top bar on a phone" row (its buttons are under 44 px on a phone too) and by the "Show only on a phone" row (above the map there too, with 32 px menus), and AMENDED … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
+- **2026-12-29** — AMENDED 2027-01-02 by the "filter button" row (what is in the bar, and it is above the map only; the rest stands). … Rejected: a tighter block (204 px), the two filters side by side (cut the text).
 - **2026-12-29** — **Our topic names on the map keep their own colour (brown, gold in dark mode) and are slanted. … Rejected: plain slanted names in the City names' colour.
 - **2026-12-29** — **The live site updates itself every Friday with nobody approving it, if the new data passes `src/publish_site.py`; otherwise it keeps last week's.** … Rejected: updating by hand.
 - **2026-12-29** — **A map redrawn from scratch waits in `data/site-next/` with a warning to the owner, then goes out by itself with the first good build at least 6 days later.** … Rejected: publishing at once; waiting for an approval.
@@ -117,7 +117,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-29** — **Before you zoom in, the map's key says "Topic names (zoom in)" in the topic names' own colour; once they show, it says "Slanted names are ours, not the City's", as before.**
 - **2026-12-29** — **A dataset's details name its source when that isn't the City alone, as the catalogue spells it; both pages' footers say some datasets have other publishers' terms.** … Rejected: tidying the names ("EPSB" stays as published).
 - **2026-12-29** — **The top bar on a phone is 116 px high, was 160: the title is one line, the search box 36 px high, the word buttons 28 px.**
-- **2026-12-29** — AMENDED 2026-12-30 by the "short card" row (how far the page scrolls for a covered dot) and by the "key under the map" row (the menus sit right above the map, which starts at 263 px; the rest stands). … Rejected: the block kept under the map (on a 664 px screen the map stays where it was).
+- **2026-12-29** — AMENDED 2027-01-02 by the "filter button" row (a phone has no such block now; the map's height limits and the scroll; the rest stands). … Rejected: the block kept under the map (on a 664 px screen the map stays where it was).
 - **2026-12-29** — AMENDED 2026-12-30 by the "More filters" row (size and locations can now be filtered; the rest stands). … Rejected for this: the full column statistics (T-1), which can carry personal information.
 - **2026-12-29** — **How similarity works gets its own page, `site/similarity.html`, linked from `site/how.html`. … Rejected: folding it into `how.html` (more technical than that page); showing the five description texts, as the private draft did (the 2026-10-02 rows keep them out of this repo).
 - **2026-12-29** — **A row count that fails is never shown as 0: the dataset keeps its old count, or shows no size, and the run and the build both list it.**
@@ -125,8 +125,8 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2026-12-30** — **On a phone the map's key sits right under the map again, so a dataset's short card covers the key more than the map.**
 - **2026-12-30** — AMENDED 2026-12-30 by the "More filters" row (the two filters it left open; the rest stands).
 - **2026-12-30** — **"Browse the datasets" is a menu: "What the City files it under", "Most downloaded", "Largest (most rows)" and "Recently refreshed". … Rejected: "A to Z" (the search box covers it), "New in the catalogue" (5 dots so far), "Who collected it" (803 of 916 dots would be one row).
-- **2026-12-30** — AMENDED 2026-12-30 by the "space under More filters" row (closed, it now takes 5 px on a phone; the rest stands). … Rejected: a second row in the bar (the map moves down 34 px each time it opens).
-- **2026-12-30** — **On a phone there is space under "More filters": 6 px to the first menu, was 1.**
+- **2026-12-30** — AMENDED 2027-01-02 by the "filter button" row (all four menus are in the box, on a phone too; the rest stands). … Rejected: a second row in the bar (the map moves down 34 px each time it opens).
+- **2026-12-30** — AMENDED 2027-01-02 by the "filter button" row (that layout is gone; the rest stands).
 - **2026-12-30** — **On a phone the short card says "Drag up for more" under its handle, and the full card says "Show less".**
 - **2026-12-30** — **The Edmonton Insight Community surveys' "Most similar datasets" come from `src/survey_lists.py`: the panel's name, its tags and the sentences more than three datasets share are dropped, the … Rejected: hiding the questionnaires only (still 269), CSLS or dropping sentences alone (167 and 157), a "no close match" cut-off (nothing is labelled to set one), the same method for every dataset …
 - **2026-12-31** — **New sources cover the city proper, whoever publishes them, plus at most datasets that cross the city's boundary.**
@@ -138,6 +138,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2027-01-01** — **On a phone, while a dataset is open, the first tap on a related dot or a family member shows its name beside it, and a second tap, or a tap on the name, opens it. … Rejected: sliding a finger over the dots to read their names (a swipe there scrolls the page).
 - **2027-01-02** — **Slimmer controls: with a mouse, the menus, "More filters" and "Reset" in the bar above the map are 24 px high, were 30.
 - **2027-01-02** — **The search words in the top bar start with "Try:", and "Property" is gone: Try: Building permits, Transit, Trees, Council.** … Rejected: "Examples:" (could mean example datasets); folding them into an "example search terms" menu (hides the hint from the newcomers it is for, and adds a menu beside the filters); dropping …
+- **2027-01-02** — **One filter button: all four filters open from "Filter datasets", and the button says how many are on. … Rejected: no bar on a computer either; the bar on a phone (64 px less gained).
 
 ## Open work
 

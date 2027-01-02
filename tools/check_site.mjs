@@ -76,7 +76,14 @@ const run = async ([name, width, height, colorScheme]) => {
   check(`${name}: the footer gives the catalogue date`, (await text(".foot")).includes(`as of ${date}`));
   check(`${name}: no sideways scroll`, (await sideways()) <= 0, await sideways());
 
-  // "Show only" is a thin bar above the map on a computer and three rows above it on a phone. "Reset" doesn't change its size.
+  // The filters and colours: a thin bar above the map alone on a computer. On a phone the filters are beside the search box and the colours in the key.
+  // `pick` opens the filters' box first when the menu is in it, and closes it again.
+  const pick = async (menu, choice) => {
+    const shut = await page.locator("#extra").isHidden();
+    if (shut) await page.click("#morebtn");
+    await page.selectOption(menu, choice);
+    if (shut) await page.click("#morebtn");
+  };
   const box = (s) => page.locator(s).boundingBox();
   const bar = await box("#ticks"), map = await box("#map");
   // "Try:" and the search words after it: none is cut off at the end of its strip. Narrow windows show fewer.
@@ -95,9 +102,10 @@ const run = async ([name, width, height, colorScheme]) => {
     const hits = await page.evaluate(({ x, y, height }) => [y - 5, y + height + 5].map((at) => document.elementFromPoint(x + 20, at)?.dataset.q), word);
     check(`${name}: a word button takes taps beyond its edge`, word.height <= 30 && hits.every((q) => q === "building permit"), [word, hits]);
     const browse = await box("#browse h2");
-    check(`${name}: "Show only" is above the map, and short`, bar.y + bar.height <= map.y + 1 && bar.height <= 155, [bar, map]);
-    const button = await box("#morebtn"), first = await box("#f-refreshed");
-    check(`${name}: "More filters" has space under it`, first.y - button.y - button.height >= 5, [button, first]);
+    const button = await box("#morebtn"), search = await box("#q"), change = await box("#mode"), top = await box(".top");
+    check(`${name}: no bar; "Filter" is beside the search box, and the map right under the blue bar`, !bar && Math.abs(button.y - search.y) <= 1 && button.x >= search.x + search.width && (await text("#morebtn")).startsWith("Filter") && !(await text("#morebtn")).includes("datasets") && Math.abs(map.y - top.y - top.height) <= 1, [bar, button, search, top, map]);
+    const word2 = await box(".by .short"), put = await page.evaluate(({ x, y, width: w, height: h }) => [document.elementFromPoint(x + w / 2, y + h / 2)?.id, !!document.querySelector(".tools #mode")], word2);
+    check(`${name}: "Change" in the key opens the colour menu, with room for a thumb`, put[0] === "mode" && put[1] && change.height >= 40 && change.width >= 44, [put, change]);
     // The short card leaves the map where it is, unless it would cover the dot. Then the page slides, no further than that takes.
     const blueDot = (from, to) => page.evaluate(([from, to]) => {
       const c = document.querySelector("#map"), r = c.getBoundingClientRect(), k = c.width / r.width, px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
@@ -127,28 +135,33 @@ const run = async ([name, width, height, colorScheme]) => {
     check(`${name}: a similar dataset opens in a short card, and the map moves no further than that needs`, cardNext.height <= 170 && map.y - mapNext.y <= Math.max(0, map.y + map.height - cardNext.y) + 1, [mapNext, cardNext]);
     await page.locator(".shut").click();
     await page.evaluate(() => scrollTo(0, 0));
+    // At the full height the card covers no dot. On a shorter screen it covers the lowest, so the page slides.
+    const [stays] = await tapDot(await blueDot(0, 1));
+    check(`${name}: the card covers no dot, so the map stays for the lowest one too`, stays.y === map.y, [map, stays]);
+    await page.locator(".shut").click();
+    await page.setViewportSize({ width, height: 560 });
+    await page.waitForTimeout(300);
     const low = await blueDot(0, 1), [seen, sheet] = await tapDot(low), moved = map.y - seen.y, gap = sheet.y - (low[1] - moved);
     check(`${name}: the lowest dot ends just above the card`, moved > 0 && gap >= 18 && gap <= 32, [low, seen, sheet]);
     await shot("low");
     await page.locator(".shut").click();
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
     await page.evaluate(() => scrollTo(0, 0));
     check(`${name}: the title under the map is in view`, browse.y > map.y + map.height && browse.y + browse.height <= height, [browse, map]);
     check(`${name}: the key is right under the map, and all of both is in view`, Math.abs(key.y - map.y - map.height) <= 1 && key.y + key.height <= height, [key, map]);
   } else {
-    check(`${name}: "Show only" is one row above the map`, bar.y + bar.height <= map.y + 1 && bar.height <= 40, bar);
-    for (const c of ["#f-refreshed", "#f-downloads", "#morebtn", "#mode"]) {
+    const left = await box("#left");
+    check(`${name}: the bar is one row, above the map and not above the list`, Math.abs(bar.y + bar.height - map.y) <= 1 && bar.height <= 40 && Math.abs(bar.x - map.x) <= 1 && bar.x >= left.x + left.width - 1 && Math.abs(left.y - bar.y) <= 1, [bar, map, left]);
+    for (const c of ["#morebtn", "#mode"]) {
       const b = await box(c), space = [b.y - bar.y, bar.y + bar.height - 1 - b.y - b.height]; // 1: the bar's own line
       check(`${name}: ${c} has space above and below it in the bar`, b.height >= 24 && space.every((v) => v >= 6), [b, space]);
     }
     check(`${name}: the blue bar is thin`, (await box(".top")).height <= 44, await box(".top"));
   }
   await page.selectOption("#mode", "downloads");
-  check(`${name}: "Reset" shows and the bar keeps its size`, (await page.locator("#reset").isVisible()) && (await box("#ticks")).height === bar.height, await box("#ticks"));
-  const over = await page.evaluate(() => {
-    const m = document.querySelector("#f-refreshed").getBoundingClientRect(), r = document.querySelector("#reset").getBoundingClientRect();
-    return [document.elementFromPoint(m.right - 12, m.top + 1)?.id, r.top >= document.querySelector("#ticks").getBoundingClientRect().top];
-  });
-  check(`${name}: and it takes no taps from the menu or the bar above`, over[0] === "f-refreshed" && over[1], over);
+  const still0 = phone ? ".top" : "#ticks", was0 = phone ? (await page.evaluate(() => scrollTo(0, 0)), 116) : bar.height;
+  check(`${name}: "Reset" shows and ${phone ? "the blue bar" : "the bar"} keeps its size`, (await page.locator("#reset").isVisible()) && Math.abs((await box(still0)).height - was0) < 1, await box(still0));
   if (!phone) {
     await page.locator("#res [data-key], #bars [data-c]").first().waitFor();
     await page.evaluate((id) => (location.hash = id), units[0].id);
@@ -156,20 +169,20 @@ const run = async ([name, width, height, colorScheme]) => {
     await page.selectOption("#mode", "refreshed");
     check(`${name}: colours change with a dataset open, and it stays open`, (await text("#keyname")) === "Last refreshed" && (await page.locator("#panel .title").isVisible()));
     await page.evaluate(() => (document.querySelector("#left").scrollTop = 300));
-    await page.selectOption("#f-downloads", "1");
+    await pick("#f-downloads", "1");
     check(`${name}: a filter closes the dataset and shows the list from its top`, (await page.locator("#found").isVisible()) && (await page.evaluate(() => document.querySelector("#left").scrollTop)) === 0);
     await page.click("#reset");
     check(`${name}: "Reset" puts everything back`, (await page.locator("#reset").isHidden()) && (await page.inputValue("#mode")) === "kind" && (await page.inputValue("#f-downloads")) === "0");
     await page.selectOption("#mode", "downloads");
   }
-  // "More filters": two more rows on a phone, a box over the map on a computer. Closed, it takes no height (the bar's own checks are above).
+  // The filters: a box over the map, which stays where it is.
   await open("");
   {
-    const shut = () => page.locator("#extra").isHidden(), still = await box("#map"), thin = await box("#ticks");
-    check(`${name}: "More filters" starts closed`, (await shut()) && (await text("#morebtn")).startsWith("More filters") && (await page.getAttribute("#morebtn", "aria-expanded")) === "false");
+    const shut = () => page.locator("#extra").isHidden(), still = await box("#map"), thin = await box(still0);
+    check(`${name}: the filters start closed`, (await shut()) && (await text("#morebtn")).startsWith("Filter") && (await page.getAttribute("#morebtn", "aria-expanded")) === "false");
     await page.click("#morebtn");
     const opened = await box("#extra"), pushed = (await box("#map")).y - still.y;
-    check(`${name}: it opens, and ${phone ? "adds two rows" : "the map stays where it was"}`, opened.x >= 0 && opened.x + opened.width <= width && (await page.getAttribute("#morebtn", "aria-expanded")) === "true" && (phone ? pushed > 60 && pushed <= 80 : pushed === 0 && opened.y >= thin.y + thin.height), [opened, pushed]);
+    check(`${name}: it opens, under its button, and the map stays where it was`, opened.x >= 0 && opened.x + opened.width <= width && (await page.getAttribute("#morebtn", "aria-expanded")) === "true" && pushed === 0 && opened.y >= (await box("#morebtn")).y + (await box("#morebtn")).height && opened.height <= 190, [opened, pushed]);
     const said = async (s) => (await page.locator(`${s} option`).allTextContents()).map((o) => +o.match(/\(([\d,]+)\)$/)[1].replace(/,/g, ""));
     const count = (ok) => units.filter(ok).length, big = (n) => (u) => u.rows != null && u.rows >= n, has = (g) => (u) => u.geo?.includes(g);
     const sizesSaid = await said("#f-rows"), placesSaid = await said("#f-geo");
@@ -181,22 +194,20 @@ const run = async ([name, width, height, colorScheme]) => {
     await page.selectOption("#f-geo", { index: 1 });
     const both = count((u) => big(1000)(u) && u.geo), line2 = await text("#count");
     check(`${name}: both together leave the right datasets, and the list says so`, both > 0 && line2.startsWith(`${both} datasets`) && line2.includes("with 1,000 rows or more, with locations"), [both, line2]);
-    check(`${name}: the button says how many are on, and "Reset" shows without changing the bar`, (await text("#morebtn")).startsWith("More filters (2)") && (await page.locator("#reset").isVisible()) && (phone || (await box("#ticks")).height === thin.height), await box("#ticks"));
-    check(`${name}: "More filters" causes no sideways scroll`, (await sideways()) <= 0, await sideways());
+    check(`${name}: the button says how many are on, and "Reset" shows without changing the bar`, (await text("#morebtn")).includes(" (2)") && (await page.locator("#reset").isVisible()) && (await box(still0)).height === thin.height, await box(still0));
+    check(`${name}: the open filters cause no sideways scroll`, (await sideways()) <= 0, await sideways());
     await shot("more-filters");
     if (phone) {
-      await page.touchscreen.tap(still.x + 20, still.y + 200);
-      check(`${name}: a tap on the map leaves its rows open`, !(await shut()));
+      await page.touchscreen.tap(still.x + 8, still.y + still.height - 8);
+      check(`${name}: a tap on the map closes it`, await shut());
       await page.evaluate(() => scrollTo(0, 0));
       if (await page.locator(".shut").isVisible()) await page.locator(".shut").click();
-      await page.click("#morebtn");
-      check(`${name}: the button closes them, and the map goes back`, (await shut()) && (await box("#map")).y === still.y, await box("#map"));
     } else {
       await page.focus("#f-geo");
       await page.keyboard.press("Escape");
       check(`${name}: Escape closes it and goes back to the button`, (await shut()) && (await page.evaluate(() => document.activeElement.id)) === "morebtn");
       await page.keyboard.press("Enter");
-      for (const id of ["f-rows", "f-geo"]) {
+      for (const id of ["f-refreshed", "f-downloads", "f-rows", "f-geo"]) {
         await page.keyboard.press("Tab");
         check(`${name}: Tab goes to ${id} in the open box`, !(await shut()) && (await page.evaluate(() => document.activeElement.id)) === id);
       }
@@ -207,21 +218,30 @@ const run = async ([name, width, height, colorScheme]) => {
       await page.mouse.click(still.x + 30, still.y + still.height - 30);
       check(`${name}: so does a click on the map`, wasOpen && (await shut()));
     }
-    check(`${name}: closed, the filters stay on and the button still says so`, (await text("#morebtn")).startsWith("More filters (2)") && (await page.inputValue("#f-rows")) === "3");
+    check(`${name}: closed, the filters stay on and the button still says so`, (await text("#morebtn")).includes(" (2)") && (await page.inputValue("#f-rows")) === "3");
     await page.click("#reset");
     check(`${name}: "Reset" clears them too`, !(await text("#morebtn")).includes("(") && (await page.inputValue("#f-rows")) === "0" && (await page.inputValue("#f-geo")) === "0" && (await page.locator("#reset").isHidden()));
     if (!phone) {
-      // "Reset" may not wrap to a second line. This one choice makes the bar its widest (976 px), which fits beside the list from 1326 px up.
-      // Under 900 px the bar may take two rows, but the same number before and after, so the map doesn't move (measured: all but 892 to 897 px).
-      for (const w of [801, 820, 870, 890, 900, 975, 1000, 1270, 1320, 1331]) {
+      // Everything on at once, at its widest: one row, nothing over its neighbour, and the same height as before.
+      for (const w of [801, 870, 871, 900, 1000, 1270, 1331]) {
         await page.setViewportSize({ width: w, height });
         const before = await box("#ticks");
         await page.click("#morebtn");
         await page.selectOption("#f-rows", { index: 2 });
-        const after = await box("#ticks"), menu = await box("#extra");
-        check(`${name}: at ${w} px the bar ${w < 900 ? "keeps its height" : "stays one row"} and the box is in the window`, (w < 900 || before.height <= 40) && after.height === before.height && menu.x + menu.width <= w, [before, after, menu]);
+        await page.selectOption("#f-downloads", { index: 1 });
+        const after = await box("#ticks"), menu = await box("#extra"), row = [await box("#morebtn"), await box("#by"), await box("#mode"), await box("#reset")];
+        const clear = row[0].x + row[0].width <= row[1].x && row[2].x + row[2].width <= row[3].x && row[3].x + row[3].width <= w && (await page.evaluate(() => document.querySelector("#by").scrollWidth <= document.querySelector("#by").clientWidth));
+        check(`${name}: at ${w} px the bar stays one row, its parts don't touch, and the box is in the window`, before.height <= 40 && after.height === before.height && menu.x + menu.width <= w && clear, [before, after, menu, row]);
         await page.click("#reset");
       }
+      // A window made narrow and wide again keeps the choices and puts everything back.
+      await pick("#f-rows", { index: 2 });
+      await page.setViewportSize({ width: 600, height });
+      const narrow = await page.evaluate(() => [!!document.querySelector(".top #morebtn"), !!document.querySelector(".tools #mode"), document.querySelector("#morebtn").textContent]);
+      await page.setViewportSize({ width, height });
+      const wide = await page.evaluate(() => [!!document.querySelector("#ticks #morebtn"), !!document.querySelector("#ticks #mode"), document.querySelector("#morebtn").textContent]);
+      check(`${name}: made narrow and wide again, the controls move and the filter stays on`, `${narrow}` === "true,true,Filter (1)" && `${wide}` === "true,true,Filter datasets (1)", [narrow, wide]);
+      await page.click("#reset");
       await page.setViewportSize({ width, height });
     }
   }
@@ -770,7 +790,7 @@ self.press = (x, y) => { const held = tap(x, y), name = said(); return { held, s
     check(`${name}: a name is in view and off its own dot, and hides few of the others`, !lock.out.length && !lock.onto.length && lock.hides < lock.could * 0.04, [some(lock.out), some(lock.onto), lock.hides, lock.could]);
     check(`${name}: none of those is under the sheet`, !lock.under.length, some(lock.under));
     check(`${name}: a tap on any other dot does nothing`, lock.other > 10000 && !lock.opened.length, [lock.other, some(lock.opened)]);
-    await page.selectOption("#f-downloads", { index: 2 });
+    await pick("#f-downloads", { index: 2 });
     const grey = await page.evaluate(async (keys) => {
       const c = document.querySelector("#map"), out = { taps: 0, lost: [] }, real = performance.now.bind(performance);
       let later = 0;

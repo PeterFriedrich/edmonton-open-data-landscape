@@ -30,32 +30,29 @@
       <a class="how" href="how.html">How this works</a>
     </header>
     <main class="cols" id="cols">
-      <section class="feat" id="ticks">
-        <h2>Show only</h2>
-        <div class="menus">
-          <label for="f-refreshed">Refreshed</label
-          ><select id="f-refreshed"></select
-          ><label for="f-downloads">Downloads</label
-          ><select id="f-downloads"></select>
-        </div>
-        <div class="extra">
-          <button id="morebtn" aria-expanded="false" aria-controls="extra">More filters</button>
+      <section class="feat" id="ticks" aria-label="Filters and colours">
+        <div class="extra" id="filters">
+          <button id="morebtn" aria-expanded="false" aria-controls="extra">Filter datasets</button>
           <div class="menus" id="extra" hidden>
-            <label for="f-rows">Size</label
+            <label for="f-refreshed">Last refreshed</label
+            ><select id="f-refreshed"></select
+            ><label for="f-downloads">Downloads</label
+            ><select id="f-downloads"></select
+            ><label for="f-rows">Size</label
             ><select id="f-rows"></select
             ><label for="f-geo">Locations</label
             ><select id="f-geo"></select>
           </div>
         </div>
-        <label class="by"
-          >Colour by
-          <select id="mode">
-            <option value="kind">Type</option>
+        <div class="by" id="by">
+          <span class="long" aria-hidden="true">Colour dots by</span><span class="short" aria-hidden="true">Change</span>
+          <select id="mode" aria-label="Colour dots by">
+            <option value="kind">Survey, census or other</option>
             <option value="downloads">Downloads</option>
             <option value="refreshed">Last refreshed</option>
             <option value="rows">Size (rows)</option>
-          </select></label
-        >
+          </select>
+        </div>
         <button class="plain" id="reset" hidden>Reset</button>
       </section>
       <section class="left" id="left">

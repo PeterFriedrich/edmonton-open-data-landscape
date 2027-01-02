@@ -940,7 +940,7 @@ async function mapPage({ onRun, onPick, onFail, also, narrow, ...opts }) {
   };
   // The key names what the colours show: on a phone the menu scrolls away.
   const showKey = () => {
-    $("keyname").textContent = $("mode").selectedOptions[0].textContent;
+    $("keyname").textContent = $("mode").value === "kind" ? "" : $("mode").selectedOptions[0].textContent; // surveys and census name themselves
     $("key").innerHTML = L.legend();
   };
   $("mode").onchange = (e) => {

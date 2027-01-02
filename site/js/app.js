@@ -1,4 +1,4 @@
-// The two tools on top of search and categories: the "Show only" menus, and the visitor's own list.
+// The two tools on top of search and categories: the filters, and the visitor's own list.
 let due = false; // the list and map are out of date, to be redone once no dataset is open
 const FEAT = (() => {
   let L = null;
@@ -9,7 +9,7 @@ const FEAT = (() => {
     $("left").scrollTop = y;
   };
 
-  // --- "Show only" menus. A count says what you would get: it follows the search, the category and the other menu.
+  // --- The filter menus. A count says what you would get: it follows the search, the category and the other menu.
   const MENUS = {
     refreshed: {
       all: "Any time",
@@ -28,7 +28,7 @@ const FEAT = (() => {
       unit: " times",
       choices: [25, 50, 100, 250].map((n) => [`${n} or more`, (u) => u.downloads != null && u.downloads >= n]),
     },
-    // The two behind "More filters". The sizes are the bands of the map's colours. An unknown size matches no choice.
+    // The sizes are the bands of the map's colours. An unknown size matches no choice.
     rows: {
       all: "Any size",
       say: "with ",
@@ -55,9 +55,10 @@ const FEAT = (() => {
     const c = document.querySelector("#bars [aria-pressed=true]")?.dataset.c,
       found = L.units.filter((u) => L.how(u, $("q").value.trim()) && (!c || catOf(u) === c));
     $("reset").hidden = !($("q").value.trim() || c || DIMS.some(chosen) || $("mode").value !== "kind");
-    const more = ["rows", "geo"].filter(chosen).length;
-    $("morebtn").textContent = more ? `More filters (${more})` : "More filters";
-    $("morebtn").classList.toggle("on", more > 0);
+    const on = DIMS.filter(chosen).length,
+      name = phone.matches ? "Filter" : "Filter datasets";
+    $("morebtn").textContent = on ? `${name} (${on})` : name;
+    $("morebtn").classList.toggle("on", on > 0);
     for (const d of DIMS) {
       const us = found.filter((u) => pass(u, d)),
         o = $("f-" + d).options;
@@ -74,20 +75,31 @@ const FEAT = (() => {
       .join("");
     $("f-" + d).onchange = rerun;
   }
-  // "More filters" opens two more rows on a phone. On a computer it is a box over the map, so it closes when you go elsewhere.
+  // The filters open in a box over the map, so it closes when you go elsewhere.
   const more = (open) => {
     $("extra").hidden = !open;
     $("morebtn").setAttribute("aria-expanded", open);
   };
-  const away = (e) => !phone.matches && !e.target.closest?.(".extra") && more(false);
+  const away = (e) => !e.target.closest?.(".extra") && more(false);
   $("morebtn").onclick = () => more($("extra").hidden);
   document.addEventListener("pointerdown", away);
   document.addEventListener("focusin", away);
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || phone.matches || $("extra").hidden) return;
+    if (e.key !== "Escape" || $("extra").hidden) return;
     more(false);
     $("morebtn").focus();
   });
+  // A computer has a bar above the map. A phone has no bar: the filters sit beside the search box, and the colours in the map's key.
+  const place = () => {
+    more(false);
+    if (phone.matches) {
+      $("q").after($("filters"), $("reset"));
+      $("key").after($("by"));
+    } else $("ticks").append($("filters"), $("by"), $("reset"));
+    drawMenus();
+  };
+  phone.addEventListener("change", place);
+  place();
   // Back to how the page starts: no search, category or filter, and colours by type. The zoom (its "All" button) and your list stay.
   $("mode").addEventListener("change", drawMenus);
   $("reset").onclick = () => {
@@ -99,7 +111,7 @@ const FEAT = (() => {
     for (const d of DIMS) $("f-" + d).value = 0;
     const c = document.querySelector("#bars [aria-pressed=true]");
     c ? c.click() : rerun();
-    $("f-refreshed").focus({ preventScroll: true });
+    $("morebtn").focus({ preventScroll: true });
   };
 
   // --- Your list. Kept in this browser only.
