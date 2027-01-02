@@ -141,6 +141,7 @@ Maps the structure of Alberta's open data catalogues as a whole — Edmonton (da
 - **2027-01-02** — **One filter button: all four filters open from "Filter datasets", and the button says how many are on. … Rejected: no bar on a computer either; the bar on a phone (64 px less gained).
 - **2027-01-02** — **On a computer, "Reset" is right after the "Colour dots by" menu, not at the far right of the bar.** … Rejected: between the filter button and the colours (it would push the colour menu sideways each time).
 - **2027-01-02** — **The menu above the list is titled "List datasets by", and its options are "City category", "Most downloads", "Most rows" and "Latest refresh".** … Rejected: "Browse filtered list" and "Browse by filter" (the menu groups or sorts, it doesn't filter, and "Filter datasets" is its own button).
+- **2027-01-02** — **The text above the list on a computer is three bullets: what a dot is and that a click gives details, what a ring means, and that close dots tend to be similar, with a link to the exceptions.** … Rejected: a tighter paragraph; bullets written like a map key (they didn't say that dots can be clicked).
 
 ## Open work
 

@@ -480,6 +480,13 @@ h1 {
 .intro {
   font-size: 15px;
 }
+.intro li {
+  margin-left: 18px;
+  list-style: disc;
+}
+.intro li + li {
+  margin-top: 4px;
+}
 .cols {
   display: grid;
   grid-template-columns: 350px minmax(0, 1fr);
